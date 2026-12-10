@@ -1,18 +1,20 @@
 
-import { apiRequest, ApiError } from '../../../services/api'
+import { apiRequest, ApiError } from './api'
 import { useAuthStore } from '../stores/authStore'
 import type { LoginFormData } from '../schemas/loginSchema'
+import {
+  authenticatedUserSchema,
+  loginResponseSchema,
+  type AuthenticatedUser,
+  type LoginResponse,
+} from '../schemas/authResponseSchemas'
 
-export interface LoginResponse {
-  accessToken: string
-  tokenType: string
-  expiresIn: number
-}
+export type { AuthenticatedUser, LoginResponse } from '../schemas/authResponseSchemas'
 
 export async function login(
   credentials: LoginFormData,
 ): Promise<LoginResponse> {
-  const response = await apiRequest<LoginResponse>(
+  const response = await apiRequest(
     '/api/v1/auth/login',
     {
       method: 'POST',
@@ -21,6 +23,7 @@ export async function login(
         senha: credentials.password,
       }),
     },
+    loginResponseSchema,
   )
 
   useAuthStore.getState().setAccessToken(response.accessToken)
@@ -30,11 +33,12 @@ export async function login(
 
 export async function refreshSession(): Promise<boolean> {
   try {
-    const response = await apiRequest<LoginResponse>(
+    const response = await apiRequest(
       '/api/v1/auth/refresh',
       {
         method: 'POST',
       },
+      loginResponseSchema,
     )
 
     useAuthStore.getState().setAccessToken(response.accessToken)
@@ -47,5 +51,17 @@ export async function refreshSession(): Promise<boolean> {
     }
 
     throw error
+  }
+}
+
+export async function getCurrentUser(): Promise<AuthenticatedUser> {
+  return apiRequest('/api/v1/users/me', undefined, authenticatedUserSchema)
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await apiRequest('/api/v1/auth/logout', { method: 'POST' })
+  } finally {
+    useAuthStore.getState().clearAuth()
   }
 }

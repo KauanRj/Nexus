@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   Eye,
@@ -20,13 +20,22 @@ import {
 } from '../schemas/loginSchema'
 
 import { login } from '../services/authService'
-import { ApiError } from '../../../services/api'
+import { ApiError } from '../services/api'
+
+function readLogoutError(state: unknown): unknown {
+  if (typeof state !== 'object' || state === null || !('logoutError' in state)) return undefined
+  return state.logoutError
+}
 
 function LoginPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const logoutError = readLogoutError(location.state)
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
-  const [serverError, setServerError] = useState<string | null>(null)
+  const [serverError, setServerError] = useState<string | null>(
+    typeof logoutError === 'string' ? logoutError : null,
+  )
     
   const {
     register,
@@ -70,8 +79,8 @@ function LoginPage() {
 }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-4 sm:p-6 lg:p-10">
-      <div className="grid w-full max-w-[1320px] min-h-[680px] overflow-hidden rounded-2xl border border-border bg-surface sm:min-h-[680px] lg:h-[calc(100vh-80px)] lg:min-h-[620px] lg:max-h-[760px] lg:grid-cols-2 lg:rounded-[24px]">
+    <main className="flex min-h-[100dvh] w-full min-w-0 items-start justify-center overflow-y-auto bg-background px-0 py-0 md:min-h-screen md:items-center md:p-6 lg:p-10">
+      <div className="grid min-h-[100dvh] w-full min-w-0 max-w-none overflow-visible border-0 border-border bg-background md:min-h-[680px] md:max-w-[1320px] md:overflow-hidden md:rounded-2xl md:border md:bg-surface lg:h-[calc(100vh-80px)] lg:min-h-[620px] lg:max-h-[760px] lg:grid-cols-2 lg:rounded-[24px]">
 
         {/* Painel de apresentação */}
         <section className="relative hidden flex-col justify-between overflow-hidden border-r border-border bg-[#141414] p-10 lg:flex xl:p-14">
@@ -158,9 +167,9 @@ function LoginPage() {
         </section>
 
         {/* Painel de autenticação */}
-        <section className="relative flex items-center justify-center px-6 py-12 sm:px-12 lg:px-14 xl:px-20">
+        <section className="relative flex min-h-[100dvh] w-full min-w-0 flex-col items-stretch justify-start px-6 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(88px+env(safe-area-inset-top))] md:min-h-0 md:flex-row md:items-center md:justify-center md:px-12 md:py-12 lg:px-14 xl:px-20">
 
-          <div className="absolute left-6 top-6 flex items-center gap-2 lg:hidden">
+          <div className="absolute left-6 top-[calc(20px+env(safe-area-inset-top))] flex items-center gap-2 lg:hidden">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-background">
               <Sparkles size={19} />
             </div>
@@ -174,14 +183,14 @@ function LoginPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="w-full max-w-[420px]"
+            className="w-full min-w-0 max-w-[420px]"
           >
-            <div className="mb-9">
-              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-[#202020]">
-                <LockKeyhole size={21} className="text-primary" />
+            <div className="mb-7 md:mb-9">
+              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl border border-border bg-[#202020] md:mb-5 md:h-12 md:w-12">
+                <LockKeyhole size={20} className="text-primary" />
               </div>
 
-              <h2 className="font-heading text-3xl font-bold tracking-tight">
+              <h2 className="font-heading text-[26px] font-bold tracking-tight md:text-3xl">
                 Bem-vindo de volta
               </h2>
 
@@ -193,7 +202,7 @@ function LoginPage() {
             <form
               onSubmit={handleSubmit(onSubmit)}
               noValidate
-              className="space-y-5"
+              className="space-y-4 md:space-y-5"
             >
 
               {/* Email */}
@@ -216,7 +225,7 @@ function LoginPage() {
                     aria-invalid={!!errors.email}
                     aria-describedby={errors.email ? 'email-error' : undefined}
                     {...register('email')}
-                    className={`h-12 w-full rounded-xl border bg-[#141414] pl-11 pr-4 text-sm text-foreground outline-none transition-all placeholder:text-subtle hover:border-border-hover focus:border-primary focus:ring-4 focus:ring-primary/10 ${
+                    className={`h-12 w-full rounded-xl border bg-[#141414] pl-11 pr-4 text-base text-foreground outline-none transition-all placeholder:text-subtle hover:border-border-hover focus:border-primary focus:ring-4 focus:ring-primary/10 md:text-sm ${
                       errors.email ? 'border-danger' : 'border-border'
                     }`}
                   />
@@ -262,7 +271,7 @@ function LoginPage() {
                     aria-invalid={!!errors.password}
                     aria-describedby={errors.password ? 'password-error' : undefined}
                     {...register('password')}
-                    className={`h-12 w-full rounded-xl border bg-[#141414] pl-11 pr-12 text-sm text-foreground outline-none transition-all placeholder:text-subtle hover:border-border-hover focus:border-primary focus:ring-4 focus:ring-primary/10 ${
+                    className={`h-12 w-full rounded-xl border bg-[#141414] pl-11 pr-12 text-base text-foreground outline-none transition-all placeholder:text-subtle hover:border-border-hover focus:border-primary focus:ring-4 focus:ring-primary/10 md:text-sm ${
                       errors.password ? 'border-danger' : 'border-border'
                     }`}
                   />
@@ -271,7 +280,7 @@ function LoginPage() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-subtle transition-colors hover:text-foreground"
+                    className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-subtle transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
@@ -289,7 +298,7 @@ function LoginPage() {
               </div>
 
               {/* Lembrar sessão */}
-              <label className="flex cursor-pointer items-center gap-3">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
                 <input
                   type="checkbox"
                   checked={rememberMe}
@@ -306,7 +315,7 @@ function LoginPage() {
               {serverError && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
+                  className="break-words rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
                 >
                   {serverError}
                 </div>
@@ -316,7 +325,7 @@ function LoginPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-[#07110D] transition-all hover:bg-accent hover:shadow-[0_0_25px_rgba(16,185,129,0.15)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                className="group flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-[#07110D] transition-all hover:bg-accent hover:shadow-[0_0_25px_rgba(16,185,129,0.15)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting ? 'Entrando...' : 'Entrar na minha conta'}
 
@@ -329,12 +338,12 @@ function LoginPage() {
               </button>
             </form>
 
-            <div className="mt-9 flex items-center justify-center gap-2 text-xs text-subtle">
+            <div className="mt-7 flex min-h-11 items-center justify-center gap-2 text-xs text-subtle md:mt-9">
               <ShieldCheck size={15} className="text-primary" />
               Ambiente privado e protegido
             </div>
 
-            <p className="mt-10 text-center text-xs text-subtle lg:hidden">
+            <p className="mt-6 text-center text-xs text-subtle md:mt-10 lg:hidden">
               © 2026 NEXUS. All rights reserved.
             </p>
           </motion.div>
