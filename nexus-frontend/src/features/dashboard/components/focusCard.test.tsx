@@ -180,6 +180,25 @@ describe('FocusCard integrado ao FocusStore', () => {
     if (!('locks' in navigator)) expect(localStorage.getItem('nexus_focus_runtime_lease')).toBeNull()
   })
 
+  it('ativa a lease quando Web Locks está presente, mas rejeita a aquisição', async () => {
+    const previousDescriptor = Object.getOwnPropertyDescriptor(navigator, 'locks')
+    const failedLockManager = {
+      request: vi.fn(() => Promise.reject(new Error('Web Locks indisponível'))),
+    } as unknown as LockManager
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: failedLockManager })
+    const view = renderWithRuntime()
+
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve() })
+    expect(localStorage.getItem('nexus_focus_runtime_lease')).not.toBeNull()
+    await act(async () => { await useFocusStore.getState().start() })
+    expect(useFocusStore.getState().status).toBe('running')
+    view.unmount()
+    expect(localStorage.getItem('nexus_focus_runtime_lease')).toBeNull()
+
+    if (previousDescriptor) Object.defineProperty(navigator, 'locks', previousDescriptor)
+    else Reflect.deleteProperty(navigator, 'locks')
+  })
+
   it('registra a sessão uma única vez no store e preserva o resultado após remontagem', async () => {
     const historyWrites = vi.spyOn(localStorage, 'setItem')
     await act(async () => { await useFocusStore.getState().hydrate() })

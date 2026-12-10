@@ -36,6 +36,7 @@ export function FocusRuntime() {
     let stopLock: (() => void) | null = null
     let lockAttempt = false
     let lastLeaseRenewal = 0
+    let webLocksUsable = 'locks' in navigator
     const owner = crypto.randomUUID()
 
     const updateFromStorage = () => {
@@ -51,7 +52,7 @@ export function FocusRuntime() {
     const onTick = () => {
       if (leader) void useFocusStore.getState().synchronize()
       else void useFocusStore.getState().synchronizeFromStorage()
-      if (leader && !('locks' in navigator) && Date.now() - lastLeaseRenewal >= LEASE_MS / 2) {
+      if (leader && !webLocksUsable && Date.now() - lastLeaseRenewal >= LEASE_MS / 2) {
         try {
           localStorage.setItem(LEASE_KEY, JSON.stringify({ owner, expiresAt: Date.now() + LEASE_MS } satisfies Lease))
           lastLeaseRenewal = Date.now()
@@ -62,7 +63,7 @@ export function FocusRuntime() {
     }
 
     const tryWebLock = async () => {
-      if (disposed || lockAttempt || !('locks' in navigator)) return
+      if (disposed || lockAttempt || !webLocksUsable) return
       lockAttempt = true
       try {
         await navigator.locks.request(LOCK_NAME, { ifAvailable: true }, async (lock) => {
@@ -75,14 +76,15 @@ export function FocusRuntime() {
           setLeadership(false)
         })
       } catch {
-        // Fall back to a short localStorage lease when Web Locks is unavailable.
+        webLocksUsable = false
+        tryLease()
       } finally {
         lockAttempt = false
       }
     }
 
     const tryLease = () => {
-      if (disposed || 'locks' in navigator) return
+      if (disposed || webLocksUsable) return
       const lease = readLease()
       if (lease && lease.owner !== owner && lease.expiresAt > Date.now()) {
         setLeadership(false)
@@ -104,19 +106,21 @@ export function FocusRuntime() {
     }
     const onStorage = (event: StorageEvent) => {
       if (event.key === FOCUS_TIMER_STORAGE_KEY || event.key === FOCUS_SESSIONS_STORAGE_KEY) updateFromStorage()
-      if (event.key === LEASE_KEY && !('locks' in navigator)) tryLease()
+      if (event.key === LEASE_KEY && !webLocksUsable) tryLease()
     }
 
     void useFocusStore.getState().hydrate().then(() => {
       if (disposed) return
       tick = setInterval(onTick, TICK_MS)
-      if ('locks' in navigator) {
+      if (webLocksUsable) {
         void tryWebLock()
-        retry = setInterval(() => void tryWebLock(), LEASE_MS)
       } else {
         tryLease()
-        retry = setInterval(tryLease, Math.floor(LEASE_MS / 2))
       }
+      retry = setInterval(() => {
+        if (webLocksUsable) void tryWebLock()
+        else tryLease()
+      }, webLocksUsable ? LEASE_MS : Math.floor(LEASE_MS / 2))
     })
     window.addEventListener('focus', synchronizeWhenActive)
     window.addEventListener('pageshow', synchronizeWhenActive)
@@ -128,7 +132,7 @@ export function FocusRuntime() {
       if (tick !== null) clearInterval(tick)
       if (retry !== null) clearInterval(retry)
       stopLock?.()
-      if (!('locks' in navigator) && readLease()?.owner === owner) {
+      if (!webLocksUsable && readLease()?.owner === owner) {
         try { localStorage.removeItem(LEASE_KEY) } catch { /* best effort */ }
       }
       window.removeEventListener('focus', synchronizeWhenActive)

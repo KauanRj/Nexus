@@ -39,9 +39,19 @@ let fallbackMutationQueue: Promise<void> = Promise.resolve()
 
 const FOCUS_STATE_LOCK = 'nexus-focus-state-v1'
 
-function withStateLock<Result>(operation: () => Promise<Result>): Promise<Result> {
+async function withStateLock<Result>(operation: () => Promise<Result>): Promise<Result> {
   if (typeof navigator !== 'undefined' && 'locks' in navigator) {
-    return navigator.locks.request(FOCUS_STATE_LOCK, operation)
+    let operationStarted = false
+    try {
+      return await navigator.locks.request(FOCUS_STATE_LOCK, async () => {
+        operationStarted = true
+        return operation()
+      })
+    } catch (error) {
+      if (operationStarted) throw error
+      // The browser exposes Web Locks but rejected acquisition; use the
+      // same-tab queue as a best-effort fallback rather than failing actions.
+    }
   }
   const result = fallbackMutationQueue.then(operation, operation)
   fallbackMutationQueue = result.then(() => undefined, () => undefined)
