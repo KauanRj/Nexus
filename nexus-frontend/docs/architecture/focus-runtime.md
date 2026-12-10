@@ -1,0 +1,27 @@
+# Runtime global do Pomodoro
+
+## Ciclo de vida
+
+`FocusRuntime` fica dentro da rota protegida e acima de `DashboardLayout`. A instância, portanto, permanece montada enquanto a pessoa navega pelas páginas autenticadas; ocultar ou desmontar `FocusCard` não interrompe a sessão. O runtime hidrata o `FocusStore`, coordena a reconciliação temporal e limpa listeners, intervalos e a posse de coordenação ao sair da árvore autenticada. O card apenas lê seletores do store e dispara comandos.
+
+O estado persistido continua usando `nexus_focus_timer_v1` e o histórico continua em `nexus_focus_sessions`. Hidratação apenas lê e valida o snapshot; conclusão e gravação da fila pendente são responsabilidade do coordenador, evitando que cada aba gere um UUID diferente ao recuperar o mesmo prazo vencido.
+
+As operações de reiniciar e trocar de modo também reconciliam o prazo dentro do lock. Isso evita apagar uma sessão que já venceu quando o comando do usuário chega antes do próximo tick.
+
+## Precisão e abas
+
+O prazo absoluto `deadlineAt` continua sendo a referência temporal. O coordenador verifica a sessão a cada segundo, e também ao receber `visibilitychange`, `focus`, `pageshow` e alterações de armazenamento. O cálculo usa o relógio atual contra o prazo, portanto atraso de callback ou suspensão do computador não acumula deriva. A conclusão usa o instante de `deadlineAt`; pausas não avançam. O snapshot do temporizador não é gravado a cada tick.
+
+Em navegadores com Web Locks, uma aba mantém o lock exclusivo `nexus-focus-runtime-v1` enquanto coordena o relógio. As operações que podem gravar estado também usam o lock `nexus-focus-state-v1`, relendo timer e histórico após adquirir o lock. Isso serializa comandos e conclusão entre abas no navegador compatível, reduzindo o risco de um comando gravar um snapshot antigo sobre uma sessão recém-concluída. Outras abas atualizam a apresentação pela deadline e acompanham alterações persistidas via `storage`.
+
+Ao fechar a aba coordenadora, o navegador libera o lock e uma aba restante tenta adquiri-lo novamente em até um intervalo de retry (cinco segundos). Sem Web Locks, o runtime usa uma lease curta em `nexus_focus_runtime_lease`; ela é renovada periodicamente e verificada antes de assumir a coordenação. A fila de operações sem Web Locks serializa somente dentro de uma aba: comandos simultâneos entre abas continuam podendo resultar em last-write-wins. A lease também não é uma transação/CAS e duas abas podem disputar o primeiro lease em uma condição de corrida. A deduplicação por UUID/outbox protege retries de uma mesma conclusão, mas `localStorage` não oferece garantias transacionais entre timer e histórico.
+
+Com ações em abas diferentes, as mudanças persistidas propagam-se pelo evento `storage`; uma aba que acabou de agir já atualiza seu próprio store. Com Web Locks, comandos do FocusStore são serializados pelo lock de estado. Sem essa API, comandos quase simultâneos entre abas são last-write-wins. Não é usado `BroadcastChannel`: o `storage` é suficiente para refletir gravações duráveis e mantém a persistência como fonte única da sincronização.
+
+## Logout e novo login
+
+Logout desmonta o shell autenticado e libera o runtime, sem apagar nem reiniciar o temporizador ou o histórico. O prazo absoluto permanece salvo; após novo login, o runtime hidrata o estado e, se o prazo tiver vencido, registra a sessão de foco com o horário efetivo do prazo. Assim, uma sessão ativa continua contando durante o logout. Como os dados locais não são associados a um identificador de usuário, esse estado é compartilhado pelo perfil do navegador; não deve ser tratado como armazenamento multiusuário isolado.
+
+## Testes
+
+Vitest cobre a vida útil independente do card, conclusão enquanto oculto, recuperação ativa/pausada, reconciliação atrasada, concorrência de sincronização/pausa e limpeza do runtime, incluindo a lease fallback sem Web Locks. Playwright cobre comandos concorrentes, conclusão única, transferência do coordenador ao fechar a primeira aba, logout/login com timer ativo e recarga de timer pausado, em duas páginas do mesmo contexto Chromium. Os testes E2E simulam a API de autenticação e não acessam backend nem banco.
