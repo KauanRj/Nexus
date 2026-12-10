@@ -27,7 +27,7 @@ public class AuthController {
 
     private final AuthService authService;
 
-    @Value("${nexus.security.cookie-secure:false}")
+    @Value("${nexus.security.cookie-secure}")
     private boolean cookieSecure;
 
     public AuthController(AuthService authService) {
