@@ -6,4 +6,4 @@ Instale o navegador uma vez com `npx playwright install chromium`. Execute a su�
 
 Os testes usam contexto de navegador novo por caso. Credenciais de login e tokens de resposta são gerados em memória durante a execução, sem valores persistidos em arquivos. Capturas e traces são mantidos automaticamente para falhas em `test-results/`; o relatório HTML fica em `playwright-report/`.
 
-Se já houver um servidor Vite ativo, defina `PLAYWRIGHT_BASE_URL` para reutilizá-lo; sem essa variável, o Playwright inicia uma instância isolada em `127.0.0.1:4173`.
+Sem `PLAYWRIGHT_BASE_URL`, `npm run test:e2e` inicia o Vite como processo filho direto e o encerra ao final da suíte, incluindo no Windows. Isso evita que o encerramento do `webServer` gerenciado pelo Playwright deixe o runner aguardando um processo Vite remanescente. Para reutilizar um servidor já iniciado, defina `PLAYWRIGHT_BASE_URL`; nesse caso o script não inicia nem encerra o servidor externo.
