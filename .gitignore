@@ -1,0 +1,25 @@
+# Segredos e configurações locais
+.env
+.env.*
+!.env.example
+**/*.local.properties
+**/application-local.properties
+
+# Saídas e dependências
+**/target/
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/build/
+
+# Logs e arquivos temporários
+*.log
+*.tmp
+*.swp
+
+# IDEs e sistema operacional
+.idea/
+.vscode/
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
