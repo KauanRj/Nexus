@@ -1,114 +1,51 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import type { CSSProperties } from 'react'
 import {
   Flame,
+  ChevronDown,
   Plus,
   Check,
   Clock3,
   Trash2,
   Target,
 } from 'lucide-react'
-import { motion, AnimatePresence } from 'motion/react'
+import { motion } from 'motion/react'
+import { useHabitStore } from '../../habits/stores/habitStore'
+import { dashboardDataSource } from '../data/dashboardDataSource'
+import HabitForm from '../../habits/components/HabitForm'
+import DataResultFeedback from '../../../shared/components/DataResultFeedback'
+import type { DataResult } from '../data/contracts'
+import useDashboardCreateRequest from '../hooks/useDashboardCreateRequest'
+import type { HabitInput } from '../../habits/schemas/habitSchemas'
+import {
+  calculateBestStreak,
+  calculateCurrentStreak,
+  getLastSevenDays,
+  getTodayDate,
+} from '../../habits/utils/habitDates'
 
-type Habit = {
-  id: string
-  title: string
-  time: string
-  completedDates: string[]
-}
-function getTodayDate() {
-  const today = new Date()
-
-  const year = today.getFullYear()
-  const month = String(today.getMonth() + 1).padStart(2, '0')
-  const day = String(today.getDate()).padStart(2, '0')
-
-  return `${year}-${month}-${day}`
-}
-function getDateString(date: Date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-
-  return `${year}-${month}-${day}`
-}
-
-
-function HabitsCard() {
-  const [habits, setHabits] = useState<Habit[]>(() => {
-    try {
-      const savedHabits = localStorage.getItem('nexus_habits')
-
-      return savedHabits ? JSON.parse(savedHabits) : []
-    } catch {
-      return []
-    }
-  })
+function HabitsCard({ style, compactPair = false, detailsOpen = false, expandedGrid = false, onToggleDetails }: { style: CSSProperties; compactPair?: boolean; detailsOpen?: boolean; expandedGrid?: boolean; onToggleDetails: () => void }) {
+  const habits = useHabitStore((state) => state.habits)
 
   const [showForm, setShowForm] = useState(false)
+  const [mutationResult, setMutationResult] = useState<DataResult | null>(null)
 
-  const [newHabit, setNewHabit] = useState({
+  const [newHabit, setNewHabit] = useState<HabitInput>({
     title: '',
     time: '',
   })
 
-  useEffect(() => {
-    localStorage.setItem('nexus_habits', JSON.stringify(habits))
-  }, [habits])
+  useDashboardCreateRequest('habit', () => {
+    setNewHabit({ title: '', time: '' })
+    setMutationResult(null)
+    setShowForm(true)
+  })
 
-  function toggleHabit(habitId: string) {
-  const today = getTodayDate()
-
-  setHabits((currentHabits) =>
-    currentHabits.map((habit) => {
-      if (habit.id !== habitId) {
-        return habit
-      }
-
-      const completedToday = habit.completedDates.includes(today)
-
-      return {
-        ...habit,
-        completedDates: completedToday
-          ? habit.completedDates.filter((date) => date !== today)
-          : [...habit.completedDates, today],
-      }
-    }),
-  )
-}
-
-  function calculateStreak(completedDates: string[]) {
-    const completed = new Set(completedDates)
-  
-    const today = new Date()
-    const yesterday = new Date(today)
-    yesterday.setDate(yesterday.getDate() - 1)
-  
-    const currentDate = completed.has(getTodayDate()) ? today : yesterday
-    let streak = 0
-  
-    while (completed.has(
-      `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(currentDate.getDate()).padStart(2, '0')}`
-    )) {
-      streak++
-      currentDate.setDate(currentDate.getDate() - 1)
-    }
-  
-    return streak
+  async function toggleHabit(habitId: string) {
+    const result = await dashboardDataSource.habits.toggleDay(habitId, getTodayDate())
+    setMutationResult(result.ok ? null : result)
   }
 
-    function getLastSevenDays() {
-    return Array.from({ length: 7 }, (_, index) => {
-      const date = new Date()
-      date.setDate(date.getDate() - (6 - index))
-  
-      return {
-        key: getDateString(date),
-        label: date.toLocaleDateString('pt-BR', {
-          weekday: 'short',
-        }).replace('.', ''),
-      }
-    })
-  }
   const completedTodayCount = habits.filter((habit) =>
     habit.completedDates.includes(getTodayDate()),
   ).length
@@ -119,37 +56,35 @@ function HabitsCard() {
       : 0
 
   
+  const bestStreak = habits.reduce(
+    (best, habit) =>
+      Math.max(best, calculateBestStreak(habit.completedDates)),
+    0,
+  )
+  async function handleCreateHabit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
 
-  function handleCreateHabit(event: React.FormEvent<HTMLFormElement>) {
-  event.preventDefault()
+    const result = await dashboardDataSource.habits.create(newHabit)
+    setMutationResult(result.ok ? null : result)
+    if (!result.ok) return
 
-  if (!newHabit.title.trim() || !newHabit.time) {
-    return
+    setNewHabit({ title: '', time: '' })
+    setShowForm(false)
   }
 
-  const habit: Habit = {
-    id: crypto.randomUUID(),
-    title: newHabit.title.trim(),
-    time: newHabit.time,
-    completedDates: [],
+  async function handleDeleteHabit(habitId: string) {
+    const result = await dashboardDataSource.habits.delete(habitId)
+    setMutationResult(result.ok ? null : result)
   }
-
-  setHabits((currentHabits) => [...currentHabits, habit])
-
-  setNewHabit({
-    title: '',
-    time: '',
-  })
-
-  setShowForm(false)
-}
 
   return (
     <motion.section
+      id="dashboard-habits"
+      style={style}
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="flex flex-col rounded-2xl border border-border bg-surface p-5 transition-all duration-300 hover:border-border-hover"
+      className={`flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-3 transition-all duration-300 hover:border-border-hover md:p-5 ${compactPair ? (expandedGrid ? 'min-[360px]:col-span-2 md:col-span-1' : 'min-[360px]:col-span-1 md:col-span-1') : ''}`}
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -157,35 +92,35 @@ function HabitsCard() {
             <Flame size={19} className="text-orange-400" />
           </div>
 
-          <div>
+          <div className="min-w-0">
             <h3 className="text-sm font-semibold">Meus hábitos</h3>
-            <p className="mt-0.5 text-xs text-muted">
+            <p className="mt-0.5 hidden text-xs text-muted md:block">
               Construa sua consistência diária
             </p>
           </div>
         </div>
 
-        <Target size={18} className="text-primary" />
+        <Target size={18} className="hidden text-primary md:block" />
       </div>
 
-      <div className="mt-6 flex items-center justify-between">
+      <div className="mt-3 flex items-center justify-between gap-2 md:mt-6">
         <div>
-          <p className="text-xs text-muted">Hábitos cadastrados</p>
-          <p className="mt-1 font-heading text-3xl font-bold tabular-nums">
+          <p className="hidden text-xs text-muted md:block">Hábitos cadastrados</p>
+          <p className="font-heading text-2xl font-bold tabular-nums md:mt-1 md:text-3xl">
             {String(habits.length).padStart(2, '0')}
           </p>
         </div>
 
         <button
           type="button"
-          onClick={() => setShowForm((current) => !current)}
-          className="flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-xs font-semibold text-background transition-colors hover:bg-primary-hover"
+          onClick={() => { setMutationResult(null); setShowForm(true) }}
+          className="hidden h-9 items-center gap-1.5 rounded-lg bg-primary px-2.5 text-[11px] font-semibold text-background transition-colors hover:bg-primary-hover md:flex md:gap-2 md:px-3 md:text-xs"
         >
           <Plus size={15} />
-          Novo hábito
+          <span className="md:hidden">Novo</span><span className="hidden md:inline">Novo hábito</span>
         </button>
       </div>
-      <div className="mt-5">
+      <div className={`${detailsOpen ? 'block' : 'hidden'} mt-4 md:mt-5 md:block`}>
         <div className="mb-2 flex items-center justify-between">
           <span className="text-xs font-medium text-muted">
             Progresso de hoje
@@ -205,79 +140,50 @@ function HabitsCard() {
           />
         </div>
       </div>
+      <div className={`${detailsOpen ? 'flex' : 'hidden'} mt-4 items-center justify-between rounded-xl border border-border bg-background/50 px-3 py-3 md:flex`}>
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500/10">
+            <Flame size={17} className="text-orange-400" />
+          </div>
 
-      <AnimatePresence>
-        {showForm && (
-          <motion.form
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              onSubmit={handleCreateHabit}
-              className="mt-5 space-y-3 overflow-hidden"
-            >
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-muted">
-                Nome do hábito
-              </label>
+          <div>
+            <p className="text-xs font-semibold">
+              Melhor sequência
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted">
+              Seu recorde de consistência
+            </p>
+          </div>
+        </div>
 
-              <input
-                type="text"
-                placeholder="Ex: Ler 20 minutos..."
-                value={newHabit.title}
-                onChange={(event) =>
-                  setNewHabit((current) => ({
-                    ...current,
-                    title: event.target.value,
-                  }))
-                }
-                maxLength={80}
-                required
-                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-subtle focus:border-primary focus:outline-none"
-              />
-            </div>
+        <span className="font-heading text-lg font-bold tabular-nums text-orange-400">
+          {bestStreak} {bestStreak === 1 ? 'dia' : 'dias'}
+        </span>
+      </div>
+      <button type="button" onClick={onToggleDetails} aria-expanded={detailsOpen} className="mt-3 flex min-h-9 items-center justify-center gap-1 rounded-lg text-xs font-medium text-primary transition-colors hover:bg-primary/5 md:hidden">
+        {detailsOpen ? 'Ocultar detalhes' : 'Ver detalhes'}
+        <ChevronDown size={14} className={`transition-transform ${detailsOpen ? 'rotate-180' : ''}`} />
+      </button>
+      {detailsOpen && (
+        <button type="button" onClick={() => { setMutationResult(null); setShowForm(true) }} className="mt-1 flex min-h-9 items-center justify-center gap-1 rounded-lg text-xs font-medium text-muted hover:bg-surface-hover md:hidden">
+          <Plus size={14} /> Novo hábito
+        </button>
+      )}
+      <HabitForm
+        open={showForm}
+        habit={newHabit}
+        setHabit={setNewHabit}
+        result={mutationResult}
+        onClose={() => setShowForm(false)}
+        onCancel={() => { setShowForm(false); setMutationResult(null) }}
+        onSubmit={handleCreateHabit}
+      />
 
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-muted">
-                Horário
-              </label>
+      {!showForm && <DataResultFeedback result={mutationResult} />}
 
-              <input
-                type="time"
-                value={newHabit.time}
-                onChange={(event) =>
-                  setNewHabit((current) => ({
-                    ...current,
-                    time: event.target.value,
-                  }))
-                }
-                required
-                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none"
-              />
-            </div>
-
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowForm(false)}
-                className="h-9 rounded-lg px-3 text-xs font-semibold text-muted hover:bg-surface-hover"
-              >
-                Cancelar
-              </button>
-
-              <button
-                type="submit"
-                className="h-9 rounded-lg bg-primary px-3 text-xs font-semibold text-background hover:bg-primary-hover"
-              >
-                Adicionar
-              </button>
-            </div>
-          </motion.form>
-        )}
-      </AnimatePresence>
-
-      <div className="mt-5 flex flex-1 flex-col gap-2">
+      <div className={`${detailsOpen ? 'flex' : 'hidden'} mt-3 flex-1 flex-col gap-2 md:mt-5 md:flex`}>
         {habits.length === 0 ? (
-          <div className="flex min-h-[160px] flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-border p-5 text-center">
+          <div className="my-auto flex min-h-[120px] flex-col items-center justify-center rounded-xl border border-dashed border-border p-3 text-center md:min-h-[190px] md:p-5">
             <Target size={22} className="mx-auto text-subtle" />
 
             <p className="mt-2 text-sm font-medium">
@@ -292,9 +198,10 @@ function HabitsCard() {
           habits.map((habit) => (
             <div
               key={habit.id}
-              className="flex items-start gap-3 rounded-xl bg-background/60 p-3"
+              data-search-id={`habit:${habit.id}`}
+              className="flex items-start gap-2 rounded-xl bg-background/60 p-2 md:gap-3 md:p-3"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-muted">
+              <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-muted md:flex">
                 <Clock3 size={16} />
               </div>
 
@@ -307,7 +214,7 @@ function HabitsCard() {
                     <div className="flex shrink-0 items-center gap-1 text-xs text-orange-400">
                       <Flame size={14} />
                       <span className="font-semibold tabular-nums">
-                        {calculateStreak(habit.completedDates)}
+                        {calculateCurrentStreak(habit.completedDates)}
                       </span>
                     </div>
                   </div>
@@ -317,7 +224,7 @@ function HabitsCard() {
                   </p>
 
                   {/* Histórico dos últimos 7 dias */}
-                  <div className="mt-3 flex items-center gap-2">
+                  <div className={`${detailsOpen ? 'flex' : 'hidden'} mt-3 items-center gap-2 md:flex`}>
                     {getLastSevenDays().map((day) => {
                       const completed = habit.completedDates.includes(day.key)
                     
@@ -341,13 +248,6 @@ function HabitsCard() {
                     })}
                   </div>
                 </div>
-              <div className="flex shrink-0 items-center gap-1 text-xs text-orange-400">
-                <Flame size={14} />
-                <span className="font-semibold tabular-nums">
-                  {calculateStreak(habit.completedDates)}
-                </span>
-              </div>
-
               {(() => {
                   const completedToday = habit.completedDates.includes(getTodayDate())
 
@@ -357,7 +257,7 @@ function HabitsCard() {
                       onClick={() => toggleHabit(habit.id)}
                       aria-label={completedToday ? 'Desmarcar hábito' : 'Concluir hábito'}
                       aria-pressed={completedToday}
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-all ${
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-all md:h-9 md:w-9 ${
                         completedToday
                           ? 'border-primary bg-primary text-background'
                           : 'border-border text-muted hover:border-primary hover:text-primary'
@@ -369,13 +269,9 @@ function HabitsCard() {
                 })()}
                 <button
                   type="button"
-                  onClick={() =>
-                    setHabits((currentHabits) =>
-                      currentHabits.filter((item) => item.id !== habit.id),
-                    )
-                  }
+                  onClick={() => { void handleDeleteHabit(habit.id) }}
                   aria-label="Excluir hábito"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-400"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-400 md:h-9 md:w-9"
                 >
                   <Trash2 size={16} />
                 </button>

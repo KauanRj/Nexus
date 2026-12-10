@@ -1,0 +1,90 @@
+import { useState } from 'react'
+import { CalendarDays, CheckSquare, ChevronUp, Ellipsis, Flame, FolderKanban, Home, StickyNote, Target } from 'lucide-react'
+import type { DashboardCreateTarget } from '../stores/dashboardCommandStore'
+
+type MobileDestination = 'home' | 'tasks' | 'notes' | 'agenda' | 'more'
+
+interface BottomNavigationProps {
+  onCreate: (target: DashboardCreateTarget) => void
+  hidden?: boolean
+}
+
+const primaryItems: { id: Exclude<MobileDestination, 'more'>; label: string; icon: typeof Home; target: string | null }[] = [
+  { id: 'home', label: 'Início', icon: Home, target: null },
+  { id: 'tasks', label: 'Tarefas', icon: CheckSquare, target: 'dashboard-tasks' },
+  { id: 'notes', label: 'Notas', icon: StickyNote, target: 'dashboard-notes' },
+  { id: 'agenda', label: 'Agenda', icon: CalendarDays, target: 'dashboard-agenda' },
+]
+
+const moreItems: { label: string; icon: typeof Target; target?: string; create?: DashboardCreateTarget }[] = [
+  { label: 'Hábitos', icon: Flame, target: 'dashboard-habits' },
+  { label: 'Foco', icon: Target, target: 'dashboard-focus' },
+  { label: 'Projetos', icon: FolderKanban, target: 'dashboard-projects' },
+  { label: 'Novo hábito', icon: Flame, create: 'habit' },
+  { label: 'Novo evento', icon: CalendarDays, create: 'event' },
+  { label: 'Novo projeto', icon: FolderKanban, create: 'project' },
+]
+
+function scrollTo(target: string | null) {
+  if (!target) {
+    const content = document.getElementById('mobile-dashboard-scroll')
+    if (content) content.scrollTo({ top: 0, behavior: 'smooth' })
+    else window.scrollTo({ top: 0, behavior: 'smooth' })
+    return
+  }
+
+  document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+export default function BottomNavigation({ onCreate, hidden = false }: BottomNavigationProps) {
+  const [active, setActive] = useState<MobileDestination>('home')
+  const [moreOpen, setMoreOpen] = useState(false)
+
+  function chooseDestination(id: Exclude<MobileDestination, 'more'>, target: string | null) {
+    setActive(id)
+    setMoreOpen(false)
+    scrollTo(target)
+  }
+
+  return (
+    <div className={`relative z-20 w-full min-w-0 shrink-0 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(0,0,0,0.18)] backdrop-blur-md md:hidden ${hidden ? 'hidden' : ''}`}>
+      {moreOpen && (
+        <div role="menu" aria-label="Mais áreas e ações" className="absolute inset-x-4 bottom-[calc(100%+0.5rem)] max-h-[min(60dvh,28rem)] overflow-y-auto rounded-2xl border border-border bg-surface p-2 shadow-2xl">
+          {moreItems.map(({ label, icon: Icon, target, create }) => (
+            <button
+              key={label}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMoreOpen(false)
+                setActive('more')
+                if (create) onCreate(create)
+                else if (target) scrollTo(target)
+              }}
+              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-muted transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <Icon size={17} className="text-primary" />
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <nav aria-label="Navegação mobile" className="grid h-16 w-full min-w-0 grid-cols-5 items-center px-4">
+        {primaryItems.map(({ id, label, icon: Icon, target }) => {
+          const selected = active === id && !moreOpen
+          return (
+            <button key={id} type="button" onClick={() => chooseDestination(id, target)} aria-current={selected ? 'page' : undefined} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'text-primary' : 'text-muted hover:text-foreground'}`}>
+              <Icon size={20} strokeWidth={selected ? 2.4 : 1.9} />
+              <span className="truncate">{label}</span>
+            </button>
+          )
+        })}
+        <button type="button" onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-haspopup="menu" className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${moreOpen ? 'text-primary' : 'text-muted hover:text-foreground'}`}>
+          {moreOpen ? <ChevronUp size={20} /> : <Ellipsis size={20} />}
+          <span>Mais</span>
+        </button>
+      </nav>
+    </div>
+  )
+}

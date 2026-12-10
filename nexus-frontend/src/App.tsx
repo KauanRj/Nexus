@@ -8,6 +8,7 @@ import { ProtectedRoute } from './features/auth/components/ProtectedRoute'
 import LoginPage from './features/auth/pages/LoginPage'
 import DashboardPage from './features/dashboard/pages/DashboardPage'
 import DashboardLayout from './features/dashboard/layouts/DashboardLayout'
+import { FocusRuntime } from './features/focus/FocusRuntime'
 
 function App() {
   return (
@@ -21,8 +22,10 @@ function App() {
 
           {/* Rotas protegidas */}
           <Route element={<ProtectedRoute />}>
-            <Route element={<DashboardLayout />}>
-              <Route path="/dashboard" element={<DashboardPage />} />
+            <Route element={<FocusRuntime />}>
+              <Route element={<DashboardLayout />}>
+                <Route path="/dashboard" element={<DashboardPage />} />
+              </Route>
             </Route>
           </Route>
 

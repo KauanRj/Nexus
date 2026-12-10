@@ -1,5 +1,6 @@
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 import { motion } from 'motion/react'
 import {
   CalendarDays,
@@ -7,145 +8,80 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react'
+import { useAgendaStore } from '../../agenda/stores/agendaStore'
+import { dashboardDataSource } from '../data/dashboardDataSource'
+import AgendaEventForm from '../../agenda/components/AgendaEventForm'
+import DataResultFeedback from '../../../shared/components/DataResultFeedback'
+import type { DataResult } from '../data/contracts'
+import useDashboardCreateRequest from '../hooks/useDashboardCreateRequest'
+import type { AgendaEventInput } from '../../agenda/schemas/agendaSchemas'
 
-type AgendaEvent = {
-  id: string
-  title: string
-  description: string
-  date: string
-  time: string
-}
+const emptyEvent: AgendaEventInput = { title: '', description: '', date: '', time: '' }
 
-export default function AgendaCard() {
-  const [events, setEvents] = useState<AgendaEvent[]>(() => {
-    try {
-      const savedEvents = localStorage.getItem('nexus_agenda')
-      return savedEvents ? JSON.parse(savedEvents) : []
-    } catch {
-      return []
-    }
-  })
+export default function AgendaCard({ style, compactPair = false }: { style: CSSProperties; compactPair?: boolean }) {
+  const events = useAgendaStore((state) => state.events)
 
   const [isCreating, setIsCreating] = useState(false)
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [date, setDate] = useState('')
-  const [time, setTime] = useState('')
+  const [event, setEvent] = useState<AgendaEventInput>(emptyEvent)
+  const [mutationResult, setMutationResult] = useState<DataResult | null>(null)
 
-  useEffect(() => {
-    localStorage.setItem('nexus_agenda', JSON.stringify(events))
-  }, [events])
+  useDashboardCreateRequest('event', () => {
+    setEvent(emptyEvent)
+    setMutationResult(null)
+    setIsCreating(true)
+  })
 
-  const createEvent = () => {
-    if (!title.trim() || !date || !time) return
+  const createEvent = async () => {
+    const result = await dashboardDataSource.agenda.create({
+      title: event.title.trim(),
+      description: event.description.trim(),
+      date: event.date,
+      time: event.time,
+    })
+    setMutationResult(result.ok ? null : result)
+    if (!result.ok) return
 
-    const newEvent: AgendaEvent = {
-      id: crypto.randomUUID(),
-      title: title.trim(),
-      description: description.trim(),
-      date,
-      time,
-    }
-
-    setEvents((currentEvents) =>
-      [...currentEvents, newEvent].sort(
-        (a, b) =>
-          new Date(`${a.date}T${a.time}`).getTime() -
-          new Date(`${b.date}T${b.time}`).getTime(),
-      ),
-    )
-
-    setTitle('')
-    setDescription('')
-    setDate('')
-    setTime('')
+    setEvent(emptyEvent)
     setIsCreating(false)
   }
 
-  const deleteEvent = (eventId: string) => {
-    setEvents((currentEvents) =>
-      currentEvents.filter((event) => event.id !== eventId),
-    )
+  function handleEventSubmit(formEvent: FormEvent<HTMLFormElement>) {
+    formEvent.preventDefault()
+    void createEvent()
+  }
+
+  async function deleteEvent(eventId: string) {
+    const result = await dashboardDataSource.agenda.delete(eventId)
+    setMutationResult(result.ok ? null : result)
   }
 
   return (
-    <section className="rounded-2xl border border-[#262626] bg-[#171717] p-5 xl:col-span-2">
-      <div className="mb-5 flex items-center justify-between">
+    <section id="dashboard-agenda" style={style} className={`min-w-0 rounded-2xl border border-[#262626] bg-[#171717] p-3 md:p-5 md:col-span-1 xl:col-span-2 ${compactPair ? 'min-[360px]:col-span-2' : ''}`}>
+      <div className="mb-3 flex items-center justify-between gap-2 md:mb-5">
         <div>
           <div className="mb-1 flex items-center gap-2">
             <CalendarDays size={17} className="text-[#10B981]" />
             <h2 className="font-semibold text-[#EDEDED]">Agenda</h2>
           </div>
-          <p className="text-sm text-[#737373]">
+          <p className="hidden text-sm text-[#737373] md:block">
             Seus próximos compromissos
           </p>
         </div>
 
         <button
-          onClick={() => setIsCreating((current) => !current)}
-          className="flex items-center gap-2 rounded-xl border border-[#262626] px-3 py-2 text-sm text-[#A3A3A3] transition hover:border-[#10B981]/40 hover:text-[#6EE7B7]"
+          onClick={() => { setMutationResult(null); setIsCreating(true) }}
+          className="flex min-h-9 items-center gap-1.5 rounded-xl border border-[#262626] px-2.5 py-2 text-xs text-[#A3A3A3] transition hover:border-[#10B981]/40 hover:text-[#6EE7B7] md:gap-2 md:px-3 md:text-sm"
         >
           <Plus size={15} />
-          Novo evento
+          <span className="md:hidden">Novo</span><span className="hidden md:inline">Novo evento</span>
         </button>
       </div>
 
-      {isCreating && (
-        <motion.div
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: 'auto' }}
-          className="mb-5 space-y-3 overflow-hidden rounded-xl border border-[#262626] bg-[#101010] p-4"
-        >
-          <input
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder="Título do evento"
-            className="w-full rounded-lg border border-[#262626] bg-[#171717] px-3 py-2 text-sm text-[#EDEDED] outline-none placeholder:text-[#737373] focus:border-[#10B981]"
-          />
+      <AgendaEventForm open={isCreating} event={event} setEvent={setEvent} result={mutationResult} onClose={() => setIsCreating(false)} onSubmit={handleEventSubmit} />
 
-          <input
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            placeholder="Descrição (opcional)"
-            className="w-full rounded-lg border border-[#262626] bg-[#171717] px-3 py-2 text-sm text-[#EDEDED] outline-none placeholder:text-[#737373] focus:border-[#10B981]"
-          />
+      {!isCreating && <DataResultFeedback result={mutationResult} />}
 
-          <div className="grid grid-cols-2 gap-3">
-            <input
-              type="date"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-              className="min-w-0 rounded-lg border border-[#262626] bg-[#171717] px-3 py-2 text-sm text-[#A3A3A3] outline-none focus:border-[#10B981]"
-            />
-
-            <input
-              type="time"
-              value={time}
-              onChange={(event) => setTime(event.target.value)}
-              className="min-w-0 rounded-lg border border-[#262626] bg-[#171717] px-3 py-2 text-sm text-[#A3A3A3] outline-none focus:border-[#10B981]"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2">
-            <button
-              onClick={() => setIsCreating(false)}
-              className="rounded-lg px-3 py-2 text-sm text-[#A3A3A3] transition hover:bg-[#202020]"
-            >
-              Cancelar
-            </button>
-
-            <button
-              onClick={createEvent}
-              disabled={!title.trim() || !date || !time}
-              className="rounded-lg bg-[#10B981] px-3 py-2 text-sm font-medium text-[#101010] transition hover:bg-[#059669] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Salvar evento
-            </button>
-          </div>
-        </motion.div>
-      )}
-
-      <div className="space-y-3">
+      <div className="space-y-2 md:space-y-3">
         {events.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#262626] py-8 text-center">
             <CalendarDays size={25} className="mb-3 text-[#525252]" />
@@ -160,8 +96,9 @@ export default function AgendaCard() {
           events.map((event) => (
             <motion.div
               key={event.id}
+              data-search-id={`event:${event.id}`}
               layout
-              className="flex items-start gap-3 rounded-xl border border-[#262626] bg-[#101010] p-3"
+              className="flex items-start gap-2 rounded-xl border border-[#262626] bg-[#101010] p-2.5 md:gap-3 md:p-3"
             >
               <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-[#10B981]/10">
                 <span className="text-xs font-semibold text-[#6EE7B7]">
@@ -183,7 +120,7 @@ export default function AgendaCard() {
                 </p>
 
                 {event.description && (
-                  <p className="mt-1 truncate text-xs text-[#737373]">
+                  <p className="mt-1 hidden truncate text-xs text-[#737373] md:block">
                     {event.description}
                   </p>
                 )}
@@ -200,7 +137,7 @@ export default function AgendaCard() {
               </div>
 
               <button
-                onClick={() => deleteEvent(event.id)}
+                onClick={() => { void deleteEvent(event.id) }}
                 aria-label={`Excluir evento ${event.title}`}
                 className="rounded-lg p-2 text-[#737373] transition hover:bg-red-500/10 hover:text-red-400"
               >

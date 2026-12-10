@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { motion } from 'motion/react'
 import {
   Brain,
@@ -7,26 +7,19 @@ import {
   CirclePause,
   CirclePlay,
   RotateCcw,
+  ChevronDown,
 } from 'lucide-react'
-
-type FocusMode = 'focus' | 'shortBreak' | 'longBreak'
+import { useFocusStore } from '../../focus/focusStore'
+import { durationSecondsForMode, type FocusMode } from '../../focus/focusTimer'
 
 const modes: {
   id: FocusMode
   label: string
-  duration: number
 }[] = [
-  { id: 'focus', label: 'Foco', duration: 1 },
-  { id: 'shortBreak', label: 'Pausa curta', duration: 5 },
-  { id: 'longBreak', label: 'Pausa longa', duration: 15 },
+  { id: 'focus', label: 'Foco' },
+  { id: 'shortBreak', label: 'Pausa curta' },
+  { id: 'longBreak', label: 'Pausa longa' },
 ]
-
-type FocusSession = {
-  id: string
-  mode: FocusMode
-  duration: number
-  completedAt: string
-}
 
 function formatTime(seconds: number) {
   const minutes = Math.floor(seconds / 60)
@@ -37,24 +30,20 @@ function formatTime(seconds: number) {
   ).padStart(2, '0')}`
 }
 
-export default function FocusCard() {
-  const [mode, setMode] = useState<FocusMode>('focus')
-  const [timeLeft, setTimeLeft] = useState(25 * 60)
-  const [isRunning, setIsRunning] = useState(false)
-  
-
-  const [sessions, setSessions] = useState<FocusSession[]>(() => {
-    try {
-      const savedSessions = localStorage.getItem('nexus_focus_sessions')
-      return savedSessions ? JSON.parse(savedSessions) : []
-    } catch {
-      return []
-    }
-  })
-
-  const selectedMode = modes.find((item) => item.id === mode)!
-  const totalSeconds = selectedMode.duration * 60
-
+export default function FocusCard({ style, compactPair = false, detailsOpen = false, expandedGrid = false, onToggleDetails }: { style: CSSProperties; compactPair?: boolean; detailsOpen?: boolean; expandedGrid?: boolean; onToggleDetails: () => void }) {
+  const mode = useFocusStore((state) => state.mode)
+  const status = useFocusStore((state) => state.status)
+  const timeLeft = useFocusStore((state) => state.remainingSeconds)
+  const sessions = useFocusStore((state) => state.sessions)
+  const hydrationStatus = useFocusStore((state) => state.hydrationStatus)
+  const persistenceError = useFocusStore((state) => state.persistenceError)
+  const start = useFocusStore((state) => state.start)
+  const pause = useFocusStore((state) => state.pause)
+  const resume = useFocusStore((state) => state.resume)
+  const restart = useFocusStore((state) => state.restart)
+  const switchMode = useFocusStore((state) => state.switchMode)
+  const isRunning = status === 'running'
+  const totalSeconds = durationSecondsForMode(mode)
 
   const today = new Date().toLocaleDateString('pt-BR')
   
@@ -77,82 +66,44 @@ export default function FocusCard() {
     (total, session) => total + session.duration,
     0,
   )
-
-
-  useEffect(() => {
-    localStorage.setItem(
-      'nexus_focus_sessions',
-      JSON.stringify(sessions),
-    )
-  }, [sessions])
-  useEffect(() => {
-    if (!isRunning || timeLeft === 0) return
-  
-    const timeout = window.setTimeout(() => {
-      if (timeLeft === 1) {
-        setTimeLeft(0)
-        setIsRunning(false)
-  
-        if (mode === 'focus') {
-          setSessions((currentSessions) => [
-            ...currentSessions,
-            {
-              id: crypto.randomUUID(),
-              mode,
-              duration: modes.find((item) => item.id === mode)!.duration,
-              completedAt: new Date().toISOString(),
-            },
-          ])
-        }
-  
-        return
-      }
-  
-      setTimeLeft(timeLeft - 1)
-    }, 1000)
-  
-    return () => window.clearTimeout(timeout)
-  }, [isRunning, timeLeft, mode])
-
-
-  function changeMode(newMode: FocusMode) {
-    const selected = modes.find((item) => item.id === newMode)!
-
-    setMode(newMode)
-    setTimeLeft(selected.duration * 60)
-    setIsRunning(false)
-  }
-
-  function resetTimer() {
-    setTimeLeft(totalSeconds)
-    setIsRunning(false)
-  }
-
   const progress = ((totalSeconds - timeLeft) / totalSeconds) * 100
+  const persistenceMessage = persistenceError?.includes('sessions')
+    ? 'Não foi possível salvar o histórico de foco. A sessão concluída permanece pendente para nova tentativa.'
+    : persistenceError
+      ? 'Não foi possível salvar o temporizador neste dispositivo.'
+      : null
 
   return (
     <motion.section
+      id="dashboard-focus"
+      style={style}
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="rounded-2xl border border-border bg-surface p-5 transition-all duration-300 hover:border-border-hover"
+      className={`min-w-0 rounded-2xl border border-border bg-surface p-3 transition-all duration-300 hover:border-border-hover md:p-5 ${compactPair ? (expandedGrid ? 'min-[360px]:col-span-2 md:col-span-1' : 'min-[360px]:col-span-1 md:col-span-1') : ''}`}
     >
-      <div className="flex items-center justify-between">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-          <Brain size={19} className="text-primary" />
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+            <Brain size={19} className="text-primary" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold">Foco</h3>
+            <p className={`${detailsOpen ? 'block' : 'hidden'} mt-0.5 text-xs text-muted md:block`}>Sua produtividade em sessões</p>
+          </div>
         </div>
 
-        <span className="text-xs font-medium text-muted">
+        <span className="hidden shrink-0 text-xs font-medium text-muted md:inline">
           {sessions.length} sessões concluídas
         </span>
       </div>
 
-      <div className="mt-5 grid grid-cols-3 gap-1.5">
+      <div className={`${detailsOpen ? 'grid' : 'hidden'} mt-3 grid-cols-3 gap-1.5 md:mt-5 md:grid`}>
         {modes.map((item) => (
           <button
             key={item.id}
             type="button"
-            onClick={() => changeMode(item.id)}
+            onClick={() => { void switchMode(item.id) }}
             className={`flex h-9 items-center justify-center whitespace-nowrap rounded-lg px-1.5 text-xs font-medium transition-colors ${
               mode === item.id
                 ? 'bg-primary/10 text-primary'
@@ -164,17 +115,18 @@ export default function FocusCard() {
         ))}
       </div>
 
-      <div className="mt-6 text-center">
-        <span className="font-heading text-5xl font-bold tabular-nums tracking-tight">
+      <div className="mt-3 text-center md:mt-6">
+        <span className="font-heading text-3xl font-bold tabular-nums tracking-tight md:text-5xl">
           {formatTime(timeLeft)}
         </span>
 
-        <p className="mt-2 text-xs text-muted">
-          {isRunning ? 'Sessão em andamento' : 'Pronto para começar'}
+        <p className="mt-1 text-[10px] text-muted md:mt-2 md:text-xs">
+          <span className="md:hidden">{isRunning ? 'Em andamento' : `${todaySessions.length} sessões hoje`}</span>
+          <span className="hidden md:inline">{isRunning ? 'Sessão em andamento' : 'Pronto para começar'}</span>
         </p>
       </div>
 
-      <div className="mt-5 h-2 overflow-hidden rounded-full bg-border">
+      <div className={`${detailsOpen ? 'block' : 'hidden'} mt-3 h-1.5 overflow-hidden rounded-full bg-border md:mt-5 md:block md:h-2`}>
         <motion.div
           className="h-full rounded-full bg-primary"
           animate={{ width: `${progress}%` }}
@@ -182,12 +134,16 @@ export default function FocusCard() {
         />
       </div>
 
-      <div className="mt-5 flex items-center justify-center gap-3">
+      <div className={`${detailsOpen ? 'flex' : 'hidden'} mt-3 items-center justify-center gap-2 md:mt-5 md:flex md:gap-3`}>
         <button
           type="button"
-          onClick={() => setIsRunning((running) => !running)}
-          disabled={timeLeft === 0}
-          className="flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-black transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+          onClick={() => {
+            if (isRunning) void pause()
+            else if (status === 'paused') void resume()
+            else void start()
+          }}
+          disabled={hydrationStatus !== 'hydrated' || timeLeft === 0}
+          className="flex min-h-10 items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-black transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 md:gap-2 md:px-5 md:py-3 md:text-sm"
         >
           {isRunning ? (
             <CirclePause size={18} />
@@ -200,21 +156,31 @@ export default function FocusCard() {
 
         <button
           type="button"
-          onClick={resetTimer}
+          onClick={() => { void restart() }}
           aria-label="Reiniciar temporizador"
-          className="flex h-11 w-11 items-center justify-center rounded-xl border border-border text-muted transition-colors hover:border-border-hover hover:text-foreground"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-border text-muted transition-colors hover:border-border-hover hover:text-foreground md:h-11 md:w-11"
         >
           <RotateCcw size={17} />
         </button>
       </div>
 
+      <button type="button" onClick={onToggleDetails} aria-expanded={detailsOpen} className="mt-2 flex min-h-9 w-full items-center justify-center gap-1 rounded-lg text-xs font-medium text-primary transition-colors hover:bg-primary/5 md:hidden">
+        {detailsOpen ? 'Ocultar detalhes' : 'Ver detalhes'}
+        <ChevronDown size={14} className={`transition-transform ${detailsOpen ? 'rotate-180' : ''}`} />
+      </button>
+
+      {persistenceMessage && (
+        <p role="alert" aria-live="polite" className="mt-3 text-center text-xs text-muted">
+          {persistenceMessage}
+        </p>
+      )}
       {timeLeft === 0 && (
         <div className="mt-4 flex items-center justify-center gap-2 text-sm font-medium text-primary">
           <Check size={16} />
           Sessão concluída!
         </div>
       )}
-      <div className="mt-5 grid grid-cols-3 gap-2">
+      <div className={`${detailsOpen ? 'grid' : 'hidden'} mt-4 grid-cols-3 gap-1 md:mt-5 md:gap-2 md:grid`}>
         <div className="rounded-xl bg-hover p-3 text-center">
           <p className="whitespace-nowrap text-lg font-bold tabular-nums">
             {totalFocusSessions.length}
@@ -243,7 +209,7 @@ export default function FocusCard() {
         </div>
       </div>
 
-      <div className="mt-5 border-t border-border pt-4">
+      <div className={`${detailsOpen ? 'block' : 'hidden'} mt-4 border-t border-border pt-3 md:block`}>
        <div className="mb-3 flex items-center justify-between">
          <h3 className="text-sm font-semibold">
            Histórico de sessões
@@ -259,7 +225,7 @@ export default function FocusCard() {
            Suas sessões concluídas aparecerão aqui.
          </p>
        ) : (
-         <div className="space-y-3">
+         <div className="space-y-2">
            {sessions.slice(-3).reverse().map((session) => (
              <div
                key={session.id}
