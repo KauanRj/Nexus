@@ -4,6 +4,8 @@ package com.nexus_backend.auth.service;
 import com.nexus_backend.auth.repository.RefreshTokenRepository;
 
 import org.springframework.scheduling.annotation.Scheduled;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,6 +13,8 @@ import java.time.LocalDateTime;
 
 @Service
 public class RefreshTokenCleanupService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(RefreshTokenCleanupService.class);
 
     private final RefreshTokenRepository refreshTokenRepository;
 
@@ -28,8 +32,6 @@ public class RefreshTokenCleanupService {
                 LocalDateTime.now()
         );
 
-        System.out.println(
-                "Refresh Tokens expirados removidos: " + removidos
-        );
+        LOGGER.info("Limpeza de refresh tokens concluída; registros removidos={}", removidos);
     }
 }

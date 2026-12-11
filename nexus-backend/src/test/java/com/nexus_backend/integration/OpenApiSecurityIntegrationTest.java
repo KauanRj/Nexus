@@ -13,8 +13,11 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlConfig;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import jakarta.servlet.http.Cookie;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -48,6 +51,35 @@ class OpenApiSecurityIntegrationTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+    }
+
+    @Test
+    void csrfCookieERespectivoHeaderPermitemProsseguirAteAutenticacao() throws Exception {
+        MvcResult csrfResponse = mockMvc.perform(get("/api/v1/auth/csrf"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.headerName").value("X-CSRF-TOKEN"))
+                .andReturn();
+        Cookie csrfCookie = csrfResponse.getResponse().getCookie("XSRF-TOKEN");
+        String csrfToken = com.jayway.jsonpath.JsonPath.read(
+                csrfResponse.getResponse().getContentAsString(), "$.token");
+
+        long csrfCookieHeaders = csrfResponse.getResponse().getHeaders(HttpHeaders.SET_COOKIE).stream()
+                .filter(header -> header.startsWith("XSRF-TOKEN="))
+                .count();
+        org.junit.jupiter.api.Assertions.assertNotNull(csrfCookie);
+        org.junit.jupiter.api.Assertions.assertEquals(1, csrfCookieHeaders);
+        org.junit.jupiter.api.Assertions.assertEquals(csrfToken, csrfCookie.getValue());
+        org.junit.jupiter.api.Assertions.assertFalse(csrfCookie.isHttpOnly());
+        org.junit.jupiter.api.Assertions.assertFalse(csrfCookie.getSecure());
+        org.junit.jupiter.api.Assertions.assertEquals("Lax", csrfCookie.getAttribute("SameSite"));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .cookie(csrfCookie)
+                        .header("X-CSRF-TOKEN", csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"nao-existe@nexus.test\",\"senha\":\"senha-invalida\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_FAILED"));
     }
 
     @Test

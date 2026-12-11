@@ -21,9 +21,9 @@ usam `application/json`, salvo erros, que usam `application/problem+json`.
 
 | Método e rota | Acesso | Entrada | Sucesso | Erros principais |
 |---|---|---|---|---|
-| `GET /api/v1/auth/csrf` | Público | Sem corpo | `200` `{ "token": "…", "headerName": "X-CSRF-TOKEN" }` | — |
-| `POST /api/v1/auth/login` | Público + CSRF | `LoginRequest` | `200` `TokenResponse` e cookie HttpOnly `nexus_refresh` | `400` validação/JSON; `401` credenciais inválidas |
-| `POST /api/v1/auth/refresh` | Cookie + CSRF | Cookie `nexus_refresh`, sem corpo | `200` `TokenResponse` e cookie rotacionado | `401` sem corpo e cookie removido quando ausente/inválido |
+| `GET /api/v1/auth/csrf` | Público | Sem corpo | `200` `{ "token": "…", "headerName": "X-CSRF-TOKEN" }` e cookie `XSRF-TOKEN` | — |
+| `POST /api/v1/auth/login` | Público + CSRF | `LoginRequest` | `200` `TokenResponse` e cookie HttpOnly `nexus_refresh` | `400` validação/JSON; `401` credenciais inválidas; `429` limite por IP |
+| `POST /api/v1/auth/refresh` | Cookie + CSRF | Cookie `nexus_refresh`, sem corpo | `200` `TokenResponse` e cookie rotacionado | `401` sem corpo e cookie removido quando ausente/inválido; `429` limite por IP |
 | `POST /api/v1/auth/logout` | Público + CSRF | Cookie opcional `nexus_refresh`, sem corpo | `204` sem corpo; revoga quando encontrado e remove o cookie | `403` CSRF/autorização |
 
 `LoginRequest` requer `email` válido (máximo 255 caracteres) e `senha` não
@@ -61,7 +61,8 @@ O campo `message` permanece para compatibilidade com o cliente web atual.
 Códigos estáveis: `AUTHENTICATION_FAILED`, `AUTHENTICATION_REQUIRED`,
 `ACCESS_DENIED`, `REFRESH_TOKEN_INVALID`, `INITIAL_SETUP_COMPLETED`,
 `EMAIL_ALREADY_IN_USE`, `RESOURCE_NOT_FOUND`, `ACCOUNT_DISABLED`,
-`VALIDATION_ERROR`, `MALFORMED_JSON`, `DATA_CONFLICT` e `INTERNAL_ERROR`.
+`VALIDATION_ERROR`, `MALFORMED_JSON`, `DATA_CONFLICT`, `RATE_LIMITED` e
+`INTERNAL_ERROR`.
 Erro interno não inclui mensagens de exceção, SQL ou stack trace.
 
 ## OpenAPI / Swagger UI

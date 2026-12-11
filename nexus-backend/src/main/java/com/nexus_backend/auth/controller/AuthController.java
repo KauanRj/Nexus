@@ -64,6 +64,8 @@ public class AuthController {
             @ApiResponse(responseCode = "400", description = "Corpo ou campos inválidos.",
                     content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ApiErrorDocument.class))),
             @ApiResponse(responseCode = "401", description = "Credenciais inválidas.",
+                    content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ApiErrorDocument.class))),
+            @ApiResponse(responseCode = "429", description = "Limite temporário de tentativas atingido.",
                     content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ApiErrorDocument.class)))
     })
     public ResponseEntity<TokenResponse> login(
@@ -89,7 +91,9 @@ public class AuthController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Tokens renovados.",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = TokenResponse.class))),
-            @ApiResponse(responseCode = "401", description = "Refresh token ausente ou inválido; resposta sem corpo e cookie removido.")
+            @ApiResponse(responseCode = "401", description = "Refresh token ausente ou inválido; resposta sem corpo e cookie removido."),
+            @ApiResponse(responseCode = "429", description = "Limite temporário de renovações atingido.",
+                    content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ApiErrorDocument.class)))
     })
     public ResponseEntity<TokenResponse> refresh(
             @CookieValue(

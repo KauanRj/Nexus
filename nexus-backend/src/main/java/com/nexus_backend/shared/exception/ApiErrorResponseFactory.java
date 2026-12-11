@@ -39,6 +39,7 @@ public final class ApiErrorResponseFactory {
             case FORBIDDEN -> "Acesso negado";
             case NOT_FOUND -> "Recurso não encontrado";
             case CONFLICT -> "Conflito";
+            case TOO_MANY_REQUESTS -> "Muitas requisições";
             default -> status.is5xxServerError() ? "Erro interno" : status.getReasonPhrase();
         };
     }

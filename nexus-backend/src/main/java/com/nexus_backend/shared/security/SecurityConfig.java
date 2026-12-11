@@ -2,6 +2,7 @@
 package com.nexus_backend.shared.security;
 
 import tools.jackson.databind.ObjectMapper;
+import com.nexus_backend.auth.security.AuthRateLimitFilter;
 import com.nexus_backend.auth.service.CustomUserDetailsService;
 import com.nexus_backend.auth.service.JwtAuthenticationFilter;
 import com.nexus_backend.shared.exception.ApiErrorCode;
@@ -54,6 +55,9 @@ public class SecurityConfig {
     @Value("${nexus.security.cors.allowed-origins}")
     private String allowedCorsOrigins;
 
+    @Value("${nexus.security.cookie-secure:false}")
+    private boolean cookieSecure;
+
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
             CustomUserDetailsService userDetailsService,
@@ -70,12 +74,11 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             DaoAuthenticationProvider authenticationProvider,
+            AuthRateLimitFilter authRateLimitFilter,
+            CookieCsrfTokenRepository csrfRepository,
             CorsConfigurationSource corsConfigurationSource,
             ObjectMapper objectMapper
     ) throws Exception {
-
-        CookieCsrfTokenRepository csrfRepository =
-                CookieCsrfTokenRepository.withHttpOnlyFalse();
 
         CsrfTokenRequestAttributeHandler csrfHandler =
                 new CsrfTokenRequestAttributeHandler();
@@ -128,11 +131,25 @@ public class SecurityConfig {
                 })
 
                 .addFilterBefore(
+                        authRateLimitFilter,
+                        org.springframework.security.web.csrf.CsrfFilter.class
+                )
+                .addFilterBefore(
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class
                 );
 
         return http.build();
+    }
+
+    @Bean
+    public CookieCsrfTokenRepository csrfTokenRepository() {
+        CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        repository.setHeaderName("X-CSRF-TOKEN");
+        repository.setCookieCustomizer(cookie -> cookie
+                .secure(cookieSecure)
+                .sameSite("Lax"));
+        return repository;
     }
 
     @Bean
@@ -143,6 +160,26 @@ public class SecurityConfig {
                 new FilterRegistrationBean<>(filter);
         registration.setEnabled(false);
         return registration;
+    }
+
+    @Bean
+    public FilterRegistrationBean<AuthRateLimitFilter> authRateLimitServletRegistration(
+            AuthRateLimitFilter filter
+    ) {
+        FilterRegistrationBean<AuthRateLimitFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    public AuthRateLimitFilter authRateLimitFilter(
+            @Value("${nexus.security.rate-limit.login.max-requests:10}") int loginLimit,
+            @Value("${nexus.security.rate-limit.refresh.max-requests:30}") int refreshLimit,
+            @Value("${nexus.security.rate-limit.window:1m}") java.time.Duration window,
+            ObjectMapper objectMapper
+    ) {
+        return new AuthRateLimitFilter(
+                loginLimit, refreshLimit, window, java.time.Clock.systemUTC(), objectMapper);
     }
 
     @Bean

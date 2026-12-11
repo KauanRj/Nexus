@@ -13,5 +13,6 @@ public enum ApiErrorCode {
     VALIDATION_ERROR,
     MALFORMED_JSON,
     DATA_CONFLICT,
+    RATE_LIMITED,
     INTERNAL_ERROR
 }

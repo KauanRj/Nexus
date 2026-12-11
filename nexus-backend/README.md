@@ -5,6 +5,8 @@ O projeto usa Java 21 e pode ser executado pelo IntelliJ no Windows, sem Docker.
 
 Consulte [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para as convenções
 arquiteturais dos módulos e a estratégia de integração futura com o frontend.
+Consulte também [docs/SECURITY.md](docs/SECURITY.md) para a política de
+autenticação, revogação de sessões, CORS, CSRF e rate limiting.
 
 ## Configuração local
 

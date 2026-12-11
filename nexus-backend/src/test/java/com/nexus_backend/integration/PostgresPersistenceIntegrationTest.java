@@ -6,6 +6,7 @@ import com.nexus_backend.auth.service.AuthService;
 import com.nexus_backend.auth.exception.InvalidRefreshTokenException;
 import com.nexus_backend.user.dto.UsuarioCadastroRequest;
 import com.nexus_backend.user.dto.UsuarioResponse;
+import com.nexus_backend.user.exception.InitialSetupCompletedException;
 import com.nexus_backend.user.model.Usuario;
 import com.nexus_backend.user.repository.UsuarioRepository;
 import com.nexus_backend.user.service.UsuarioService;
@@ -80,6 +81,48 @@ class PostgresPersistenceIntegrationTest {
     }
 
     @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void cadastroInicialConcorrenteDevePreservarUnicaConta() throws Exception {
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Callable<Boolean> createAccount = () -> {
+                if (!start.await(5, TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Início concorrente não sinalizado.");
+                }
+                try {
+                    usuarioService.cadastrar(new UsuarioCadastroRequest(
+                            "Conta concorrente", "conta-concorrente@nexus.test", "senha-segura"));
+                    return true;
+                } catch (InitialSetupCompletedException | DataIntegrityViolationException expectedForLosingRequest) {
+                    return false;
+                }
+            };
+
+            Future<Boolean> first = executor.submit(createAccount);
+            Future<Boolean> second = executor.submit(createAccount);
+            start.countDown();
+
+            List<Boolean> outcomes = List.of(
+                    first.get(30, TimeUnit.SECONDS),
+                    second.get(30, TimeUnit.SECONDS));
+
+            assertEquals(1, outcomes.stream().filter(Boolean::booleanValue).count());
+            assertEquals(1L, usuarioRepository.count());
+            assertEquals(1L, jdbcTemplate.queryForObject("SELECT count(*) FROM usuarios", Long.class));
+        } finally {
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS));
+            TransactionTemplate cleanup = new TransactionTemplate(transactionManager);
+            cleanup.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            cleanup.executeWithoutResult(status -> {
+                refreshTokenRepository.deleteAll();
+                usuarioRepository.deleteAll();
+            });
+        }
+    }
+
+    @Test
     void devePersistirRotacionarExpirarERevogarRefreshTokens() {
         Usuario user = usuarioRepository.saveAndFlush(usuario("tokens@nexus.test"));
         String original = "refresh-original-integration";
@@ -97,6 +140,8 @@ class PostgresPersistenceIntegrationTest {
 
         authService.logout(rotated.refreshToken());
         assertTrue(refreshTokenRepository.findByToken(hash(rotated.refreshToken())).orElseThrow().getRevogado());
+        assertThrows(InvalidRefreshTokenException.class,
+                () -> authService.renovarTokens(rotated.refreshToken()));
 
         String expired = "refresh-expirado-integration";
         refreshTokenRepository.saveAndFlush(refreshToken(expired, user, LocalDateTime.now().minusSeconds(10), false));

@@ -56,7 +56,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, PasswordConfig.class, GlobalExceptionHandler.class, AuthAndUserHttpSecurityTest.JwtTestConfiguration.class})
 @TestPropertySource(properties = {
         "nexus.security.cors.allowed-origins=https://app.nexus.test",
-        "nexus.security.cookie-secure=true"
+        "nexus.security.cookie-secure=true",
+        "nexus.security.rate-limit.login.max-requests=100",
+        "nexus.security.rate-limit.refresh.max-requests=100"
 })
 class AuthAndUserHttpSecurityTest {
 
@@ -115,7 +117,7 @@ class AuthAndUserHttpSecurityTest {
 
     @Test
     void endpointCsrfDevePublicarTokenEHeaderEsperado() throws Exception {
-        mockMvc.perform(get("/api/v1/auth/csrf"))
+        mockMvc.perform(get("/api/v1/auth/csrf").secure(true))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.token").isNotEmpty())
