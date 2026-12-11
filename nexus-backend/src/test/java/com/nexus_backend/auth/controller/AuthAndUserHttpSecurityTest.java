@@ -34,6 +34,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.ObjectMapper;
 
 import javax.crypto.SecretKey;
 import java.time.Instant;
@@ -341,9 +342,14 @@ class AuthAndUserHttpSecurityTest {
         String expired = tokenExpirado();
 
         mockMvc.perform(get("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, bearer("token-invalido")))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"))
+                .andExpect(jsonPath("$.message").value("Autenticação necessária para acessar este recurso."));
         mockMvc.perform(get("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, bearer(expired)))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
 
         verifyNoInteractions(usuarioService);
     }
@@ -422,8 +428,12 @@ class AuthAndUserHttpSecurityTest {
         }
 
         @Bean
-        JwtAuthenticationFilter jwtAuthenticationFilter(JwtService jwtService, CustomUserDetailsService userDetailsService) {
-            return new JwtAuthenticationFilter(jwtService, userDetailsService);
+        JwtAuthenticationFilter jwtAuthenticationFilter(
+                JwtService jwtService,
+                CustomUserDetailsService userDetailsService,
+                ObjectMapper objectMapper
+        ) {
+            return new JwtAuthenticationFilter(jwtService, userDetailsService, objectMapper);
         }
 
     }

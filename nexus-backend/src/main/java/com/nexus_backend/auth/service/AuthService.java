@@ -8,7 +8,6 @@ import com.nexus_backend.auth.model.RefreshToken;
 import com.nexus_backend.auth.repository.RefreshTokenRepository;
 import com.nexus_backend.user.model.Usuario;
 import com.nexus_backend.user.repository.UsuarioRepository;
-import io.jsonwebtoken.io.Decoders;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
