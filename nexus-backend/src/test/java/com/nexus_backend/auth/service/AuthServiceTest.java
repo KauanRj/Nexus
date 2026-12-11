@@ -2,6 +2,7 @@ package com.nexus_backend.auth.service;
 
 import com.nexus_backend.auth.dto.LoginRequest;
 import com.nexus_backend.auth.model.RefreshToken;
+import com.nexus_backend.auth.exception.InvalidRefreshTokenException;
 import com.nexus_backend.auth.repository.RefreshTokenRepository;
 import com.nexus_backend.user.model.Usuario;
 import com.nexus_backend.user.repository.UsuarioRepository;
@@ -98,10 +99,10 @@ class AuthServiceTest {
     void loginQuandoUsuarioNaoExisteDeveFalharSemCriarRefreshToken() {
         when(usuarioRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.empty());
 
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+        BadCredentialsException exception = assertThrows(BadCredentialsException.class,
                 () -> authService.login(new LoginRequest(EMAIL, PASSWORD)));
 
-        assertEquals("Usuário não encontrado.", exception.getMessage());
+        assertEquals("Credenciais inválidas.", exception.getMessage());
         verifyNoInteractions(refreshTokenRepository, jwtService);
     }
 
@@ -130,7 +131,7 @@ class AuthServiceTest {
     void renovarTokenDesconhecidoDeveFalhar() {
         when(refreshTokenRepository.findByTokenComBloqueio(hash("desconhecido"))).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> authService.renovarTokens("desconhecido"));
+        assertThrows(InvalidRefreshTokenException.class, () -> authService.renovarTokens("desconhecido"));
 
         verify(refreshTokenRepository, never()).save(any());
         verifyNoInteractions(jwtService);
@@ -141,7 +142,7 @@ class AuthServiceTest {
         RefreshToken saved = refreshToken("revogado", usuario, LocalDateTime.now().plusDays(1), true);
         when(refreshTokenRepository.findByTokenComBloqueio(hash("revogado"))).thenReturn(Optional.of(saved));
 
-        assertThrows(IllegalArgumentException.class, () -> authService.renovarTokens("revogado"));
+        assertThrows(InvalidRefreshTokenException.class, () -> authService.renovarTokens("revogado"));
 
         verify(refreshTokenRepository, never()).save(any());
         verifyNoInteractions(jwtService);
@@ -152,7 +153,7 @@ class AuthServiceTest {
         RefreshToken saved = refreshToken("expirado", usuario, LocalDateTime.now().minusSeconds(1), false);
         when(refreshTokenRepository.findByTokenComBloqueio(hash("expirado"))).thenReturn(Optional.of(saved));
 
-        assertThrows(IllegalArgumentException.class, () -> authService.renovarTokens("expirado"));
+        assertThrows(InvalidRefreshTokenException.class, () -> authService.renovarTokens("expirado"));
 
         verify(refreshTokenRepository, never()).save(any());
         verifyNoInteractions(jwtService);
@@ -164,10 +165,10 @@ class AuthServiceTest {
         RefreshToken saved = refreshToken("inativo", usuario, LocalDateTime.now().plusDays(1), false);
         when(refreshTokenRepository.findByTokenComBloqueio(hash("inativo"))).thenReturn(Optional.of(saved));
 
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+        InvalidRefreshTokenException exception = assertThrows(InvalidRefreshTokenException.class,
                 () -> authService.renovarTokens("inativo"));
 
-        assertEquals("Conta desativada.", exception.getMessage());
+        assertEquals("A sessão expirou. Entre novamente.", exception.getMessage());
         assertFalse(saved.getRevogado());
         verify(refreshTokenRepository, never()).save(any());
         verifyNoInteractions(jwtService);
@@ -175,8 +176,8 @@ class AuthServiceTest {
 
     @Test
     void renovarTokenNuloOuEmBrancoDeveFalharAntesDeAcessarRepositorio() {
-        assertThrows(IllegalArgumentException.class, () -> authService.renovarTokens(null));
-        assertThrows(IllegalArgumentException.class, () -> authService.renovarTokens("  "));
+        assertThrows(InvalidRefreshTokenException.class, () -> authService.renovarTokens(null));
+        assertThrows(InvalidRefreshTokenException.class, () -> authService.renovarTokens("  "));
 
         verifyNoInteractions(refreshTokenRepository, jwtService);
     }

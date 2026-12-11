@@ -3,6 +3,7 @@ package com.nexus_backend.integration;
 import com.nexus_backend.auth.model.RefreshToken;
 import com.nexus_backend.auth.repository.RefreshTokenRepository;
 import com.nexus_backend.auth.service.AuthService;
+import com.nexus_backend.auth.exception.InvalidRefreshTokenException;
 import com.nexus_backend.user.dto.UsuarioCadastroRequest;
 import com.nexus_backend.user.dto.UsuarioResponse;
 import com.nexus_backend.user.model.Usuario;
@@ -99,7 +100,7 @@ class PostgresPersistenceIntegrationTest {
 
         String expired = "refresh-expirado-integration";
         refreshTokenRepository.saveAndFlush(refreshToken(expired, user, LocalDateTime.now().minusSeconds(10), false));
-        assertThrows(IllegalArgumentException.class, () -> authService.renovarTokens(expired));
+        assertThrows(InvalidRefreshTokenException.class, () -> authService.renovarTokens(expired));
     }
 
     @Test
@@ -133,7 +134,7 @@ class PostgresPersistenceIntegrationTest {
                 try {
                     authService.renovarTokens(original);
                     return true;
-                } catch (IllegalArgumentException expectedForSecondUse) {
+                } catch (InvalidRefreshTokenException expectedForSecondUse) {
                     return false;
                 }
             };

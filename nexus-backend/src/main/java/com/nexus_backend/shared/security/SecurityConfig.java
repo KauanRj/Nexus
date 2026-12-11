@@ -1,8 +1,11 @@
 
 package com.nexus_backend.shared.security;
 
+import tools.jackson.databind.ObjectMapper;
 import com.nexus_backend.auth.service.CustomUserDetailsService;
 import com.nexus_backend.auth.service.JwtAuthenticationFilter;
+import com.nexus_backend.shared.exception.ApiErrorCode;
+import com.nexus_backend.shared.exception.ApiErrorResponseFactory;
 
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -11,6 +14,8 @@ import org.springframework.beans.factory.annotation.Value;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -18,7 +23,6 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
@@ -31,6 +35,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 import java.util.Arrays;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 @Configuration
 public class SecurityConfig {
@@ -56,7 +62,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             DaoAuthenticationProvider authenticationProvider,
-            CorsConfigurationSource corsConfigurationSource
+            CorsConfigurationSource corsConfigurationSource,
+            ObjectMapper objectMapper
     ) throws Exception {
 
         CookieCsrfTokenRepository csrfRepository =
@@ -82,9 +89,14 @@ public class SecurityConfig {
                 )
 
                 .exceptionHandling(exception -> exception
-                        .authenticationEntryPoint(
-                                new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
-                        )
+                        .authenticationEntryPoint((request, response, authException) ->
+                                escreverErroSeguranca(response, objectMapper, HttpStatus.UNAUTHORIZED,
+                                        ApiErrorCode.AUTHENTICATION_REQUIRED,
+                                        "Autenticação necessária para acessar este recurso.", request.getRequestURI()))
+                        .accessDeniedHandler((request, response, deniedException) ->
+                                escreverErroSeguranca(response, objectMapper, HttpStatus.FORBIDDEN,
+                                        ApiErrorCode.ACCESS_DENIED,
+                                        "Você não tem permissão para realizar esta operação.", request.getRequestURI()))
                 )
 
                 .authorizeHttpRequests(auth -> auth
@@ -177,5 +189,20 @@ public class SecurityConfig {
     ) throws Exception {
 
         return configuration.getAuthenticationManager();
+    }
+
+    private static void escreverErroSeguranca(
+            jakarta.servlet.http.HttpServletResponse response,
+            ObjectMapper objectMapper,
+            HttpStatus status,
+            ApiErrorCode code,
+            String message,
+            String path
+    ) throws java.io.IOException {
+        ProblemDetail problem = ApiErrorResponseFactory.create(status, code, message, path, Map.of());
+        response.setStatus(status.value());
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        objectMapper.writeValue(response.getOutputStream(), problem);
     }
 }

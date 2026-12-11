@@ -3,6 +3,7 @@ package com.nexus_backend.auth.controller;
 
 import com.nexus_backend.auth.dto.LoginRequest;
 import com.nexus_backend.auth.dto.TokenResponse;
+import com.nexus_backend.auth.exception.InvalidRefreshTokenException;
 import com.nexus_backend.auth.service.AuthService;
 
 import jakarta.servlet.http.HttpServletResponse;
@@ -83,7 +84,7 @@ public class AuthController {
 
             return ResponseEntity.ok(resultado.response());
 
-        } catch (IllegalArgumentException exception) {
+        } catch (InvalidRefreshTokenException exception) {
 
             removerCookieRefresh(response);
 

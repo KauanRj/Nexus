@@ -4,6 +4,10 @@ package com.nexus_backend.user.service;
 import com.nexus_backend.user.dto.UsuarioAtualizacaoRequest;
 import com.nexus_backend.user.dto.UsuarioCadastroRequest;
 import com.nexus_backend.user.dto.UsuarioResponse;
+import com.nexus_backend.user.exception.AccountDisabledException;
+import com.nexus_backend.user.exception.EmailAlreadyInUseException;
+import com.nexus_backend.user.exception.InitialSetupCompletedException;
+import com.nexus_backend.user.exception.UserNotFoundException;
 import com.nexus_backend.user.model.Usuario;
 import com.nexus_backend.user.repository.UsuarioRepository;
 
@@ -31,17 +35,13 @@ public class UsuarioService {
     public UsuarioResponse cadastrar(UsuarioCadastroRequest dados) {
 
         if (usuarioRepository.count() > 0) {
-            throw new IllegalStateException(
-                    "A configuração inicial já foi realizada."
-            );
+            throw new InitialSetupCompletedException();
         }
 
         String email = normalizarEmail(dados.email());
 
         if (usuarioRepository.existsByEmailIgnoreCase(email)) {
-            throw new IllegalArgumentException(
-                    "Este email já está cadastrado."
-            );
+            throw new EmailAlreadyInUseException();
         }
 
         Usuario usuario = new Usuario();
@@ -80,9 +80,7 @@ public class UsuarioService {
         if (emailAlterado &&
                 usuarioRepository.existsByEmailIgnoreCase(novoEmail)) {
 
-            throw new IllegalArgumentException(
-                    "Este email já está sendo utilizado."
-            );
+            throw new EmailAlreadyInUseException();
         }
 
         usuario.setNome(dados.nome().trim());
@@ -111,14 +109,10 @@ public class UsuarioService {
 
         Usuario usuario = usuarioRepository
                 .findByEmailIgnoreCase(emailNormalizado)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Usuário não encontrado."
-                ));
+                .orElseThrow(UserNotFoundException::new);
 
         if (!Boolean.TRUE.equals(usuario.getAtivo())) {
-            throw new IllegalStateException(
-                    "Esta conta está desativada."
-            );
+            throw new AccountDisabledException();
         }
 
         return usuario;

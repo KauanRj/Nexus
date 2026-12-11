@@ -1,6 +1,7 @@
 package com.nexus_backend.auth.controller;
 
 import com.nexus_backend.auth.service.AuthService;
+import com.nexus_backend.auth.exception.InvalidRefreshTokenException;
 import com.nexus_backend.auth.service.CustomUserDetailsService;
 import com.nexus_backend.auth.service.JwtAuthenticationFilter;
 import com.nexus_backend.auth.service.JwtService;
@@ -25,7 +26,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.security.authentication.BadCredentialsException;
+import com.nexus_backend.user.exception.InitialSetupCompletedException;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -120,7 +124,9 @@ class AuthAndUserHttpSecurityTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"email-invalido\",\"senha\":\"\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false));
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.fieldErrors.email[0]").exists());
 
         verifyNoInteractions(authService);
     }
@@ -151,7 +157,7 @@ class AuthAndUserHttpSecurityTest {
 
     @Test
     void refreshHttpComRefreshInvalidoDeveRetornarUnauthorizedELimparCookie() throws Exception {
-        when(authService.renovarTokens("refresh-invalido")).thenThrow(new IllegalArgumentException("Refresh Token inválido."));
+        when(authService.renovarTokens("refresh-invalido")).thenThrow(new InvalidRefreshTokenException());
 
         mockMvc.perform(post("/api/v1/auth/refresh")
                         .with(csrf())
@@ -190,7 +196,10 @@ class AuthAndUserHttpSecurityTest {
     @Test
     void perfilDeveExigirAutenticacaoETokenValidoDevePermitirConsulta() throws Exception {
         when(usuarioService.buscarMeuPerfil(EMAIL)).thenReturn(usuarioResponse());
-        mockMvc.perform(get("/api/v1/users/me")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/users/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"))
+                .andExpect(jsonPath("$.message").value("Autenticação necessária para acessar este recurso."));
 
         String validToken = jwtService.gerarToken(EMAIL);
         assertTrue(jwtService.validarToken(validToken));
@@ -198,6 +207,97 @@ class AuthAndUserHttpSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(EMAIL));
         verify(userDetailsService).loadUserByUsername(EMAIL);
+    }
+
+    @Test
+    void loginComCredenciaisInvalidasDeveRetornarErroDeAutenticacaoPadronizado() throws Exception {
+        when(authService.login(any())).thenThrow(new BadCredentialsException("detalhe interno"));
+
+        mockMvc.perform(post("/api/v1/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ana@nexus.test\",\"senha\":\"incorreta\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_FAILED"))
+                .andExpect(jsonPath("$.message").value("Credenciais inválidas."))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("detalhe interno"))));
+    }
+
+    @Test
+    void jsonMalformadoDeveRetornarErroEstruturadoSemDetalhesDoParser() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{json-invalido"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MALFORMED_JSON"))
+                .andExpect(jsonPath("$.message").value("O corpo da requisição é inválido ou está malformado."));
+    }
+
+    @Test
+    void conflitoDeDominioDeveRetornarStatusECodigoEstaveis() throws Exception {
+        when(usuarioService.cadastrar(any(UsuarioCadastroRequest.class)))
+                .thenThrow(new InitialSetupCompletedException());
+
+        mockMvc.perform(post("/api/v1/users/setup").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Ana\",\"email\":\"ana@nexus.test\",\"senha\":\"senha-segura\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INITIAL_SETUP_COMPLETED"))
+                .andExpect(jsonPath("$.message").value("A configuração inicial já foi realizada."));
+    }
+
+    @Test
+    void erroInternoNaoDeveExporDetalhesDaExcecao() throws Exception {
+        when(usuarioService.buscarMeuPerfil(EMAIL)).thenThrow(new IllegalStateException("detalhe SQL sensível"));
+        String jwt = bearer(jwtService.gerarToken(EMAIL));
+
+        mockMvc.perform(get("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, jwt))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.message").value("Ocorreu um erro interno. Tente novamente mais tarde."))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("detalhe SQL sensível"))));
+    }
+
+    @Test
+    void violacaoDeIntegridadeDeveRetornarConflitoSemDetalhesDoBanco() throws Exception {
+        when(usuarioService.cadastrar(any(UsuarioCadastroRequest.class)))
+                .thenThrow(new DataIntegrityViolationException("constraint-name-or-sql"));
+
+        mockMvc.perform(post("/api/v1/users/setup").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Ana\",\"email\":\"ana@nexus.test\",\"senha\":\"senha-segura\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DATA_CONFLICT"))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("constraint-name-or-sql"))));
+    }
+
+    @Test
+    void usuarioInexistenteDeveRetornarNotFoundComCodigoDeDominio() throws Exception {
+        when(usuarioService.buscarMeuPerfil(EMAIL)).thenThrow(new com.nexus_backend.user.exception.UserNotFoundException());
+        String jwt = bearer(jwtService.gerarToken(EMAIL));
+
+        mockMvc.perform(get("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, jwt))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
+                .andExpect(jsonPath("$.fieldErrors").isEmpty());
+    }
+
+    @Test
+    void rotaInexistenteDeveRetornarNotFoundPadronizado() throws Exception {
+        String jwt = bearer(jwtService.gerarToken(EMAIL));
+
+        mockMvc.perform(get("/api/v1/nao-existe").header(HttpHeaders.AUTHORIZATION, jwt))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("O recurso solicitado não foi encontrado."));
+    }
+
+    @Test
+    void csrfAusenteDeveRetornarProblemaDeAcessoPadronizado() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ana@nexus.test\",\"senha\":\"senha-segura\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
     }
 
     @Test

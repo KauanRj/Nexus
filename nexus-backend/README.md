@@ -103,6 +103,23 @@ dados do agente em `target/jacoco.exec`; se desejar somente o relatório depois,
 execute `.\mvnw.cmd jacoco:report`. Todos esses arquivos ficam sob `target/`,
 já ignorado pelo Git.
 
+## Contrato de erros REST
+
+Erros retornados pela API usam `application/problem+json` (Problem Details) e
+incluem `type`, `title`, `status`, `detail` e `instance`. Para compatibilidade
+com o cliente atual, também incluem `success: false` e `message`. O campo `code`
+é estável para tratamento programático; erros de validação incluem
+`fieldErrors`, um objeto de nomes de campos para listas de mensagens em
+português. Respostas de autenticação inválida no refresh continuam sendo `401`
+sem corpo e removem o cookie de refresh, como no contrato existente.
+
+Códigos atualmente definidos: `AUTHENTICATION_FAILED`,
+`AUTHENTICATION_REQUIRED`, `ACCESS_DENIED`, `REFRESH_TOKEN_INVALID`,
+`INITIAL_SETUP_COMPLETED`, `EMAIL_ALREADY_IN_USE`, `RESOURCE_NOT_FOUND`,
+`ACCOUNT_DISABLED`, `VALIDATION_ERROR`, `MALFORMED_JSON`, `DATA_CONFLICT` e
+`INTERNAL_ERROR`. Erros inesperados usam mensagem genérica e não incluem stack
+trace, SQL ou detalhes internos.
+
 O Surefire carrega Mockito como agente explícito, evitando a autoanexação
 dinâmica e os avisos correspondentes no JDK. O banco local disponível nesta
 máquina é PostgreSQL 19; os testes de integração o executam somente em

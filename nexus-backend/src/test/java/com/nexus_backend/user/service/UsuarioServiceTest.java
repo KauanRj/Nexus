@@ -3,6 +3,10 @@ package com.nexus_backend.user.service;
 import com.nexus_backend.user.dto.UsuarioAtualizacaoRequest;
 import com.nexus_backend.user.dto.UsuarioCadastroRequest;
 import com.nexus_backend.user.dto.UsuarioResponse;
+import com.nexus_backend.user.exception.AccountDisabledException;
+import com.nexus_backend.user.exception.EmailAlreadyInUseException;
+import com.nexus_backend.user.exception.InitialSetupCompletedException;
+import com.nexus_backend.user.exception.UserNotFoundException;
 import com.nexus_backend.user.model.Usuario;
 import com.nexus_backend.user.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,7 +64,7 @@ class UsuarioServiceTest {
     void cadastroDeveRecusarQuandoConfiguracaoInicialJaExiste() {
         when(usuarioRepository.count()).thenReturn(1L);
 
-        IllegalStateException exception = assertThrows(IllegalStateException.class,
+        InitialSetupCompletedException exception = assertThrows(InitialSetupCompletedException.class,
                 () -> usuarioService.cadastrar(new UsuarioCadastroRequest("Ana", "ana@nexus.test", "senha-segura")));
 
         assertEquals("A configuração inicial já foi realizada.", exception.getMessage());
@@ -73,7 +77,7 @@ class UsuarioServiceTest {
         when(usuarioRepository.count()).thenReturn(0L);
         when(usuarioRepository.existsByEmailIgnoreCase("ana@nexus.test")).thenReturn(true);
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(EmailAlreadyInUseException.class,
                 () -> usuarioService.cadastrar(new UsuarioCadastroRequest("Ana", "ANA@NEXUS.TEST", "senha-segura")));
 
         verify(usuarioRepository, never()).save(any());
@@ -95,10 +99,10 @@ class UsuarioServiceTest {
     @Test
     void consultaDeveFalharQuandoUsuarioNaoExisteOuEstaDesativado() {
         when(usuarioRepository.findByEmailIgnoreCase("ausente@nexus.test")).thenReturn(Optional.empty());
-        assertThrows(IllegalArgumentException.class, () -> usuarioService.buscarMeuPerfil("ausente@nexus.test"));
+        assertThrows(UserNotFoundException.class, () -> usuarioService.buscarMeuPerfil("ausente@nexus.test"));
 
         when(usuarioRepository.findByEmailIgnoreCase("ana@nexus.test")).thenReturn(Optional.of(usuario("ana@nexus.test", false)));
-        assertThrows(IllegalStateException.class, () -> usuarioService.buscarMeuPerfil("ana@nexus.test"));
+        assertThrows(AccountDisabledException.class, () -> usuarioService.buscarMeuPerfil("ana@nexus.test"));
     }
 
     @Test
@@ -121,7 +125,7 @@ class UsuarioServiceTest {
         when(usuarioRepository.findByEmailIgnoreCase("ana@nexus.test")).thenReturn(Optional.of(usuario("ana@nexus.test", true)));
         when(usuarioRepository.existsByEmailIgnoreCase("outra@nexus.test")).thenReturn(true);
 
-        assertThrows(IllegalArgumentException.class, () -> usuarioService.atualizarMeuPerfil("ana@nexus.test",
+        assertThrows(EmailAlreadyInUseException.class, () -> usuarioService.atualizarMeuPerfil("ana@nexus.test",
                 new UsuarioAtualizacaoRequest("Ana", "outra@nexus.test", null)));
 
         verify(usuarioRepository, never()).save(any());

@@ -3,6 +3,7 @@ package com.nexus_backend.auth.service;
 
 import com.nexus_backend.auth.dto.LoginRequest;
 import com.nexus_backend.auth.dto.TokenResponse;
+import com.nexus_backend.auth.exception.InvalidRefreshTokenException;
 import com.nexus_backend.auth.model.RefreshToken;
 import com.nexus_backend.auth.repository.RefreshTokenRepository;
 import com.nexus_backend.user.model.Usuario;
@@ -10,6 +11,7 @@ import com.nexus_backend.user.repository.UsuarioRepository;
 import io.jsonwebtoken.io.Decoders;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,9 +61,7 @@ public class AuthService {
 
         Usuario usuario = usuarioRepository
                 .findByEmailIgnoreCase(request.email())
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Usuário não encontrado.")
-                );
+                .orElseThrow(() -> new BadCredentialsException("Credenciais inválidas."));
 
         String accessToken = jwtService.gerarToken(usuario.getEmail());
         String refreshToken = criarRefreshToken(usuario);
@@ -75,29 +75,27 @@ public class AuthService {
     public AuthResult renovarTokens(String refreshTokenOriginal) {
 
         if (refreshTokenOriginal == null || refreshTokenOriginal.isBlank()) {
-            throw new IllegalArgumentException("Refresh Token inválido.");
+            throw new InvalidRefreshTokenException();
         }
 
         String tokenHash = gerarHash(refreshTokenOriginal);
 
         RefreshToken tokenSalvo = refreshTokenRepository
                 .findByTokenComBloqueio(tokenHash)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Refresh Token inválido.")
-                );
+                .orElseThrow(InvalidRefreshTokenException::new);
 
         if (Boolean.TRUE.equals(tokenSalvo.getRevogado())) {
-            throw new IllegalArgumentException("Refresh Token revogado.");
+            throw new InvalidRefreshTokenException();
         }
 
         if (!tokenSalvo.getExpiraEm().isAfter(LocalDateTime.now())) {
-            throw new IllegalArgumentException("Refresh Token expirado.");
+            throw new InvalidRefreshTokenException();
         }
 
         Usuario usuario = tokenSalvo.getUsuario();
 
         if (!Boolean.TRUE.equals(usuario.getAtivo())) {
-            throw new IllegalArgumentException("Conta desativada.");
+            throw new InvalidRefreshTokenException();
         }
 
         tokenSalvo.setRevogado(true);
