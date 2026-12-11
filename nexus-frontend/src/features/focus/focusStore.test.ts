@@ -77,6 +77,68 @@ describe('FocusStore com persistência recuperável', () => {
     })
   })
 
+  it('não relê nem valida o histórico em ticks sem conclusão e atualiza ao receber a sincronização completa', async () => {
+    await useFocusStore.getState().start()
+    const reads = vi.spyOn(localStorage, 'getItem')
+    const { focusSessionSchema } = await import('./schemas/focusSchemas')
+    const validateSession = vi.spyOn(focusSessionSchema, 'safeParse')
+
+    for (let tick = 0; tick < 5; tick += 1) await useFocusStore.getState().synchronize()
+
+    expect(reads.mock.calls.filter(([key]) => key === sessionsKey || key === `nexus_version_${sessionsKey}`)).toHaveLength(0)
+    expect(validateSession).not.toHaveBeenCalled()
+
+    const externalSession = {
+      id: '0f8fad5b-d9cb-469f-a165-70867728950e', mode: 'focus', duration: 25,
+      completedAt: '2026-06-01T11:00:00.000Z',
+    }
+    localStorage.setItem(sessionsKey, JSON.stringify([externalSession]))
+    localStorage.setItem(`nexus_version_${sessionsKey}`, '1')
+    await useFocusStore.getState().synchronizeFromStorage()
+
+    expect(useFocusStore.getState().sessions).toEqual([externalSession])
+    expect(validateSession).toHaveBeenCalledOnce()
+  })
+
+  it('permite a aba seguidora atualizar somente o timer no tick e sincronizar o histórico ao receber evento', async () => {
+    await useFocusStore.getState().start()
+    const reads = vi.spyOn(localStorage, 'getItem')
+
+    await useFocusStore.getState().synchronizeFromStorage(false)
+
+    expect(reads.mock.calls.filter(([key]) => key === sessionsKey || key === `nexus_version_${sessionsKey}`)).toHaveLength(0)
+
+    const externalSession = {
+      id: '0f8fad5b-d9cb-469f-a165-70867728950e', mode: 'focus', duration: 25,
+      completedAt: '2026-06-01T11:00:00.000Z',
+    }
+    localStorage.setItem(sessionsKey, JSON.stringify([externalSession]))
+    localStorage.setItem(`nexus_version_${sessionsKey}`, '1')
+    await useFocusStore.getState().synchronizeFromStorage()
+
+    expect(useFocusStore.getState().sessions).toEqual([externalSession])
+  })
+
+  it('prioriza a fila persistida ao reconciliar uma conclusão com o mesmo UUID', async () => {
+    const persistedCompletion = {
+      id: '0f8fad5b-d9cb-469f-a165-70867728950e', mode: 'focus' as const, duration: 25 as const,
+      completedAt: '2026-06-01T11:00:00.000Z',
+    }
+    const staleLocalCompletion = { ...persistedCompletion, completedAt: '2026-06-01T10:00:00.000Z' }
+    localStorage.setItem(timerKey, JSON.stringify({
+      state: {
+        timers: [{ mode: 'focus', status: 'idle', remainingSeconds: 0, deadlineAt: null, pendingCompletions: [persistedCompletion] }],
+      },
+      version: 1,
+    }))
+    useFocusStore.setState({ pendingCompletions: [staleLocalCompletion] })
+
+    await useFocusStore.getState().retryPendingCompletions()
+
+    expect(useFocusStore.getState().sessions).toEqual([persistedCompletion])
+    expect(useFocusStore.getState().pendingCompletions).toEqual([])
+  })
+
   it('serializa sincronização e pausa concorrentes no prazo sem duplicar a sessão', async () => {
     await useFocusStore.getState().start()
     const deadlineAt = useFocusStore.getState().deadlineAt

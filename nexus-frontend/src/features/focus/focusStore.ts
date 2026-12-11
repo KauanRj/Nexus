@@ -29,7 +29,7 @@ interface FocusStoreState extends FocusTimerSnapshot {
   restart: () => Promise<void>
   switchMode: (mode: FocusMode) => Promise<void>
   synchronize: () => Promise<void>
-  synchronizeFromStorage: () => Promise<void>
+  synchronizeFromStorage: (includeHistory?: boolean) => Promise<void>
   retryPendingCompletions: () => Promise<void>
 }
 
@@ -58,13 +58,17 @@ async function withStateLock<Result>(operation: () => Promise<Result>): Promise<
   return result
 }
 
-async function refreshPersistedState(): Promise<void> {
-  const [snapshot, sessions] = await Promise.all([
-    readPersistedFocusTimer(),
-    readPersistedFocusSessions(),
-  ])
+async function refreshPersistedState(includeHistory = true): Promise<void> {
+  const [snapshot, sessions] = includeHistory
+    ? await Promise.all([readPersistedFocusTimer(), readPersistedFocusSessions()])
+    : [await readPersistedFocusTimer(), useFocusStore.getState().sessions] as const
   if (!snapshot) return
-  useFocusStore.setState({ ...snapshot, sessions, hydrationStatus: 'hydrated' })
+  useFocusStore.setState({ ...snapshot, sessions: sessions ?? useFocusStore.getState().sessions, hydrationStatus: 'hydrated' })
+}
+
+async function refreshPersistedHistory(): Promise<void> {
+  const sessions = await readPersistedFocusSessions()
+  if (sessions !== null) useFocusStore.setState({ sessions })
 }
 
 function reconcileSnapshot(snapshot: FocusTimerSnapshot, now: number): FocusTimerSnapshot {
@@ -166,7 +170,7 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
       const snapshot = persistedTimer ?? createInitialFocusTimerSnapshot()
       set({
         ...snapshot,
-        sessions,
+        sessions: sessions ?? [],
         hydrationStatus: 'hydrated',
         persistenceError: persistenceErrorMessage(),
       })
@@ -262,8 +266,14 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
   }),
 
   synchronize: async () => withStateLock(async () => {
-    await refreshPersistedState()
-    const snapshot = get()
+    // Every tick reads the persisted deadline under the lock. History is only
+    // needed when an outbox must be reconciled or a focus session expires.
+    await refreshPersistedState(false)
+    let snapshot = get()
+    if (snapshot.pendingCompletions.length > 0) {
+      await refreshPersistedHistory()
+      snapshot = get()
+    }
     if (snapshot.status !== 'running') {
       if (snapshot.pendingCompletions.length > 0) await finalizePendingCompletions()
       return
@@ -272,17 +282,21 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
     const reconciled = reconcileSnapshot(snapshot, Date.now())
     set(reconciled)
     if (reconciled.status !== 'running') {
-      if (reconciled.pendingCompletions.length > snapshot.pendingCompletions.length) await finalizePendingCompletions()
+      if (reconciled.pendingCompletions.length > snapshot.pendingCompletions.length) {
+        await refreshPersistedHistory()
+        await finalizePendingCompletions()
+      }
       else await persistTimerSnapshot(get())
     }
   }),
 
-  synchronizeFromStorage: async () => withStateLock(async () => {
-    const [snapshot, sessions] = await Promise.all([
-      readPersistedFocusTimer(),
-      readPersistedFocusSessions(),
-    ])
+  synchronizeFromStorage: (includeHistory = true) => withStateLock(async () => {
+    const snapshot = await readPersistedFocusTimer()
     if (!snapshot) return
+    const persistedSessions = includeHistory || snapshot.pendingCompletions.length > 0
+      ? await readPersistedFocusSessions()
+      : null
+    const sessions = persistedSessions ?? get().sessions
     const now = Date.now()
     const reconciled = snapshot.status === 'running' && snapshot.deadlineAt !== null && snapshot.deadlineAt > now
       ? advanceFocusTimer(snapshot, now).snapshot
@@ -290,5 +304,17 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
     set({ ...reconciled, sessions, hydrationStatus: 'hydrated' })
   }),
 
-  retryPendingCompletions: async () => withStateLock(finalizePendingCompletions),
+  retryPendingCompletions: async () => withStateLock(async () => {
+    const pendingBeforeRefresh = get().pendingCompletions
+    await refreshPersistedState()
+    const current = get()
+    const pendingById = new Map(current.pendingCompletions.map((completion) => [completion.id, completion]))
+    pendingBeforeRefresh.forEach((completion) => {
+      if (!pendingById.has(completion.id)) pendingById.set(completion.id, completion)
+    })
+    if (pendingById.size !== current.pendingCompletions.length) {
+      useFocusStore.setState({ pendingCompletions: [...pendingById.values()] })
+    }
+    await finalizePendingCompletions()
+  }),
 }))

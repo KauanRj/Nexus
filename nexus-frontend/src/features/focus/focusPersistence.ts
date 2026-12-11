@@ -5,7 +5,6 @@ import {
   type PersistenceStatus,
 } from '../../shared/persistence/validatedPersistStorage'
 import {
-  focusTimerCollectionSchema,
   focusTimerSnapshotSchema,
   focusSessionSchema,
   legacyFocusSessionSchema,
@@ -61,13 +60,14 @@ async function readState<State extends object>(
 
 export async function readPersistedFocusTimer(): Promise<FocusTimerSnapshotRecord | null> {
   const stored = await readState(timerAdapter.storage, FOCUS_TIMER_STORAGE_KEY)
-  const result = focusTimerCollectionSchema.safeParse(stored?.state.timers)
-  return result.success ? result.data[0] ?? null : null
+  // The validated storage adapter checks the timer records and the migration
+  // plan enforces the single-record collection boundary.
+  return stored?.state.timers[0] ?? null
 }
 
-export async function readPersistedFocusSessions(): Promise<FocusSessionRecord[]> {
+export async function readPersistedFocusSessions(): Promise<FocusSessionRecord[] | null> {
   const stored = await readState(sessionsAdapter.storage, FOCUS_SESSIONS_STORAGE_KEY)
-  return stored?.state.sessions ?? []
+  return stored?.state.sessions ?? null
 }
 
 export async function writePersistedFocusTimer(snapshot: FocusTimerSnapshotRecord): Promise<boolean> {

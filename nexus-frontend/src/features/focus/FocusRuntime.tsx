@@ -51,7 +51,7 @@ export function FocusRuntime() {
 
     const onTick = () => {
       if (leader) void useFocusStore.getState().synchronize()
-      else void useFocusStore.getState().synchronizeFromStorage()
+      else void useFocusStore.getState().synchronizeFromStorage(false)
       if (leader && !webLocksUsable && Date.now() - lastLeaseRenewal >= LEASE_MS / 2) {
         try {
           localStorage.setItem(LEASE_KEY, JSON.stringify({ owner, expiresAt: Date.now() + LEASE_MS } satisfies Lease))
