@@ -516,3 +516,76 @@ fechada e atualização atual quando aberta. Vitest passou com 146 testes (um
 novo), Playwright com 16, e typecheck, typecheck E2E, ESLint, build e
 `git diff --check` passaram. Os 16 testes E2E usam respostas API simuladas; não
 foi executado Maven nem acessado qualquer banco.
+
+## Etapa 7.4 — persistência local e sincronização
+
+### Método e baseline
+
+Benchmark temporário com Vitest/jsdom e `localStorage` exclusivo do ambiente de
+teste. Foram usados históricos sintéticos de 100, 1.000 e 10.000 sessões. Para
+FocusStore, cada amostra executou 20 sincronizações sem expiração; contadores
+espionaram `Storage.getItem`, `JSON.parse` e `safeParse` do schema de sessão.
+Para tarefas, a coleção sintética foi instalada antes da amostra e mediu-se
+uma tentativa de alternar um ID inexistente, incluindo escritas e bytes enviados
+ao armazenamento. O arquivo de benchmark foi removido depois da coleta.
+
+| Cenário | Antes | Depois |
+|---|---:|---:|
+| Focus, 20 ticks, 100 sessões: leituras / parses / validações de sessão | 60 / 40 / 2.000 | 20 / 20 / 0 |
+| Focus, 20 ticks, 1.000 sessões: leituras / parses / validações de sessão | 60 / 40 / 20.000 | 20 / 20 / 0 |
+| Focus, 20 ticks, 10.000 sessões: leituras / parses / validações de sessão | 60 / 40 / 200.000 | 20 / 20 / 0 |
+| Focus, validações do registro do timer por tick | 2 | 1 |
+| Tarefa inexistente, 100 registros: gravações / bytes | 2 / 11.792 | 0 / 0 |
+| Tarefa inexistente, 1.000 registros: gravações / bytes | 2 / 118.892 | 0 / 0 |
+| Tarefa inexistente, 10.000 registros: gravações / bytes | 2 / 1.198.892 | 0 / 0 |
+
+As leituras por tick de Focus caíram em 66,7%, os parses em 50% e as
+validações do histórico em 100% quando não há conclusão pendente. A validação
+do timer permanece em cada tick. Uma validação redundante adicional da coleção
+de timer foi removida: a camada validada já aplica o schema de registro e o
+plano limita a coleção a um timer. A medição de tempo do Focus na primeira
+execução estava sob relógio falso e não é válida para comparação; por isso não
+é apresentada. A duração local observada depois, abaixo de 2 ms para 20 ticks,
+é apenas indicativa e não é comparada como ganho. A tentativa de mutação sem
+efeito deixou de serializar e gravar coleções inteiras. Os tempos observados
+nessa ação variaram de 0,17 a 4,61 ms antes e de 0,05 a 0,25 ms depois; é uma
+única amostra por tamanho em jsdom e não representa benchmark de produção.
+
+### Alterações e garantias
+
+- FocusStore continua relendo o timer persistido sob o lock de estado em cada
+  sincronização de liderança. A aba seguidora também lê o timer em seu tick,
+  mas pede uma leitura completa do histórico ao receber eventos de storage,
+  retornar à página ou quando existe fila pendente. O histórico é atualizado
+  novamente antes de gravar uma conclusão recém-expirada. Assim, a otimização
+  não usa um histórico antigo para deduplicar ou confirmar sessões.
+- FocusRuntime mantém Web Locks, fallback por lease, eventos `storage`,
+  `visibilitychange`, `focus` e `pageshow`. Não foram alterados `deadlineAt`,
+  a reconciliação após suspensão, a recuperação, a fila durável ou a
+  deduplicação por UUID.
+- A leitura do timer não faz mais uma segunda validação do array depois que o
+  adaptador persistente validado já aplicou o schema e o limite de um registro.
+- Tarefas, hábitos e agenda agora ignoram toggles/exclusões de IDs inexistentes
+  antes de chamar `set`. Notas preservam `updatedAt` quando o conteúdo não muda;
+  projetos e preferências ignoram atualizações semanticamente idênticas.
+  Operações reais continuam serializando e gravando a coleção toda, como exige
+  o formato local atual.
+- Nenhum formato, chave, migration, snapshot de recuperação, rollback ou
+  validação de dados foi removido. Falhas do armazenamento continuam passando
+  pelo adaptador e pelo tratamento `DataResult` existente.
+
+Foram adicionados sete testes de regressão: quatro verificam que mutações sem
+efeito não chamam `setItem`; dois verificam que ticks não leem o histórico e
+que sincronizações completas atualizam dados externos; um confirma que a fila
+persistida prevalece sobre um snapshot local obsoleto com o mesmo UUID. O benchmark não foi
+mantido como teste de unidade para evitar medições cronometradas instáveis.
+Após a etapa, Vitest passou com 153 testes e Playwright com 16. Todos os E2E
+continuam isolados com respostas HTTP simuladas; não houve acesso ao backend ou
+a banco de dados. ESLint, typecheck, typecheck E2E, build e `git diff --check`
+passaram.
+
+Os benchmarks foram feitos em jsdom, não em armazenamento físico do navegador.
+As coleções extensas servem para comparar quantidade de trabalho e payload,
+mas não modelam limites reais de quota, I/O ou latência em dispositivos. As
+gravações de mutações efetivas ainda serializam a coleção inteira; alterações
+de formato ou adoção de armazenamento incremental ficam fora desta etapa.
