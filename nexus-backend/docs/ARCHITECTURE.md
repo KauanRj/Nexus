@@ -277,3 +277,65 @@ rotas ou migrations para validá-los. O isolamento por usuário, índices,
 consultas paginadas e estratégia de importação local precisam ser aplicados e
 testados quando cada módulo for construído. Não foram adicionados testes
 arquiteturais nesta etapa.
+
+## Validação arquitetural final (etapa 6.7)
+
+Validação realizada em 11/12/2026. `mvnw.cmd -ntp verify` foi executado com
+OpenJDK 21.0.2 e Maven Wrapper 3.10.2; o alvo do perfil de integração foi
+validado como `nexus_test_db` antes de inicializar o contexto. Foram aprovados
+71 testes backend, sem falhas ou skips, cobrindo unidade, HTTP/Spring Security
+e PostgreSQL. JaCoCo reportou 94,4% de linhas, 93,1% de instruções e 74,8% de
+branches. No frontend passaram ESLint, typecheck, build, 145 testes Vitest e 15
+testes Playwright. Playwright usa Chromium, Vite e respostas HTTP simuladas;
+esses 15 testes não são integração real com backend ou banco.
+
+### Comparação com a auditoria inicial (etapa 6.1)
+
+| Descoberta/risco inicial | Situação final | Observação |
+|---|---|---|
+| Implementação concentrada em autenticação e usuário | Parcialmente resolvida | O padrão de monólito modular e os limites dos futuros módulos estão documentados; produtividade segue sem implementação. |
+| Responsabilidades de camadas e contratos | Resolvida nos módulos atuais | Controllers chamam serviços, DTOs não expõem entidades, e REST/ProblemDetail/OpenAPI estão documentados. |
+| Segredos e configuração de ambiente | Resolvida | Credenciais externalizadas, perfis separados e validação de configurações inseguras no perfil prod. |
+| Cobertura e isolamento de testes | Resolvida no escopo atual | 71 testes backend e integração real protegida para o banco dedicado; não há ArchUnit nem módulos fictícios para testar. |
+| Rate limiting ausente | Resolvida com limite operacional | Limites locais para login/refresh; armazenamento em memória não coordena instâncias nem tráfego distribuído. |
+| Endpoint público de configuração inicial | Parcialmente resolvida | CSRF e unicidade protegem o fluxo, mas o primeiro cadastro ainda pode ser reivindicado por quem chegar primeiro; requer provisionamento controlado/segredo de bootstrap antes da exposição. |
+| JWT stateless, access token sobrevive ao logout e sem família de refresh | Adiada explicitamente | Access token expira em até 15 minutos; o refresh apresentado é revogado/rotacionado. Sem blacklist ou detecção por família. |
+| Timestamps históricos sem zona | Parcialmente resolvida | `Instant`/UTC foi estabelecido para dados futuros; campos existentes não foram reinterpretados. |
+| PostgreSQL local mais novo que versão verificada pelo Flyway | Parcialmente resolvida | PostgreSQL 19 passou nos testes; a versão Flyway em uso declara verificação até 18, mantendo aviso visível. |
+
+A auditoria 6.1 foi registrada na conversa, não em um relatório versionado. A
+tabela consolida os achados e riscos que foram tratados nas etapas 6.2–6.6;
+não representa uma comparação linha a linha de um artefato inexistente.
+
+Na aplicação atual não há ciclo entre serviços de domínio: `auth` usa serviços
+e repositórios de `user`, sem dependência reversa. Existe acoplamento de pacote
+intencional entre `shared.security` e `auth` para compor a cadeia Spring
+Security, enquanto filtros de `auth` usam o contrato de erro em `shared`. Essa
+integração transversal está documentada e não foi movida nesta validação; regras
+ArchUnit concretas seguem adiadas até existirem módulos de domínio suficientes.
+
+### Achado corrigido na validação final
+
+O filtro JWT retornava `401` vazio para tokens inválidos/expirados, diferente
+do contrato ProblemDetail dos demais erros de autenticação. Agora retorna
+`application/problem+json`, código genérico e mensagem sem dados do token ou da
+conta. O teste HTTP verifica tokens inválidos e expirados. O status e o fluxo
+de refresh permanecem inalterados.
+
+### Dependências, avisos e parecer
+
+Java 21, Maven Wrapper e Maven Enforcer passaram. JaCoCo gerou relatório e o
+agente Mockito foi carregado explicitamente; não foram adicionadas dependências
+nesta etapa. Permanecem avisos informativos sobre PostgreSQL 19 acima da versão
+Flyway verificada (18), feeds de metadados que respondem 401 e o
+`AuthenticationProvider` explícito, que é intencional. O build do frontend
+passou, mas Vite ainda reporta chunk principal acima de 500 kB; otimização fica
+para a etapa 7.
+
+O backend atende aos critérios arquiteturais para implementação progressiva
+dos domínios e ao escopo testado de autenticação/usuário. Isso não equivale a
+certificação de prontidão para produção: faltam módulos de produtividade,
+validação em uma versão PostgreSQL coberta pela matriz oficial do Flyway,
+limitação de taxa compartilhada entre instâncias, revogação imediata de access
+tokens, estratégia de famílias de refresh token e isolamento por usuário nos
+futuros domínios.

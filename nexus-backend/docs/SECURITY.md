@@ -5,7 +5,8 @@
 - O access token é JWT assinado com HS256 usando segredo Base64 de pelo menos
   256 bits. O parser verifica a assinatura e a expiração antes de aceitar o
   subject; tokens malformados, assinados com outra chave ou expirados não
-  autenticam uma rota privada.
+  autenticam uma rota privada. Essas falhas retornam ProblemDetail genérico
+  `401` (`AUTHENTICATION_REQUIRED`), sem incluir o token ou o motivo detalhado.
 - A validade atual é de 15 minutos. O JWT é stateless: logout revoga o refresh
   token e remove seu cookie, mas não invalida imediatamente um access token já
   emitido. Esse access token pode continuar válido até expirar. Desativar a
@@ -46,6 +47,14 @@ independentemente do resultado de autenticação, usa o endereço de conexão do
 servidor e responde `429`, `Retry-After` e `ProblemDetail` com código
 `RATE_LIMITED`. O texto não indica se o usuário existe. Não há bloqueio
 permanente de conta.
+
+`POST /api/v1/users/setup` permanece público para permitir a configuração
+inicial, exige CSRF e a restrição PostgreSQL permite somente uma conta. Esse
+endpoint não usa o limitador de login/refresh; em uma implantação exposta antes
+da criação da conta, a primeira solicitação válida pode reivindicar a conta
+única. O provisionamento em produção deve ser feito em janela controlada ou
+protegido por um segredo de bootstrap de uso único antes da exposição pública.
+Esse segredo de bootstrap ainda não faz parte da implementação.
 
 O controle é em memória, limitado a 10.000 buckets LRU por processo. Reiniciar a
 aplicação limpa os contadores; múltiplas instâncias não compartilham limites e

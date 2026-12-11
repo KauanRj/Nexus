@@ -7,6 +7,8 @@ Consulte [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para as convenções
 arquiteturais dos módulos e a estratégia de integração futura com o frontend.
 Consulte também [docs/SECURITY.md](docs/SECURITY.md) para a política de
 autenticação, revogação de sessões, CORS, CSRF e rate limiting.
+O parecer, métricas, limitações e comparação com a auditoria 6.1 estão em
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#validacao-arquitetural-final-etapa-67).
 
 ## Configuração local
 
@@ -121,9 +123,9 @@ sem corpo e removem o cookie de refresh, como no contrato existente.
 Códigos atualmente definidos: `AUTHENTICATION_FAILED`,
 `AUTHENTICATION_REQUIRED`, `ACCESS_DENIED`, `REFRESH_TOKEN_INVALID`,
 `INITIAL_SETUP_COMPLETED`, `EMAIL_ALREADY_IN_USE`, `RESOURCE_NOT_FOUND`,
-`ACCOUNT_DISABLED`, `VALIDATION_ERROR`, `MALFORMED_JSON`, `DATA_CONFLICT` e
-`INTERNAL_ERROR`. Erros inesperados usam mensagem genérica e não incluem stack
-trace, SQL ou detalhes internos.
+`ACCOUNT_DISABLED`, `VALIDATION_ERROR`, `MALFORMED_JSON`, `DATA_CONFLICT`,
+`RATE_LIMITED` e `INTERNAL_ERROR`. Erros inesperados usam mensagem genérica e
+não incluem stack trace, SQL ou detalhes internos.
 
 Os contratos dos endpoints atuais, campos, respostas, status e convenções para
 futuras APIs estão documentados em `docs/API.md`. Em `dev`, OpenAPI e Swagger UI

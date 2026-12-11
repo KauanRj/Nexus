@@ -41,7 +41,7 @@ O refresh token não é retornado no JSON.
 | Método e rota | Acesso | Entrada | Sucesso | Erros principais |
 |---|---|---|---|---|
 | `POST /api/v1/users/setup` | Público + CSRF | `UsuarioCadastroRequest` | `201` `UsuarioResponse` | `400` validação/JSON; `409` setup já realizado ou conflito de email |
-| `GET /api/v1/users/me` | JWT Bearer | Sem corpo | `200` `UsuarioResponse` | `401`, `403`, `404` |
+| `GET /api/v1/users/me` | JWT Bearer | Sem corpo | `200` `UsuarioResponse` | `401` ProblemDetail para JWT inválido/expirado ou autenticação ausente; `403`; `404` |
 | `PUT /api/v1/users/me` | JWT Bearer + CSRF | `UsuarioAtualizacaoRequest` | `200` `UsuarioResponse` | `400`, `401`, `403`, `404`, `409` |
 | `DELETE /api/v1/users/me` | JWT Bearer + CSRF | Sem corpo | `204` sem corpo; desativação lógica | `401`, `403`, `404` |
 
@@ -64,6 +64,10 @@ Códigos estáveis: `AUTHENTICATION_FAILED`, `AUTHENTICATION_REQUIRED`,
 `VALIDATION_ERROR`, `MALFORMED_JSON`, `DATA_CONFLICT`, `RATE_LIMITED` e
 `INTERNAL_ERROR`.
 Erro interno não inclui mensagens de exceção, SQL ou stack trace.
+Falhas de autenticação na cadeia de segurança, incluindo JWT inválido ou
+expirado em rota privada, usam `401 application/problem+json` com o código
+`AUTHENTICATION_REQUIRED`. A exceção contratual é refresh inválido/ausente,
+que permanece `401` sem corpo e remove o cookie de refresh.
 
 ## OpenAPI / Swagger UI
 
