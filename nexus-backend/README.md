@@ -3,6 +3,9 @@
 Backend Spring Boot com PostgreSQL local, Spring Security, JWT e migrations Flyway.
 O projeto usa Java 21 e pode ser executado pelo IntelliJ no Windows, sem Docker.
 
+Consulte [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para as convenções
+arquiteturais dos módulos e a estratégia de integração futura com o frontend.
+
 ## Configuração local
 
 1. Instale um JDK 21 e PostgreSQL e abra `nexus-backend` no IntelliJ.
