@@ -8,6 +8,30 @@ test('protege /dashboard e exige autenticação', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Bem-vindo de volta' })).toBeVisible()
 })
 
+test('carrega o Dashboard somente depois da autenticação', async ({ page }) => {
+  await mockNexusApi(page)
+  const requestedChunks: string[] = []
+  page.on('request', (request) => {
+    requestedChunks.push(request.url())
+  })
+
+  await page.goto('/login')
+  await expect(page.getByRole('heading', { name: 'Bem-vindo de volta' })).toBeVisible()
+  expect(
+    requestedChunks.some((url) => /DashboardPage|DashboardLayout|FocusRuntime/.test(url)),
+  ).toBe(false)
+
+  await page.getByRole('textbox', { name: 'Endereço de email' }).fill(`e2e-${crypto.randomUUID()}@example.test`)
+  await page.getByRole('textbox', { name: 'Senha' }).fill(crypto.randomUUID())
+  await page.getByRole('button', { name: 'Entrar na minha conta' }).click()
+
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible()
+  expect(requestedChunks.some((url) => /DashboardPage/.test(url))).toBe(true)
+  expect(requestedChunks.some((url) => /DashboardLayout/.test(url))).toBe(true)
+  expect(requestedChunks.some((url) => /FocusRuntime/.test(url))).toBe(true)
+})
+
 test('exibe erro de login sem autenticar para credenciais recusadas pela API simulada', async ({ page }) => {
   await mockNexusApi(page, { loginStatus: 401 })
   await page.goto('/login')

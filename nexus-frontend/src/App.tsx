@@ -1,37 +1,46 @@
-
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import { AuthProvider } from './features/auth/components/AuthProvider'
 import { PublicRoute } from './features/auth/components/PublicRoute'
 import { ProtectedRoute } from './features/auth/components/ProtectedRoute'
 
-import LoginPage from './features/auth/pages/LoginPage'
-import DashboardPage from './features/dashboard/pages/DashboardPage'
-import DashboardLayout from './features/dashboard/layouts/DashboardLayout'
-import { FocusRuntime } from './features/focus/FocusRuntime'
+import { RouteChunkBoundary } from './shared/components/RouteChunkBoundary'
+import { RouteLoadingState } from './shared/components/RouteLoadingState'
+
+const LoginPage = lazy(() => import('./features/auth/pages/LoginPage'))
+const DashboardPage = lazy(() => import('./features/dashboard/pages/DashboardPage'))
+const DashboardLayout = lazy(() => import('./features/dashboard/layouts/DashboardLayout'))
+const FocusRuntime = lazy(() =>
+  import('./features/focus/FocusRuntime').then((module) => ({ default: module.FocusRuntime })),
+)
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Routes>
-          {/* Rotas públicas */}
-          <Route element={<PublicRoute />}>
-            <Route path="/login" element={<LoginPage />} />
-          </Route>
-
-          {/* Rotas protegidas */}
-          <Route element={<ProtectedRoute />}>
-            <Route element={<FocusRuntime />}>
-              <Route element={<DashboardLayout />}>
-                <Route path="/dashboard" element={<DashboardPage />} />
+        <RouteChunkBoundary>
+          <Suspense fallback={<RouteLoadingState />}>
+            <Routes>
+              {/* Rotas públicas */}
+              <Route element={<PublicRoute />}>
+                <Route path="/login" element={<LoginPage />} />
               </Route>
-            </Route>
-          </Route>
 
-          {/* Rota padrão */}
-          <Route path="*" element={<Navigate to="/login" replace />} />
-        </Routes>
+              {/* Rotas protegidas */}
+              <Route element={<ProtectedRoute />}>
+                <Route element={<FocusRuntime />}>
+                  <Route element={<DashboardLayout />}>
+                    <Route path="/dashboard" element={<DashboardPage />} />
+                  </Route>
+                </Route>
+              </Route>
+
+              {/* Rota padrão */}
+              <Route path="*" element={<Navigate to="/login" replace />} />
+            </Routes>
+          </Suspense>
+        </RouteChunkBoundary>
       </BrowserRouter>
     </AuthProvider>
   )

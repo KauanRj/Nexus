@@ -289,3 +289,122 @@ Sem alterações em fonte, configurações, dependências ou banco. O `dist/` fo
 gerado para inspeção e está ignorado pelo Git. Não foram executados Vitest,
 Playwright em suite, Maven ou testes de carga nesta auditoria; a medição manual
 de Chromium usou apenas APIs simuladas. Nenhum acesso a `nexus_db` ocorreu.
+
+## Etapa 7.2 — code splitting e carregamento inicial
+
+### Implementação
+
+`src/App.tsx` mantém síncronos o provedor de autenticação, o roteador e os
+guardas de rota, mas carrega Login, Dashboard, layout autenticado e
+FocusRuntime com `React.lazy`. O FocusRuntime continua dentro do shell
+protegido e começa a carregar somente depois que a rota autenticada é aceita.
+As declarações lazy ficam no escopo do módulo para não criar novos tipos de
+componente durante renderizações.
+
+`RouteLoadingState` fornece estado de carregamento com `role=status`, região
+live e dimensão de viewport dinâmica. `RouteChunkBoundary` apresenta erro
+compreensível e uma ação manual para tentar de novo; não recarrega
+automaticamente nem cria ciclos. Rotas protegidas, restauração da sessão,
+refresh, logout e composição do Dashboard permanecem nos componentes atuais.
+
+Não foi aplicada divisão manual de bibliotecas. A divisão natural produziu
+chunks coerentes para cada rota; o chunk `createLucideIcon` contém a
+infraestrutura compartilhada de lucide-react e continua sendo requisitado nas
+duas rotas. Não foram encontradas dependências duplicadas. React, React DOM e
+infraestrutura compartilhada permanecem no chunk base; stores, persistência e
+FocusRuntime agora são carregados com a área autenticada.
+
+### Build após a divisão
+
+Build padrão Vite 8.4.2; `npm run build -- --sourcemap` foi utilizado também
+para inspeção local. O source map não integra a saída versionada/de produção.
+
+| Métrica de artefatos | Baseline 7.1 | Após 7.2 | Variação aproximada |
+|---|---:|---:|---:|
+| JavaScript total bruto | 717,95 kB | 722,7 kB | +0,7% |
+| JavaScript total gzip | 220,04 kB | 228,10 kB | +3,7% |
+| CSS bruto / gzip | 55,16 / 10,15 kB | 55,27 / 10,17 kB | +0,2% bruto |
+| Maior chunk bruto / gzip | 663,94 / 202,01 kB | 352,89 / 109,50 kB | -46,8% / -45,8% |
+| Aviso Vite acima de 500 kB | Sim | Não | resolvido sem alterar o limite |
+
+O total de bytes de todos os chunks cresce ligeiramente devido à separação e
+ao overhead de módulos compartilhados. O benefício é reduzir os recursos
+necessários antes de cada rota ficar disponível, e não reduzir o total
+instalado/cacheado se o usuário visitar todas as rotas.
+
+### Recursos requisitados por rota
+
+Playwright carregou diretamente cada rota em Chromium headless, com APIs
+simuladas. Totais abaixo são respostas de assets JS não comprimidas observadas
+na rede; o gzip entre parênteses é a soma dos valores gzip do build. Requisições
+incluem CSS, documento, chamadas API e a tentativa externa de fonte.
+
+| Rota inicial | JavaScript baixado | JS gzip estimado | Arquivos JS | Requisições totais |
+|---|---:|---:|---:|---:|
+| `/login` | 501,6 kB | 163,8 kB | 4 | 9 |
+| `/dashboard` autenticado | 618,8 kB | 192,8 kB | 10 | 16 |
+
+Login não requisitou `DashboardPage`, `DashboardLayout` nem `FocusRuntime`.
+Dashboard requisitou os chunks dessas três áreas e persistência/foco. Ambos
+requisitam o chunk base e infraestrutura compartilhada de ícones. Em
+comparação aproximada com o único chunk principal anterior (663,94 kB bruto /
+202,01 kB gzip), Login reduziu o JS inicial em cerca de 24,5% bruto e 18,8%
+gzip; Dashboard autenticado reduziu cerca de 6,8% bruto e 4,6% gzip. Estes
+percentuais comparam bytes de assets requisitados, não CPU ou uma garantia de
+transferência idêntica para todos os servidores.
+
+### Medições após 7.2
+
+Três contextos novos por viewport e rota; build local em `vite preview`,
+Chromium headless sem throttling, DPR 1, mocks em todos os endpoints API,
+`document.fonts.ready` e breve estabilização após o conteúdo ficar visível.
+Mobile é emulação de viewport 390×844, não aparelho físico. Valores p50 em ms:
+
+| Viewport/rota | FCP | LCP | CLS | TBT | Escala |
+|---|---:|---:|---:|---:|---:|
+| Desktop `/login` | 180 | 624 | 0,000 | 0 | 1 |
+| Desktop `/dashboard` | 160 | 596 | 0,000 | 41 | 1 |
+| Mobile `/login` | 140 | 548 | 0,000 | 0 | 1 |
+| Mobile `/dashboard` | 156 | 156 | 0,000 | 14 | 1 |
+
+Os FCP permanecem na mesma ordem de grandeza do baseline 7.1, sem melhora
+consistente que possa ser atribuída só ao split. LCP variou bastante entre
+rotas e amostras; no carregamento direto autenticado ele inclui a restauração
+simulada da sessão e carregamento do shell. O LCP mobile do Dashboard coincidiu
+com FCP em todas as amostras e não deve ser interpretado como prova de que todo
+conteúdo ou interação estava pronto. A tentativa externa de Google Fonts
+continuou bloqueada; houve uma requisição de fontes por sessão. As medições não
+são diretamente equivalentes a métricas de usuários reais nem a Lighthouse.
+Não se afirma melhora geral de LCP; o ganho comprovado é no JavaScript inicial
+requisitado por rota e no maior chunk.
+
+### Fontes e dependências
+
+Não há arquivos WOFF2 de DM Sans/Manrope no projeto. A auditoria local não
+obteve um pacote/fontes cuja licença e subconjuntos pudessem ser verificados
+com confiança; não foram baixadas fontes. `src/index.css` mantém a importação
+Google Fonts existente com `display=swap` e fallback sans-serif. Não foi
+adicionado preload porque a fonte continua externa e não há asset local
+controlado para pre-carregar. A falha de rede vista no baseline permanece uma
+limitação da execução offline. Obter fontes licenciadas e hospedar localmente
+fica como oportunidade futura, condicionada à verificação de licença e pesos
+realmente usados.
+
+`@tanstack/react-query` foi mantido: embora não tenha imports/provider e não
+apareça nos chunks atuais, está previsto para a futura integração dos módulos
+com a API. Sua presença não aumenta o JavaScript emitido enquanto não for
+importado. Reavaliar quando a estratégia de dados remotos for implementada;
+não foi removido apenas por estar inativo hoje.
+
+### Regressão e verificações
+
+Foi adicionado um E2E garantindo que Login não requisita chunks do Dashboard e
+que, após autenticação, Dashboard, layout e FocusRuntime são carregados. A
+suíte E2E inteira passou: 16 testes, incluindo os 15 anteriores, com respostas
+HTTP simuladas. Também passaram TypeScript, ESLint, build de produção e Vitest
+(145 testes). Não houve alteração no backend; Maven não foi executado.
+
+`npm run build` padrão continua sem source maps e mantém o limite de aviso
+original. A etapa não mudou renderizações, persistência ou o motor do
+Pomodoro. Um build com source maps foi usado apenas para inspecionar módulos e
+os artefatos foram regenerados no formato padrão ao final.
