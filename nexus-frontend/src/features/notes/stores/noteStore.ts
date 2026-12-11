@@ -23,7 +23,7 @@ export const getNotePersistenceStatus = () => notePersistence.getStatus()
 
 export const useNoteStore = create<NoteState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       notes: [],
       addNote: (content) => {
         const normalizedContent = content.trim()
@@ -44,13 +44,12 @@ export const useNoteStore = create<NoteState>()(
       updateNote: (noteId, content) => {
         const normalizedContent = content.trim()
         if (!normalizedContent) return false
+        const currentNote = get().notes.find((note) => note.id === noteId)
+        if (!currentNote) return false
+        if (currentNote.content === normalizedContent) return true
 
-        let updated = false
         const updatedAt = new Date().toISOString()
         set((state) => {
-          if (!state.notes.some((note) => note.id === noteId)) return state
-
-          updated = true
           return {
             notes: state.notes
               .map((note) => note.id === noteId
@@ -62,11 +61,12 @@ export const useNoteStore = create<NoteState>()(
               ),
           }
         })
-        return updated
+        return true
       },
-      deleteNote: (noteId) => set((state) => ({
-        notes: state.notes.filter((note) => note.id !== noteId),
-      })),
+      deleteNote: (noteId) => {
+        if (!get().notes.some((note) => note.id === noteId)) return
+        set((state) => ({ notes: state.notes.filter((note) => note.id !== noteId) }))
+      },
     }),
     {
       name: 'nexus_notes',

@@ -38,6 +38,14 @@ export const useDashboardPreferencesStore = create<DashboardPreferencesState>()(
       widgets: defaultDashboardWidgets,
       saveWidgets: (widgets) => {
         const previous = get().widgets
+        const statusBeforeUpdate = getPreferencesPersistenceStatus()
+        if (statusBeforeUpdate.writeBlocked || statusBeforeUpdate.lastError !== undefined) return false
+        const unchanged = previous.length === widgets.length
+          && previous.every((widget, index) => {
+            const next = widgets[index]
+            return next !== undefined && widget.id === next.id && widget.visible === next.visible
+          })
+        if (unchanged) return true
         set({ widgets })
         const status = getPreferencesPersistenceStatus()
         if (status.writeBlocked || status.lastError !== undefined) {

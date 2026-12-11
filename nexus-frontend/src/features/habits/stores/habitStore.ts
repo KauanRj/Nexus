@@ -23,7 +23,7 @@ export const getHabitPersistenceStatus = () => habitPersistence.getStatus()
 
 export const useHabitStore = create<HabitState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       habits: [],
       createHabit: (title, time) => {
         const normalizedTitle = title.trim()
@@ -39,21 +39,25 @@ export const useHabitStore = create<HabitState>()(
         }))
         return true
       },
-      toggleHabit: (habitId, date) => set((state) => ({
-        habits: state.habits.map((habit) => {
-          if (habit.id !== habitId) return habit
-          const completedToday = habit.completedDates.includes(date)
-          return {
-            ...habit,
-            completedDates: completedToday
-              ? habit.completedDates.filter((completedDate) => completedDate !== date)
-              : [...habit.completedDates, date],
-          }
-        }),
-      })),
-      deleteHabit: (habitId) => set((state) => ({
-        habits: state.habits.filter((habit) => habit.id !== habitId),
-      })),
+      toggleHabit: (habitId, date) => {
+        if (!get().habits.some((habit) => habit.id === habitId)) return
+        set((state) => ({
+          habits: state.habits.map((habit) => {
+            if (habit.id !== habitId) return habit
+            const completedToday = habit.completedDates.includes(date)
+            return {
+              ...habit,
+              completedDates: completedToday
+                ? habit.completedDates.filter((completedDate) => completedDate !== date)
+                : [...habit.completedDates, date],
+            }
+          }),
+        }))
+      },
+      deleteHabit: (habitId) => {
+        if (!get().habits.some((habit) => habit.id === habitId)) return
+        set((state) => ({ habits: state.habits.filter((habit) => habit.id !== habitId) }))
+      },
     }),
     {
       name: 'nexus_habits',

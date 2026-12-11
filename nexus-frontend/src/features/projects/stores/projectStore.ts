@@ -37,7 +37,7 @@ export const getProjectPersistenceStatus = () => projectPersistence.getStatus()
 
 export const useProjectStore = create<ProjectState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       projects: [],
       createProject: (input) => {
         const normalizedInput = normalizeInput(input)
@@ -55,6 +55,16 @@ export const useProjectStore = create<ProjectState>()(
         const normalizedInput = normalizeInput(input)
         if (!normalizedInput) return false
 
+        const currentProject = get().projects.find((project) => project.id === projectId)
+        if (!currentProject) return false
+        const unchanged = currentProject.name === normalizedInput.name
+          && currentProject.description === normalizedInput.description
+          && currentProject.color === normalizedInput.color
+          && currentProject.status === normalizedInput.status
+          && currentProject.progress === normalizedInput.progress
+          && currentProject.dueDate === normalizedInput.dueDate
+        if (unchanged) return true
+
         let updated = false
         set((state) => {
           if (!state.projects.some((project) => project.id === projectId)) return state
@@ -70,10 +80,10 @@ export const useProjectStore = create<ProjectState>()(
         })
         return updated
       },
-      deleteProject: (projectId) =>
-        set((state) => ({
-          projects: state.projects.filter((project) => project.id !== projectId),
-        })),
+      deleteProject: (projectId) => {
+        if (!get().projects.some((project) => project.id === projectId)) return
+        set((state) => ({ projects: state.projects.filter((project) => project.id !== projectId) }))
+      },
     }),
     {
       name: 'nexus_projects',

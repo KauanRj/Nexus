@@ -29,7 +29,7 @@ export const getTaskPersistenceStatus = () => taskPersistence.getStatus()
 
 export const useTaskStore = create<TaskState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       tasks: initialTasks,
       createTask: (input) => {
         const title = input.title.trim()
@@ -46,18 +46,22 @@ export const useTaskStore = create<TaskState>()(
         }))
         return true
       },
-      toggleTask: (taskId) => set((state) => ({
-        tasks: state.tasks.map((task) => task.id === taskId
-          ? {
-              ...task,
-              completed: !task.completed,
-              completedAt: task.completed ? undefined : new Date().toISOString(),
-            }
-          : task),
-      })),
-      deleteTask: (taskId) => set((state) => ({
-        tasks: state.tasks.filter((task) => task.id !== taskId),
-      })),
+      toggleTask: (taskId) => {
+        if (!get().tasks.some((task) => task.id === taskId)) return
+        set((state) => ({
+          tasks: state.tasks.map((task) => task.id === taskId
+            ? {
+                ...task,
+                completed: !task.completed,
+                completedAt: task.completed ? undefined : new Date().toISOString(),
+              }
+            : task),
+        }))
+      },
+      deleteTask: (taskId) => {
+        if (!get().tasks.some((task) => task.id === taskId)) return
+        set((state) => ({ tasks: state.tasks.filter((task) => task.id !== taskId) }))
+      },
     }),
     {
       name: 'nexus_tasks',

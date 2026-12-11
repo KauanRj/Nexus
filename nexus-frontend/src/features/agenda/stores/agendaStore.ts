@@ -22,7 +22,7 @@ export const getAgendaPersistenceStatus = () => agendaPersistence.getStatus()
 
 export const useAgendaStore = create<AgendaState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       events: [],
       createEvent: (input) => {
         const title = input.title.trim()
@@ -42,9 +42,10 @@ export const useAgendaStore = create<AgendaState>()(
         }))
         return true
       },
-      deleteEvent: (eventId) => set((state) => ({
-        events: state.events.filter((event) => event.id !== eventId),
-      })),
+      deleteEvent: (eventId) => {
+        if (!get().events.some((event) => event.id === eventId)) return
+        set((state) => ({ events: state.events.filter((event) => event.id !== eventId) }))
+      },
     }),
     {
       name: 'nexus_agenda',
