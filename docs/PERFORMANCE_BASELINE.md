@@ -1,0 +1,291 @@
+# NEXUS — auditoria e baseline de performance (etapa 7.1)
+
+Data da coleta: 11/12/2026. Esta etapa foi de auditoria; não foram alteradas
+regras, componentes de produção, backend, migrations ou dependências. O build
+com source maps e o script de medição ficaram temporários/ignorados.
+
+## Resumo executivo
+
+- O build Vite 8.4.2 gera **717,95 kB de JavaScript bruto** em quatro chunks e
+  **55,16 kB de CSS**. O total é **773,11 kB bruto**. A soma das estimativas
+  gzip reportadas pelo Vite é **220,04 kB JS + 10,15 kB CSS = 230,19 kB**.
+- O chunk principal tem **663,94 kB bruto / 202,01 kB gzip** e mantém o aviso
+  padrão de chunk acima de 500 kB.
+- `/login` e `/dashboard` carregam o mesmo chunk principal. `src/App.tsx`
+  importa estaticamente as duas páginas, o layout e o FocusRuntime; não há
+  `React.lazy`/`Suspense` nem divisão por rota.
+- Em Chromium local sem throttling, o Dashboard teve p50 de LCP de 340 ms no
+  perfil desktop e 284 ms no viewport mobile emulado. A primeira carga do login
+  teve um outlier de 2,5 s de FCP associado à requisição bloqueada de Google
+  Fonts. Os números são um baseline local, não uma promessa de produção.
+- O timer não grava no localStorage a cada segundo, mas o runtime lê e valida o
+  estado persistido uma vez por segundo em cada aba, incluindo a coleção de
+  histórico. Isso merece atenção se o histórico crescer.
+- O backend tem poucos agregados e consultas previsíveis. O login executa uma
+  consulta pelo provider e uma segunda busca do usuário; o filtro JWT consulta
+  o usuário em cada requisição autenticada para respeitar contas desativadas.
+  Não há evidência de gargalo no banco sem perfil/carga; não foi executado teste
+  de carga.
+
+## Como o baseline foi medido
+
+### Build e bundle
+
+Comando: `npm run build` em `nexus-frontend`, Vite 8.4.2. Para identificar
+módulos, também foi executado `npm run build -- --sourcemap`; o source map foi
+usado apenas localmente e não é necessário no build de produção.
+
+| Arquivo (nome lógico do build) | Bruto | Gzip informado pelo Vite |
+|---|---:|---:|
+| `index.js` principal | 663,94 kB | 202,01 kB |
+| `layout-fetched.js` | 36,52 kB | 11,63 kB |
+| `drag-measure.js` | 14,65 kB | 5,13 kB |
+| `measure.js` | 2,84 kB | 1,27 kB |
+| **JavaScript total** | **717,95 kB** | **220,04 kB** |
+| `index.css` | 55,16 kB | 10,15 kB |
+| **JS + CSS** | **773,11 kB** | **230,19 kB** |
+
+Os três chunks pequenos foram atribuídos pelo source map a recursos carregados
+do pacote Motion. O bundle principal representa 92,5% do JS bruto total; o
+aviso de 500 kB permanece habilitado e não foi contornado.
+
+### Composição aproximada do chunk principal
+
+Foi feita atribuição aproximada de bytes gerados a partir dos segmentos do
+source map, e não uma medição de execução ou uma decomposição exata de árvore
+de dependências. Os maiores grupos encontrados:
+
+| Origem | Bytes gerados atribuídos (aprox.) |
+|---|---:|
+| `react-dom` | 206,6 kB |
+| código da aplicação | 141,5 kB |
+| `zod` | 84,9 kB |
+| `motion-dom` | 84,2 kB |
+| `react-router` | 38,5 kB |
+| `react-hook-form` | 36,0 kB |
+| `framer-motion` interno ao pacote `motion` | 32,3 kB |
+| `lucide-react` | 14,8 kB |
+| `react` | 8,1 kB |
+
+Essa soma é indicativa, sujeita às atribuições do source map/minificador. O
+source map mapeou aproximadamente 658 kB de 664 kB do chunk principal.
+
+### Tree shaking, dependências e carregamento inicial
+
+- `lucide-react` está bem tree-shaken: o código gerado atribuído a ícones ficou
+  em aproximadamente 14,8 kB, embora a biblioteca ofereça muitos ícones.
+- `npm ls react react-dom zod motion framer-motion` mostrou uma única versão
+  resolvida de React, React DOM e Zod. `framer-motion` aparece como dependência
+  interna da versão `motion` instalada, não como import direto duplicado.
+- `@tanstack/react-query` está em `package.json`, mas não há import, hook ou
+  provider correspondente em `src`; não apareceu no bundle. É dependência sem
+  uso atual. Reavaliar sua remoção até a integração de um domínio remoto, em vez
+  de manter uma dependência antecipada.
+- `react-hook-form` e `@hookform/resolvers` são usados pela tela de login, mas
+  entram no chunk principal por não haver divisão da rota pública.
+- Não há imports de rota carregados com `lazy`. A árvore do Dashboard (widgets,
+  busca, perfil e formulários) é alcançável pelos imports estáticos de
+  `App.tsx`; assim, a tela de login baixa código que não precisa apresentar.
+- O bundle inclui schemas Zod e stores dos seis domínios devido à composição
+  estática da árvore. O tratamento de falha de persistência e a validação não
+  são evidência de código morto; não devem ser removidos para reduzir tamanho.
+- TypeScript usa `noUnusedLocals`/`noUnusedParameters` e ESLint; não foi
+  identificado import de produção obviamente sem uso. O tree shaking de ícones
+  e o bundle não apontaram bibliotecas JS duplicadas.
+
+### Ferramentas de análise
+
+O projeto não tem Lighthouse, visualizador de bundle ou DevTools de build
+instalados. Vite 8 usa Rolldown; a documentação oficial descreve o suporte a
+plugins Rollup como amplo, mas não universal. O DevTools de Rolldown para Vite
+8 oferece grafo de módulos, chunks, treemap, pacotes/duplicações e comparação
+entre builds. É uma opção adequada para experimento controlado na etapa 7.2.
+`rollup-plugin-visualizer` também evoluiu para tipos compatíveis com Vite 8/
+Rolldown, mas deve ser testado com esta configuração antes de adotá-lo. Não
+instalamos qualquer pacote nesta auditoria.
+
+Referências: [anúncio oficial do Vite 8 e Rolldown](https://vite.dev/blog/announcing-vite8),
+[DevTools de Rolldown](https://devtools.vite.dev/rolldown/) e
+[changelog do rollup-plugin-visualizer](https://github.com/btd/rollup-plugin-visualizer/blob/master/CHANGELOG.md).
+
+## Medições locais de carregamento
+
+Medições feitas com Chromium headless via Playwright contra `vite preview` do
+build local. Cada rota foi aberta em três contextos novos; viewport desktop
+1366×768 ou mobile **emulado** 390×844, DPR 1. APIs `/api/v1/**` foram
+interceptadas com respostas simuladas. Não houve backend, banco, throttling de
+CPU/rede ou aparelho físico. FCP/LCP/CLS vieram de `PerformanceObserver`; TBT
+foi calculado como soma das tarefas longas acima de 50 ms. Valores abaixo são
+p50 dos três resultados, em milissegundos:
+
+| Viewport/rota | FCP | LCP | CLS | TBT | Escala viewport |
+|---|---:|---:|---:|---:|---:|
+| Desktop `/login` | 156 | 276 | 0,000 | 16 | 1 |
+| Desktop `/dashboard` | 168 | 340 | 0,000 | 56 | 1 |
+| Mobile `/login` | 168 | 236 | 0,000 | 16 | 1 |
+| Mobile `/dashboard` | 156 | 284 | 0,000 | 28 | 1 |
+
+Na primeira navegação desktop para `/login`, FCP/LCP foram 2.500/2.628 ms. O
+pedido a `fonts.googleapis.com` terminou com `ERR_NETWORK_ACCESS_DENIED` em
+todas as tentativas, e a primeira ocorrência adicionou o atraso frio observado.
+O CSS importa DM Sans e Manrope remotamente em `src/index.css:2`. Sem rede, a
+interface usa fallback sans-serif; portanto, o baseline visual/tipográfico não
+representa o carregamento real das fontes. O CLS 0 aplica-se apenas às sessões
+observadas sem interação e com essa rede bloqueada.
+
+Não foram coletados Lighthouse score, TTI, INP, interação real cronometrada ou
+medição em dispositivo físico. Lighthouse não está instalado; os valores
+manuais não devem ser comparados diretamente a um relatório Lighthouse nem a
+Core Web Vitals de usuários reais.
+
+## Renderizações React
+
+- Stores Zustand usam seletores por campo/coleção nos widgets; o `FocusCard`
+  seleciona `remainingSeconds` e o FocusRuntime não é filho do card. A mudança
+  de timer de 1 s atualiza o card de foco, mas não há assinatura ampla de todos
+  os widgets ao estado do timer. Não foi coletado perfil do React DevTools, logo
+  não há contagem empírica de renderizações.
+- `DashboardPage` subscreve preferências e recria objetos `style` e callbacks
+  inline para cada widget ao renderizar. Ocultar card usa `display: none`, logo
+  o componente continua montado e inscrito ao store; uma alteração pode
+  rerenderizar também cards ocultos. Isso mantém estado local/formulários e
+  funcionalidade, mas pode ser custo se a personalização ou os dados crescerem.
+- `DashboardLayout` mantém estado de perfil e busca no shell. Alternar esses
+  estados recria os elementos da árvore, e `GlobalSearch` fica montado mesmo
+  fechado. O componente continua inscrito às cinco coleções e reexecuta
+  filtragem memoizada quando qualquer array muda, mesmo com a palette fechada.
+- `calculateTaskSummary` é chamado em cada render do resumo; cards de agenda,
+  projetos e anotações ordenam/derivam listas durante render. Com coleções
+  locais pequenas não há evidência de custo relevante. Medir com React Profiler
+  antes de introduzir memoização.
+- O FocusRuntime possui um intervalo de 1 s intencional, fora da montagem do
+  FocusCard. Em cada sincronização, o líder chama `synchronize`, que relê o
+  timer e sessões do localStorage, analisa JSON e valida schemas; cada seguidor
+  chama `synchronizeFromStorage` e repete leitura/validação. Isso é leitura,
+  não gravação a cada segundo. O custo da validação do histórico aumenta com a
+  coleção; armazenamento indisponível e relógio continuam tratados pelas
+  garantias existentes.
+- A palette usa `useMemo` para busca e agrupamento; cada tecla ainda filtra os
+  registros atuais. O modelo funciona para coleção pequena; índice pré-computado
+  só deve ser considerado com volume real maior.
+- Não há justificativa, com os dados atuais, para espalhar `React.memo`,
+  `useMemo` ou `useCallback`. Primeiro use React Profiler e quantifique commits
+  por interação.
+
+## Zustand, persistência e sincronização
+
+- Cada operação de domínio persiste a coleção necessária, não métodos do store.
+  O middleware faz serialização JSON completa da coleção afetada em cada
+  mutação: o custo é O(n) em tamanho e volume de dados. O Dashboard atual
+  mostra apenas subconjuntos, mas os stores não estabelecem limite geral de
+  registros/tamanho.
+- Schemas Zod, migrações e recuperação são processados durante hidratação. A
+  recuperação arquiva o valor original e impede gravações inseguras quando
+  há dado incompatível; não foi identificada validação Zod repetida a cada
+  render. Falha de quota retorna erro em vez de sucesso silencioso.
+- FocusStore não salva contador a cada segundo. Timer é persistido em ações e
+  mudanças duráveis; sessões são gravadas na conclusão, com outbox pendente.
+  Entretanto, ler/revalidar o histórico por segundo é redundante em muitas
+  execuções. A avaliação de 7.3 deve medir essa frequência e manter recuperação,
+  Web Locks e deduplicação.
+- `FocusRuntime` coordena abas com Web Locks e fallback de lease. `localStorage`
+  permanece last-write-wins sem transações. As outras coleções Zustand não têm
+  listener de storage para sincronizar stores entre abas; abas simultâneas
+  podem manter estado visual desatualizado até recarregar.
+- Filas crescentes no localStorage podem pressionar quota e aumentar custo de
+  leitura/escrita. Não remover histórico nem limitar dados sem regra de negócio
+  e plano de recuperação.
+
+## Backend — auth, consultas e PostgreSQL
+
+Escopo: inspeção estática dos módulos atuais; nenhum teste de carga e nenhuma
+conexão ao banco foram feitas. O pool não foi medido e as configurações não
+definem `spring.datasource.hikari.*`, portanto o Spring Boot usa defaults.
+
+- `AuthService.login` autentica via `AuthenticationManager` (o provider lê o
+  usuário) e depois chama `findByEmailIgnoreCase` para montar access/refresh
+  tokens: há duas leituras do mesmo usuário por login. É candidato a reduzir
+  uma consulta, desde que a entidade e o estado da conta continuem verificados.
+- `JwtAuthenticationFilter` valida assinatura/expiração e carrega o usuário a
+  cada request privada. É uma consulta por requisição, intencional para
+  impedir uso de token por conta desativada; cache simples reduziria essa
+  garantia e não é recomendado sem mecanismo de invalidação.
+- `AuthService.renovarTokens` bloqueia e busca o refresh token por hash único;
+  a relação `Usuario` é LAZY e pode adicionar uma consulta previsível. A
+  consulta e gravação ficam na transação de rotação. Considerar fetch planejado
+  apenas após perfil SQL, sem quebrar o lock pessimista.
+- `UsuarioService.cadastrar` chama `count()` e depois `existsByEmailIgnoreCase`.
+  Quando há usuário, `count()` já encerra o método; quando não há, a checagem
+  de email é necessariamente falsa. A segunda query é redundante no modelo
+  atual de conta única. Remover requer teste da concorrência e preservação de
+  `uk_usuarios_conta_unica`; recomendação para 7.6.
+- Não há caminho evidente de N+1 nos dois agregados atuais. As relações são
+  pequenas e o profile busca usuário único. Paginação pertence aos futuros
+  módulos de coleção, ainda sem endpoints.
+- Índices atuais: `usuarios.email` único, `usuarios.ativo`,
+  `refresh_tokens.token` único, `usuario_id`, `expira_em` e o índice único
+  global de conta. `findByEmailIgnoreCase` pode não aproveitar de modo ótimo o
+  índice simples quando traduzido para `lower(email)`; a conta única mantém o
+  volume em um usuário. Revisar índice normalizado quando multiusuário for
+  habilitado; não alterar migrations nesta etapa.
+- O cleanup de refresh tokens é diário e usa o índice de `expira_em`. Se houver
+  grande backlog, o `DELETE` em uma transação pode manter locks por mais tempo;
+  hoje há validade de 30 dias e somente um usuário.
+- `AuthRateLimitFilter` protege login/refresh mas sincroniza todas as operações
+  numa única região crítica do mapa. Memória é limitada a 10.000 buckets LRU e
+  janelas vencidas são reiniciadas ao acessar uma chave; uma carga de muitos IPs
+  pode provocar contenção/evicção. Continua local por processo, não distribuído.
+- Transações de cadastro e refresh são curtas em quantidade de statements,
+  mas o login executa verificação de senha dentro do método transacional. Sem
+  tracing/tempo de conexão não se conclui que isso cause saturação.
+
+Não há resultado de benchmark backend. Todas as observações acima são
+hipóteses/contagens estáticas, não latência medida. Não adicionar cache a JWT
+ou estado de conta sem manter validação imediata de desativação.
+
+## Oportunidades priorizadas
+
+| Prioridade / impacto | Melhoria e evidência | Complexidade / risco | Arquivos principais | Etapa sugerida |
+|---|---|---|---|---|
+| P1 — alto | Code splitting por rota: `App.tsx` importa login e toda árvore do Dashboard; ambos recebem chunk de 663,94 kB. | Média / médio: loading boundaries, autenticação e retorno pós-refresh. | `nexus-frontend/src/App.tsx`, `features/auth/pages/LoginPage.tsx`, `features/dashboard/pages/DashboardPage.tsx` | 7.2 |
+| P1 — alto | Tratar fonte remota: falha Google Fonts correlacionou-se com FCP frio 2,5 s; estilos fallback. | Baixa/média / baixo; validar licenças, layout e fallback. | `nexus-frontend/src/index.css`, `index.html` | 7.2 |
+| P1 — médio/alto | Reduzir leituras Zod/localStorage por segundo no FocusRuntime sem mudar gravação durável ou sincronização. | Média / alto: concorrência, hidratação, conclusão e recovery. | `features/focus/FocusRuntime.tsx`, `focusStore.ts`, `focusPersistence.ts` | 7.3 |
+| P2 — médio | Evitar busca/assinaturas da Command Palette quando fechada e avaliar cards ocultos ainda montados. | Média / médio: acessibilidade, drafts, ordem e comandos. | `DashboardLayout.tsx`, `GlobalSearch.tsx`, `DashboardPage.tsx` | 7.3 |
+| P2 — médio | Eliminar consulta redundante no cadastro único e avaliar segunda leitura em login/refresh com tracing. | Baixa/média / médio: corrida de cadastro, principal e sessão. | backend `UsuarioService.java`, `AuthService.java`, `CustomUserDetailsService.java` | 7.4 |
+| P2 — médio futuro | Instrumentar concorrência do monitor de rate limit e, se multi-instância, mover limite à borda/serviço compartilhado. | Média/alta / alto: segurança operacional e proxy confiável. | backend `AuthRateLimitFilter.java`, `application.properties` | 7.5 |
+| P3 — baixo agora | Reavaliar `@tanstack/react-query`, dependência direta sem uso. | Baixa / baixo, se não houver integração imediata planejada. | `nexus-frontend/package.json`, lockfile | 7.2 |
+| P3 — futuro | Definir limites/paginação e índices por owner para coleções de produtividade, com dados reais e EXPLAIN. | Alta / alto, depende de contratos, migrations e propriedade por usuário. | futuros módulos backend e migrations | 7.6 |
+| P3 — medição | Adotar comparação automatizada de bundle/Web Vitals e perfil React/SQL em ambiente controlado. | Média / baixo; ferramenta opcional e infra de CI. | Vite config, scripts de baseline, CI | 7.7 |
+
+## Plano recomendado para 7.2–7.7
+
+1. **7.2 — carga inicial:** testar divisão Login/Dashboard com React.lazy e
+   fallback acessível; comparar tamanho inicial e rotas. Avaliar DevTools de
+   Rolldown ou visualizador em ambiente de build sem elevar o limite de aviso.
+   Resolver carregamento/fontes e remover dependência comprovadamente sem uso.
+2. **7.3 — React/foco/pesquisa:** registrar React Profiler e contagem de
+   leituras; otimizar consultas por segundo do FocusRuntime com testes de
+   regressão de reload, atraso, abas e dados corrompidos. Condicionar a busca
+   fechada sem perder foco, drafts ou ações em widgets ocultos.
+3. **7.4 — persistência cliente:** medir serialização por tamanho de coleção e
+   mutação; definir paginação/limites apenas com política explícita de
+   recuperação. Manter único store e as garantias de Zod/archive.
+4. **7.5 — backend auth sob carga controlada:** medir consultas, tempo de
+   BCrypt, pool e contenção do rate limiter usando ambiente de teste isolado;
+   nunca executar carga em `nexus_db`. Otimizar somente com plano de invalidação
+   que preserve estado de conta e sessões.
+5. **7.6 — domínio/persistência:** quando houver módulos e volume representativo,
+   instrumentar SQL/N+1, índices compostos, paginação por owner e concorrência;
+   testar em `nexus_test_db` com migrations incrementais.
+6. **7.7 — regressão e orçamento:** fixar condições repetíveis (Chromium,
+   versões, CPU/rede, fonte, dados e APIs), armazenar baseline por rota e
+   viewport, comparar bytes iniciais, LCP/CLS/TBT e perfil do backend. Definir
+   budgets depois de medir a primeira rodada otimizada; não aumentar o limite
+   de chunk para esconder regressões.
+
+## Estado desta etapa
+
+Sem alterações em fonte, configurações, dependências ou banco. O `dist/` foi
+gerado para inspeção e está ignorado pelo Git. Não foram executados Vitest,
+Playwright em suite, Maven ou testes de carga nesta auditoria; a medição manual
+de Chromium usou apenas APIs simuladas. Nenhum acesso a `nexus_db` ocorreu.
