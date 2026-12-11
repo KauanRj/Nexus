@@ -120,6 +120,12 @@ Códigos atualmente definidos: `AUTHENTICATION_FAILED`,
 `INTERNAL_ERROR`. Erros inesperados usam mensagem genérica e não incluem stack
 trace, SQL ou detalhes internos.
 
+Os contratos dos endpoints atuais, campos, respostas, status e convenções para
+futuras APIs estão documentados em `docs/API.md`. Em `dev`, OpenAPI e Swagger UI
+ficam disponíveis por padrão; em `prod`, permanecem desativados e suas rotas
+não são liberadas anonimamente. A dependência `springdoc-openapi` utiliza a
+linha estável compatível com Spring Boot 4.2.
+
 O Surefire carrega Mockito como agente explícito, evitando a autoanexação
 dinâmica e os avisos correspondentes no JDK. O banco local disponível nesta
 máquina é PostgreSQL 19; os testes de integração o executam somente em

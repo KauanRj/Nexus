@@ -2,12 +2,23 @@
 package com.nexus_backend.auth.controller;
 
 import com.nexus_backend.auth.dto.LoginRequest;
+import com.nexus_backend.auth.dto.CsrfTokenResponse;
 import com.nexus_backend.auth.dto.TokenResponse;
 import com.nexus_backend.auth.exception.InvalidRefreshTokenException;
 import com.nexus_backend.auth.service.AuthService;
+import com.nexus_backend.shared.exception.ApiErrorDocument;
 
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.Parameters;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -18,10 +29,9 @@ import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
-import java.util.Map;
-
 @RestController
 @RequestMapping("/api/v1/auth")
+@Tag(name = "Autenticação", description = "Login, renovação de sessão, logout e CSRF.")
 public class AuthController {
 
     private static final String REFRESH_COOKIE = "nexus_refresh";
@@ -36,17 +46,26 @@ public class AuthController {
     }
 
     @GetMapping("/csrf")
-    public ResponseEntity<Map<String, String>> csrf(CsrfToken csrfToken) {
+    @Operation(summary = "Obter token CSRF")
+    @ApiResponse(responseCode = "200", description = "Token CSRF e nome do header correspondente.",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = CsrfTokenResponse.class)))
+    public ResponseEntity<CsrfTokenResponse> csrf(CsrfToken csrfToken) {
 
-        return ResponseEntity.ok(
-                Map.of(
-                        "token", csrfToken.getToken(),
-                        "headerName", csrfToken.getHeaderName()
-                )
-        );
+        return ResponseEntity.ok(new CsrfTokenResponse(csrfToken.getToken(), csrfToken.getHeaderName()));
     }
 
     @PostMapping("/login")
+    @Operation(summary = "Iniciar sessão", description = "Recebe email e senha; retorna o token de acesso e grava o refresh token em cookie HttpOnly.")
+    @Parameters(@Parameter(name = "X-CSRF-TOKEN", in = ParameterIn.HEADER, required = true,
+            description = "Token obtido em GET /api/v1/auth/csrf."))
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Sessão iniciada.",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = TokenResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Corpo ou campos inválidos.",
+                    content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ApiErrorDocument.class))),
+            @ApiResponse(responseCode = "401", description = "Credenciais inválidas.",
+                    content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ApiErrorDocument.class)))
+    })
     public ResponseEntity<TokenResponse> login(
             @Valid @RequestBody LoginRequest request,
             HttpServletResponse response
@@ -60,6 +79,18 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
+    @Operation(summary = "Renovar sessão", description = "Usa o cookie nexus_refresh e rotaciona o refresh token.")
+    @Parameters({
+            @Parameter(name = "X-CSRF-TOKEN", in = ParameterIn.HEADER, required = true,
+                    description = "Token obtido em GET /api/v1/auth/csrf."),
+            @Parameter(name = "nexus_refresh", in = ParameterIn.COOKIE,
+                    description = "Cookie HttpOnly emitido por login ou refresh.")
+    })
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Tokens renovados.",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = TokenResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Refresh token ausente ou inválido; resposta sem corpo e cookie removido.")
+    })
     public ResponseEntity<TokenResponse> refresh(
             @CookieValue(
                     name = REFRESH_COOKIE,
@@ -95,6 +126,18 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
+    @Operation(summary = "Encerrar sessão", description = "Revoga o refresh token quando presente e remove o cookie.")
+    @Parameters({
+            @Parameter(name = "X-CSRF-TOKEN", in = ParameterIn.HEADER, required = true,
+                    description = "Token obtido em GET /api/v1/auth/csrf."),
+            @Parameter(name = "nexus_refresh", in = ParameterIn.COOKIE,
+                    description = "Cookie HttpOnly da sessão atual.")
+    })
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Sessão encerrada; resposta sem corpo."),
+            @ApiResponse(responseCode = "403", description = "Token CSRF ausente ou inválido.",
+                    content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ApiErrorDocument.class)))
+    })
     public ResponseEntity<Void> logout(
             @CookieValue(
                     name = REFRESH_COOKIE,

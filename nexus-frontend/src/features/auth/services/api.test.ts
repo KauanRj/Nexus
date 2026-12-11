@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { apiRequest } from './api'
 
-function jsonResponse(value: unknown, status = 200) {
+function jsonResponse(value: unknown, status = 200, contentType = 'application/json') {
   return new Response(JSON.stringify(value), {
     status,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': contentType },
   })
 }
 
@@ -43,6 +43,24 @@ describe('apiRequest', () => {
 
     await expect(apiRequest('/api/v1/protected'))
       .rejects.toMatchObject({ message: 'Acesso negado', status: 403 })
+  })
+
+  it('extrai a mensagem do contrato Problem Details application/problem+json', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({
+      type: 'about:blank',
+      title: 'Acesso negado',
+      status: 403,
+      success: false,
+      code: 'ACCESS_DENIED',
+      message: 'Você não tem permissão para realizar esta operação.',
+      fieldErrors: {},
+    }, 403, 'application/problem+json'))
+
+    await expect(apiRequest('/api/v1/protected'))
+      .rejects.toMatchObject({
+        message: 'Você não tem permissão para realizar esta operação.',
+        status: 403,
+      })
   })
 
   it('retorna undefined para HTTP 204 sem declarar uma resposta JSON', async () => {

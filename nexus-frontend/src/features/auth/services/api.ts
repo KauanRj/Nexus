@@ -7,6 +7,11 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 const apiErrorResponseSchema = z.object({ message: z.string().optional() }).passthrough()
 const csrfResponseSchema = z.object({ token: z.string(), headerName: z.string() })
 
+function isJsonContentType(contentType: string | null): boolean {
+  const mediaType = contentType?.split(';', 1)[0]?.trim().toLowerCase()
+  return mediaType === 'application/json' || mediaType?.endsWith('+json') === true
+}
+
 export class ApiError extends Error {
   public readonly status: number
 
@@ -88,7 +93,7 @@ export async function apiRequest<T>(
 
   const contentType = response.headers.get('content-type')
 
-  const responseData: unknown = contentType?.includes('application/json')
+  const responseData: unknown = isJsonContentType(contentType)
     ? await response.json()
     : await response.text()
 

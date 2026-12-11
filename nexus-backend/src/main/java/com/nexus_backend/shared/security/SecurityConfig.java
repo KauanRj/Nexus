@@ -11,6 +11,8 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -44,6 +46,10 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomUserDetailsService userDetailsService;
     private final PasswordEncoder passwordEncoder;
+    private final Environment environment;
+
+    @Value("${springdoc.api-docs.enabled:false}")
+    private boolean apiDocsEnabled;
 
     @Value("${nexus.security.cors.allowed-origins}")
     private String allowedCorsOrigins;
@@ -51,11 +57,13 @@ public class SecurityConfig {
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
             CustomUserDetailsService userDetailsService,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            Environment environment
     ) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.userDetailsService = userDetailsService;
         this.passwordEncoder = passwordEncoder;
+        this.environment = environment;
     }
 
     @Bean
@@ -99,9 +107,11 @@ public class SecurityConfig {
                                         "Você não tem permissão para realizar esta operação.", request.getRequestURI()))
                 )
 
-                .authorizeHttpRequests(auth -> auth
-
-                        .requestMatchers(
+                .authorizeHttpRequests(auth -> {
+                    if (apiDocsEnabled && environment.acceptsProfiles(Profiles.of("dev"))) {
+                        auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
+                    }
+                    auth.requestMatchers(
                                 HttpMethod.GET,
                                 "/api/v1/auth/csrf"
                         ).permitAll()
@@ -114,8 +124,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/logout"
                         ).permitAll()
 
-                        .anyRequest().authenticated()
-                )
+                        .anyRequest().authenticated();
+                })
 
                 .addFilterBefore(
                         jwtAuthenticationFilter,

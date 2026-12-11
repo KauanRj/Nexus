@@ -91,7 +91,11 @@ class AuthAndUserHttpSecurityTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"ana@nexus.test\",\"senha\":\"senha-segura\"}"))
                 .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.accessToken").value("access"))
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.expiresIn").value(900))
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
                         containsString("nexus_refresh=refresh-login"),
                         containsString("HttpOnly"), containsString("Secure"),
@@ -113,6 +117,7 @@ class AuthAndUserHttpSecurityTest {
     void endpointCsrfDevePublicarTokenEHeaderEsperado() throws Exception {
         mockMvc.perform(get("/api/v1/auth/csrf"))
                 .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andExpect(jsonPath("$.headerName").value("X-CSRF-TOKEN"));
     }
@@ -124,6 +129,7 @@ class AuthAndUserHttpSecurityTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"email-invalido\",\"senha\":\"\"}"))
                 .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.fieldErrors.email[0]").exists());
@@ -140,7 +146,9 @@ class AuthAndUserHttpSecurityTest {
                         .with(csrf())
                         .cookie(new jakarta.servlet.http.Cookie("nexus_refresh", "refresh-atual")))
                 .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.accessToken").value("access-novo"))
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
                         containsString("nexus_refresh=refresh-novo"), containsString("HttpOnly"), containsString("Secure"))));
     }
@@ -149,6 +157,7 @@ class AuthAndUserHttpSecurityTest {
     void refreshHttpSemCookieDeveRetornarUnauthorizedELimparCookie() throws Exception {
         mockMvc.perform(post("/api/v1/auth/refresh").with(csrf()))
                 .andExpect(status().isUnauthorized())
+                .andExpect(content().string(""))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
                         containsString("nexus_refresh="), containsString("Max-Age=0"), containsString("Secure"))));
 
@@ -163,6 +172,7 @@ class AuthAndUserHttpSecurityTest {
                         .with(csrf())
                         .cookie(new jakarta.servlet.http.Cookie("nexus_refresh", "refresh-invalido")))
                 .andExpect(status().isUnauthorized())
+                .andExpect(content().string(""))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
                         containsString("nexus_refresh="), containsString("Max-Age=0"))));
     }
@@ -173,6 +183,7 @@ class AuthAndUserHttpSecurityTest {
                         .with(csrf())
                         .cookie(new jakarta.servlet.http.Cookie("nexus_refresh", "refresh-logout")))
                 .andExpect(status().isNoContent())
+                .andExpect(content().string(""))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
                         containsString("nexus_refresh="), containsString("Max-Age=0"),
                         containsString("HttpOnly"), containsString("Secure"), containsString("Path=/api/v1/auth"))));
@@ -190,7 +201,23 @@ class AuthAndUserHttpSecurityTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\":\"Ana\",\"email\":\"ana@nexus.test\",\"senha\":\"senha-segura\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.email").value(EMAIL));
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.email").value(EMAIL))
+                .andExpect(jsonPath("$.senha").doesNotExist());
+    }
+
+    @Test
+    void cadastroInicialDeveExporErrosDosCamposObrigatorios() throws Exception {
+        mockMvc.perform(post("/api/v1/users/setup").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.fieldErrors.nome[0]").value("O nome é obrigatório."))
+                .andExpect(jsonPath("$.fieldErrors.email[0]").value("O email é obrigatório."))
+                .andExpect(jsonPath("$.fieldErrors.senha[0]").value("A senha é obrigatória."));
     }
 
     @Test
@@ -198,6 +225,7 @@ class AuthAndUserHttpSecurityTest {
         when(usuarioService.buscarMeuPerfil(EMAIL)).thenReturn(usuarioResponse());
         mockMvc.perform(get("/api/v1/users/me"))
                 .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"))
                 .andExpect(jsonPath("$.message").value("Autenticação necessária para acessar este recurso."));
 
@@ -205,7 +233,13 @@ class AuthAndUserHttpSecurityTest {
         assertTrue(jwtService.validarToken(validToken));
         mockMvc.perform(get("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, bearer(validToken)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value(EMAIL));
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.email").value(EMAIL))
+                .andExpect(jsonPath("$.ativo").value(true))
+                .andExpect(jsonPath("$.criadoEm").isNotEmpty())
+                .andExpect(jsonPath("$.atualizadoEm").isNotEmpty())
+                .andExpect(jsonPath("$.senha").doesNotExist());
         verify(userDetailsService).loadUserByUsername(EMAIL);
     }
 
@@ -325,7 +359,9 @@ class AuthAndUserHttpSecurityTest {
 
         mockMvc.perform(put("/api/v1/users/me").with(csrf()).header(HttpHeaders.AUTHORIZATION, jwt)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.senha").doesNotExist());
         verify(usuarioService).atualizarMeuPerfil(EMAIL, request);
     }
 
@@ -337,7 +373,8 @@ class AuthAndUserHttpSecurityTest {
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(delete("/api/v1/users/me").with(csrf()).header(HttpHeaders.AUTHORIZATION, jwt))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
         verify(usuarioService).desativarMinhaConta(EMAIL);
     }
 
