@@ -17,6 +17,29 @@ O projeto usa Java 21 e pode ser executado pelo IntelliJ no Windows, sem Docker.
 6. Inicie a configuração pelo IntelliJ. O Flyway aplicará as migrations existentes
    na inicialização, como já ocorria antes da separação de perfis.
 
+### Java 21, PowerShell e IntelliJ
+
+O projeto exige JDK 21 e Maven Wrapper 3.10.2. Configure `JAVA_HOME` para a raiz
+do JDK (a pasta que contém `bin`) e inclua `%JAVA_HOME%\bin` no `PATH` do usuário.
+No PowerShell, a configuração temporária para a janela atual é:
+
+```powershell
+$env:JAVA_HOME = 'C:\caminho\para\jdk-21'
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+java -version
+javac -version
+.\mvnw.cmd -version
+```
+
+No IntelliJ, defina **Project SDK** como JDK 21, **Maven > Runner > JRE** como
+**Project SDK** e o JDK do Maven importer também como **Project SDK**. Depois de
+alterar variáveis de ambiente do Windows, abra um terminal novo.
+
+O Maven Enforcer interrompe o build se o processo usar Java diferente de 21 ou
+Maven diferente da versão fixada pelo Wrapper. O `mvnw.cmd` também foi ajustado
+para resolver o diretório `.m2` normal do Windows sem tratar a ausência de um
+link simbólico como erro.
+
 `NEXUS_DB_URL` tem um valor local padrão para PostgreSQL em `localhost:5432`.
 Configure o usuário em `NEXUS_DB_USERNAME` e a senha local em
 `NEXUS_DB_PASSWORD`. `NEXUS_JWT_SECRET` é obrigatório e deve ser uma chave em
@@ -73,3 +96,16 @@ URL e interrompe migrations e testes se o banco não for exatamente
 `nexus_test_db`; ele também exige Flyway habilitado e credenciais presentes.
 Não use `NEXUS_DB_URL` para a suíte de integração. Os relatórios Surefire são
 gerados em `target/surefire-reports/`.
+
+O relatório de cobertura é gerado por `.\mvnw.cmd verify` em
+`target/site/jacoco/` (HTML por pacote, XML e CSV). `.\mvnw.cmd test` gera os
+dados do agente em `target/jacoco.exec`; se desejar somente o relatório depois,
+execute `.\mvnw.cmd jacoco:report`. Todos esses arquivos ficam sob `target/`,
+já ignorado pelo Git.
+
+O Surefire carrega Mockito como agente explícito, evitando a autoanexação
+dinâmica e os avisos correspondentes no JDK. O banco local disponível nesta
+máquina é PostgreSQL 19; os testes de integração o executam somente em
+`nexus_test_db`. A versão do Flyway gerenciada pelo Spring Boot foi verificada
+até PostgreSQL 18. PostgreSQL 19 executa os testes atuais, mas está acima da
+versão oficialmente verificada; o aviso permanece visível e não é suprimido.
