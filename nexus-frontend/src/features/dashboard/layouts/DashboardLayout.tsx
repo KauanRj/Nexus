@@ -19,6 +19,7 @@ export default function DashboardLayout() {
   const { profile, profileLoading, profileLoadError, isLoggingOut, handleLogout } = useAuthenticatedProfile()
 
   const openSearch = useCallback(() => setGlobalSearchOpen(true), [])
+  const closeSearch = useCallback(() => setGlobalSearchOpen(false), [])
   const closeProfileMenu = useCallback(() => setActiveProfileMenu(false), [])
   const toggleProfileMenu = useCallback(() => setActiveProfileMenu((open) => !open), [])
   const openQuickCapture = useCallback(() => requestCreate('note'), [requestCreate])
@@ -52,7 +53,7 @@ export default function DashboardLayout() {
       >
         <div className="mx-auto w-full min-w-0 max-w-[1440px] px-4 md:px-6">
           <DashboardGreetingBar onSearch={openSearch} onQuickCapture={openQuickCapture} />
-          <GlobalSearch open={globalSearchOpen} onClose={() => setGlobalSearchOpen(false)} />
+          <GlobalSearch open={globalSearchOpen} onClose={closeSearch} />
           <QuickNoteCapture />
           <main className="min-w-0 py-4 md:py-7">
             <Outlet />

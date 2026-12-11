@@ -1,16 +1,16 @@
-import type { CSSProperties } from 'react'
+import { memo } from 'react'
 import { motion } from 'motion/react'
 import { ArrowUpRight, StickyNote } from 'lucide-react'
 import NoteActionsMenu from '../../notes/components/NoteActionsMenu'
 import { useNoteStore } from '../../notes/stores/noteStore'
 import { dashboardDataSource } from '../data/dashboardDataSource'
 
-export default function RecentNotesCard({ style, compactPair = false }: { style: CSSProperties; compactPair?: boolean }) {
+function RecentNotesCard({ order, visible, compactPair = false }: { order: number; visible: boolean; compactPair?: boolean }) {
   const notes = useNoteStore((state) => state.notes)
   return (
 <motion.section
           id="dashboard-notes"
-          style={style}
+          style={{ order, display: visible ? undefined : 'none' }}
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.3 }}
@@ -83,3 +83,5 @@ export default function RecentNotesCard({ style, compactPair = false }: { style:
         </motion.section>
   )
 }
+
+export default memo(RecentNotesCard)

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import type { CSSProperties, FormEvent } from 'react'
+import { memo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { motion } from 'motion/react'
 import { CheckCircle2, Plus } from 'lucide-react'
 import DataResultFeedback from '../../../shared/components/DataResultFeedback'
@@ -11,7 +11,7 @@ import useDashboardCreateRequest from '../hooks/useDashboardCreateRequest'
 import { useTaskStore } from '../../tasks/stores/taskStore'
 import type { TaskInput } from '../../tasks/schemas/taskSchemas'
 
-export default function TasksCard({ style, compactPair = false }: { style: CSSProperties; compactPair?: boolean }) {
+function TasksCard({ order, visible, compactPair = false }: { order: number; visible: boolean; compactPair?: boolean }) {
   const tasks = useTaskStore((state) => state.tasks)
   const [showTaskForm, setShowTaskForm] = useState(false)
   const [taskResult, setTaskResult] = useState<DataResult | null>(null)
@@ -45,7 +45,7 @@ export default function TasksCard({ style, compactPair = false }: { style: CSSPr
   return (
 <motion.section
           id="dashboard-tasks"
-          style={style}
+          style={{ order, display: visible ? undefined : 'none' }}
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.25 }}
@@ -101,3 +101,5 @@ export default function TasksCard({ style, compactPair = false }: { style: CSSPr
         </motion.section>
   )
 }
+
+export default memo(TasksCard)

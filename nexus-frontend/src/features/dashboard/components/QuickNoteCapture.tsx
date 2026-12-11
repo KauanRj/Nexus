@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { memo, useEffect, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import BottomSheet from '../../../shared/components/BottomSheet'
@@ -7,7 +7,7 @@ import { dashboardDataSource } from '../data/dashboardDataSource'
 import type { DataResult } from '../data/contracts'
 import useDashboardCreateRequest from '../hooks/useDashboardCreateRequest'
 
-export default function QuickNoteCapture() {
+function QuickNoteCapture() {
   const [open, setOpen] = useState(false)
   const [content, setContent] = useState('')
   const [result, setResult] = useState<DataResult | null>(null)
@@ -125,3 +125,5 @@ export default function QuickNoteCapture() {
     </>
   )
 }
+
+export default memo(QuickNoteCapture)

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { CalendarDays, CheckSquare, Flame, FolderKanban, Plus, StickyNote, X } from 'lucide-react'
@@ -29,6 +29,14 @@ export default function MobileLayout({ children, onSearch, onNotifications, onPr
   const [actionsOpen, setActionsOpen] = useState(false)
   const fabRef = useRef<HTMLButtonElement>(null)
   const firstActionRef = useRef<HTMLButtonElement>(null)
+  const handleSearch = useCallback(() => {
+    setActionsOpen(false)
+    onSearch()
+  }, [onSearch])
+  const handleProfile = useCallback(() => {
+    setActionsOpen(false)
+    onProfile()
+  }, [onProfile])
 
   useEffect(() => {
     if (!actionsOpen) return
@@ -50,9 +58,9 @@ export default function MobileLayout({ children, onSearch, onNotifications, onPr
     <div className="fixed inset-x-0 top-0 z-10 flex h-[100dvh] w-full min-w-0 flex-col overflow-y-clip bg-background md:static md:z-auto md:block md:h-auto md:overflow-visible">
       <header className="relative z-20 w-full min-w-0 shrink-0 pt-[env(safe-area-inset-top)] md:hidden">
         <MobileHeader
-          onSearch={() => { setActionsOpen(false); onSearch() }}
+          onSearch={handleSearch}
           onNotifications={onNotifications}
-          onProfile={() => { setActionsOpen(false); onProfile() }}
+          onProfile={handleProfile}
           profileName={profileName}
           profileOpen={profileOpen}
         />

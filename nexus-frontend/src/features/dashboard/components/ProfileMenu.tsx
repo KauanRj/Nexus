@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { LogOut, Settings2, UserRound, X } from 'lucide-react'
 import type { AuthenticatedUser } from '../../auth/services/authService'
@@ -74,7 +75,7 @@ function MenuContents({ user, isLoading, hasError, isLoggingOut, onLogout, onClo
   )
 }
 
-export default function ProfileMenu(props: ProfileMenuProps) {
+function ProfileMenu(props: ProfileMenuProps) {
   const { variant, open, onClose } = props
 
   if (variant === 'sheet') {
@@ -104,3 +105,5 @@ export default function ProfileMenu(props: ProfileMenuProps) {
     </AnimatePresence>
   )
 }
+
+export default memo(ProfileMenu)

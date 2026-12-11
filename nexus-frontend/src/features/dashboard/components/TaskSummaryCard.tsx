@@ -1,15 +1,15 @@
-import type { CSSProperties } from 'react'
+import { memo } from 'react'
 import { motion } from 'motion/react'
 import { ArrowUpRight, CheckCircle2 } from 'lucide-react'
 import { useTaskStore } from '../../tasks/stores/taskStore'
 import { calculateTaskSummary } from '../utils/taskSummary'
 
-export default function TaskSummaryCard({ style, compactPair = false }: { style: CSSProperties; compactPair?: boolean }) {
+function TaskSummaryCard({ order, visible, compactPair = false }: { order: number; visible: boolean; compactPair?: boolean }) {
   const tasks = useTaskStore((state) => state.tasks)
   const { total: totalTasks, completed: completedTasks, pending: pendingTasks, progress, weeklyActivity } = calculateTaskSummary(tasks)
   return (
 <motion.section
-          style={style}
+          style={{ order, display: visible ? undefined : 'none' }}
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.05 }}
@@ -142,3 +142,5 @@ export default function TaskSummaryCard({ style, compactPair = false }: { style:
         </motion.section>
   )
 }
+
+export default memo(TaskSummaryCard)

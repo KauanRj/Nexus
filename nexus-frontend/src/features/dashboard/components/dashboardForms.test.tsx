@@ -62,7 +62,7 @@ describe('formulários do Dashboard', () => {
 
   it('cria, conclui e exclui um hábito pelo formulário e pela lista', async () => {
     const user = userEvent.setup()
-    render(<HabitsCard style={{}} detailsOpen onToggleDetails={() => undefined} />)
+    render(<HabitsCard order={0} visible detailsOpen onToggleDetails={() => undefined} />)
 
     expect(screen.getByText('Nenhum hábito cadastrado')).toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { name: /Novo hábito/i })[0])
@@ -83,7 +83,7 @@ describe('formulários do Dashboard', () => {
 
   it('valida os campos de evento e permite criar e excluir um evento', async () => {
     const user = userEvent.setup()
-    render(<AgendaCard style={{}} />)
+    render(<AgendaCard order={0} visible />)
     expect(screen.getByText('Nenhum evento agendado')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Novo evento/i }))
 
@@ -100,7 +100,7 @@ describe('formulários do Dashboard', () => {
 
   it('cria, edita e exclui projeto com confirmação', async () => {
     const user = userEvent.setup()
-    render(<ProjectsCard style={{}} />)
+    render(<ProjectsCard order={0} visible />)
 
     expect(screen.getByText('Nenhum projeto cadastrado')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Novo projeto/i }))

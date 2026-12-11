@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { CircleCheck, Plus, Search } from 'lucide-react'
 
 interface DashboardGreetingBarProps {
@@ -5,7 +6,7 @@ interface DashboardGreetingBarProps {
   onQuickCapture: () => void
 }
 
-export default function DashboardGreetingBar({ onSearch, onQuickCapture }: DashboardGreetingBarProps) {
+function DashboardGreetingBar({ onSearch, onQuickCapture }: DashboardGreetingBarProps) {
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
   const formattedDate = new Date().toLocaleDateString('pt-BR', {
@@ -55,3 +56,5 @@ export default function DashboardGreetingBar({ onSearch, onQuickCapture }: Dashb
     </section>
   )
 }
+
+export default memo(DashboardGreetingBar)

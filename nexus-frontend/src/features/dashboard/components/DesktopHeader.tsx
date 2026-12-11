@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { memo, useCallback, useRef } from 'react'
 import { GitBranch, UserRound } from 'lucide-react'
 import type { AuthenticatedUser } from '../../auth/services/authService'
 import DesktopPrimaryNavigation from './DesktopPrimaryNavigation'
@@ -16,7 +16,7 @@ interface DesktopHeaderProps {
   onLogout: () => void
 }
 
-export default function DesktopHeader({
+function DesktopHeader({
   profile,
   profileOpen,
   profileLoading,
@@ -67,3 +67,5 @@ export default function DesktopHeader({
     </header>
   )
 }
+
+export default memo(DesktopHeader)

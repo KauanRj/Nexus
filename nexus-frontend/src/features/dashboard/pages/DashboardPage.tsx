@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import type { CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { motion } from 'motion/react'
 import { Settings2, Sparkles } from 'lucide-react'
 import AgendaCard from '../components/AgendaCard'
@@ -17,6 +16,8 @@ import {
   useDashboardPreferencesStore,
 } from '../stores/dashboardPreferencesStore'
 
+const defaultWidgetLayout = { order: 0, visible: true }
+
 export default function DashboardPage() {
   const widgetPreferences = useDashboardPreferencesStore((state) => state.widgets)
   const saveWidgetPreferences = useDashboardPreferencesStore((state) => state.saveWidgets)
@@ -24,17 +25,19 @@ export default function DashboardPage() {
   const [preferencesResult, setPreferencesResult] = useState<DataResult | null>(null)
   const [widgetDraft, setWidgetDraft] = useState<DashboardWidgetPreference[]>([])
   const [expandedCompactWidget, setExpandedCompactWidget] = useState<'habits' | 'focus' | null>(null)
+  const widgetLayouts = useMemo(() => {
+    const layouts = new Map<DashboardWidgetId, { order: number; visible: boolean }>()
+    widgetPreferences.forEach((preference, index) => {
+      layouts.set(preference.id, { order: index, visible: preference.visible })
+    })
+    return layouts
+  }, [widgetPreferences])
   const canPairCompactWidgets = ['habits', 'focus'].every((id) =>
     widgetPreferences.some((widget) => widget.id === id && widget.visible),
   )
 
-  function widgetStyle(id: DashboardWidgetId): CSSProperties {
-    const index = widgetPreferences.findIndex((widget) => widget.id === id)
-    const preference = widgetPreferences[index]
-    return {
-      order: index < 0 ? 0 : index,
-      display: preference?.visible === false ? 'none' : undefined,
-    }
+  function widgetLayout(id: DashboardWidgetId) {
+    return widgetLayouts.get(id) ?? defaultWidgetLayout
   }
 
   function openPreferences() {
@@ -59,9 +62,13 @@ export default function DashboardPage() {
     closePreferences()
   }
 
-  function toggleCompactWidgetDetails(widget: 'habits' | 'focus') {
-    setExpandedCompactWidget((current) => current === widget ? null : widget)
-  }
+  const toggleHabitDetails = useCallback(() => {
+    setExpandedCompactWidget((current) => current === 'habits' ? null : 'habits')
+  }, [])
+
+  const toggleFocusDetails = useCallback(() => {
+    setExpandedCompactWidget((current) => current === 'focus' ? null : 'focus')
+  }, [])
 
   useEffect(() => {
     if (!preferencesOpen) return
@@ -114,25 +121,25 @@ export default function DashboardPage() {
       />
 
       <div className={`grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-4 ${canPairCompactWidgets ? 'min-[360px]:grid-cols-2' : ''}`}>
-        <TaskSummaryCard style={widgetStyle('taskSummary')} compactPair={canPairCompactWidgets} />
+        <TaskSummaryCard {...widgetLayout('taskSummary')} compactPair={canPairCompactWidgets} />
         <HabitsCard
-          style={widgetStyle('habits')}
+          {...widgetLayout('habits')}
           compactPair={canPairCompactWidgets}
           detailsOpen={expandedCompactWidget === 'habits'}
           expandedGrid={expandedCompactWidget !== null}
-          onToggleDetails={() => toggleCompactWidgetDetails('habits')}
+          onToggleDetails={toggleHabitDetails}
         />
         <FocusCard
-          style={widgetStyle('focus')}
+          {...widgetLayout('focus')}
           compactPair={canPairCompactWidgets}
           detailsOpen={expandedCompactWidget === 'focus'}
           expandedGrid={expandedCompactWidget !== null}
-          onToggleDetails={() => toggleCompactWidgetDetails('focus')}
+          onToggleDetails={toggleFocusDetails}
         />
-        <AgendaCard style={widgetStyle('agenda')} compactPair={canPairCompactWidgets} />
-        <TasksCard style={widgetStyle('tasks')} compactPair={canPairCompactWidgets} />
-        <RecentNotesCard style={widgetStyle('notes')} compactPair={canPairCompactWidgets} />
-        <ProjectsCard style={widgetStyle('projects')} compactPair={canPairCompactWidgets} />
+        <AgendaCard {...widgetLayout('agenda')} compactPair={canPairCompactWidgets} />
+        <TasksCard {...widgetLayout('tasks')} compactPair={canPairCompactWidgets} />
+        <RecentNotesCard {...widgetLayout('notes')} compactPair={canPairCompactWidgets} />
+        <ProjectsCard {...widgetLayout('projects')} compactPair={canPairCompactWidgets} />
       </div>
     </div>
   )

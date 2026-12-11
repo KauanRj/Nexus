@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
+import { memo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
@@ -30,7 +29,7 @@ const emptyProject: ProjectInput = {
   dueDate: undefined,
 }
 
-export default function ProjectsCard({ style, compactPair = false }: { style: CSSProperties; compactPair?: boolean }) {
+function ProjectsCard({ order, visible, compactPair = false }: { order: number; visible: boolean; compactPair?: boolean }) {
   const projects = useProjectStore((state) => state.projects)
   const [formOpen, setFormOpen] = useState(false)
   const [editingProject, setEditingProject] = useState<Project | null>(null)
@@ -93,7 +92,7 @@ export default function ProjectsCard({ style, compactPair = false }: { style: CS
   return (
     <motion.section
       id="dashboard-projects"
-      style={style}
+      style={{ order, display: visible ? undefined : 'none' }}
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.35 }}
@@ -173,4 +172,6 @@ export default function ProjectsCard({ style, compactPair = false }: { style: CS
     </motion.section>
   )
 }
+
+export default memo(ProjectsCard)
 

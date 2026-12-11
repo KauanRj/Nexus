@@ -11,7 +11,7 @@ import { FocusRuntime } from '../../focus/FocusRuntime'
 const testStart = new Date('2026-06-01T12:00:00.000Z')
 
 function createCard() {
-  return <FocusCard style={{}} detailsOpen onToggleDetails={() => undefined} />
+  return <FocusCard order={0} visible detailsOpen onToggleDetails={() => undefined} />
 }
 
 function renderWithRuntime(card = createCard()) {

@@ -1,5 +1,5 @@
 
-import type { CSSProperties } from 'react'
+import { memo, useMemo } from 'react'
 import { motion } from 'motion/react'
 import {
   Brain,
@@ -30,7 +30,7 @@ function formatTime(seconds: number) {
   ).padStart(2, '0')}`
 }
 
-export default function FocusCard({ style, compactPair = false, detailsOpen = false, expandedGrid = false, onToggleDetails }: { style: CSSProperties; compactPair?: boolean; detailsOpen?: boolean; expandedGrid?: boolean; onToggleDetails: () => void }) {
+function FocusCard({ order, visible, compactPair = false, detailsOpen = false, expandedGrid = false, onToggleDetails }: { order: number; visible: boolean; compactPair?: boolean; detailsOpen?: boolean; expandedGrid?: boolean; onToggleDetails: () => void }) {
   const mode = useFocusStore((state) => state.mode)
   const status = useFocusStore((state) => state.status)
   const timeLeft = useFocusStore((state) => state.remainingSeconds)
@@ -46,26 +46,19 @@ export default function FocusCard({ style, compactPair = false, detailsOpen = fa
   const totalSeconds = durationSecondsForMode(mode)
 
   const today = new Date().toLocaleDateString('pt-BR')
-  
-  const todaySessions = sessions.filter(
-    (session) =>
-      new Date(session.completedAt).toLocaleDateString('pt-BR') === today &&
-      session.mode === 'focus',
-  )
-  
-  const totalFocusSessions = sessions.filter(
-    (session) => session.mode === 'focus',
-  )
-  
-  const totalFocusMinutes = totalFocusSessions.reduce(
-    (total, session) => total + session.duration,
-    0,
-  )
-  
-  const todayFocusMinutes = todaySessions.reduce(
-    (total, session) => total + session.duration,
-    0,
-  )
+  const { todaySessions, totalFocusSessions, totalFocusMinutes, todayFocusMinutes } = useMemo(() => {
+    const focusSessions = sessions.filter((session) => session.mode === 'focus')
+    const focusSessionsToday = focusSessions.filter(
+      (session) => new Date(session.completedAt).toLocaleDateString('pt-BR') === today,
+    )
+
+    return {
+      todaySessions: focusSessionsToday,
+      totalFocusSessions: focusSessions,
+      totalFocusMinutes: focusSessions.reduce((total, session) => total + session.duration, 0),
+      todayFocusMinutes: focusSessionsToday.reduce((total, session) => total + session.duration, 0),
+    }
+  }, [sessions, today])
   const progress = ((totalSeconds - timeLeft) / totalSeconds) * 100
   const persistenceMessage = persistenceError?.includes('sessions')
     ? 'Não foi possível salvar o histórico de foco. A sessão concluída permanece pendente para nova tentativa.'
@@ -76,7 +69,7 @@ export default function FocusCard({ style, compactPair = false, detailsOpen = fa
   return (
     <motion.section
       id="dashboard-focus"
-      style={style}
+      style={{ order, display: visible ? undefined : 'none' }}
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
@@ -262,3 +255,5 @@ export default function FocusCard({ style, compactPair = false, detailsOpen = fa
     </motion.section>
   )
 }
+
+export default memo(FocusCard)

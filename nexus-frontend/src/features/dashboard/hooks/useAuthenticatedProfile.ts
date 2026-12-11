@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../../auth/services/api'
 import { getCurrentUser, logout, type AuthenticatedUser } from '../../auth/services/authService'
@@ -35,7 +35,7 @@ export default function useAuthenticatedProfile() {
     }
   }, [])
 
-  async function handleLogout() {
+  const handleLogout = useCallback(async () => {
     setIsLoggingOut(true)
     try {
       await logout()
@@ -48,7 +48,7 @@ export default function useAuthenticatedProfile() {
         },
       })
     }
-  }
+  }, [navigate])
 
   return { profile, profileLoading, profileLoadError, isLoggingOut, handleLogout }
 }

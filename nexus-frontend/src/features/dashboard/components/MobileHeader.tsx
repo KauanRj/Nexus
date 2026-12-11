@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Bell, GitBranch, Search, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
@@ -9,7 +10,7 @@ interface MobileHeaderProps {
   profileOpen: boolean
 }
 
-export default function MobileHeader({ onSearch, onNotifications, onProfile, profileName, profileOpen }: MobileHeaderProps) {
+function MobileHeader({ onSearch, onNotifications, onProfile, profileName, profileOpen }: MobileHeaderProps) {
   return (
     <div className="flex h-14 w-full min-w-0 items-center justify-between gap-2 border-b border-border bg-surface/95 px-4 backdrop-blur-sm">
       <Link to="/dashboard" aria-label="NEXUS, início" className="flex items-center gap-2">
@@ -31,3 +32,5 @@ export default function MobileHeader({ onSearch, onNotifications, onProfile, pro
     </div>
   )
 }
+
+export default memo(MobileHeader)

@@ -1,6 +1,6 @@
 
-import { useState } from 'react'
-import type { CSSProperties, FormEvent } from 'react'
+import { memo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { motion } from 'motion/react'
 import {
   CalendarDays,
@@ -18,7 +18,7 @@ import type { AgendaEventInput } from '../../agenda/schemas/agendaSchemas'
 
 const emptyEvent: AgendaEventInput = { title: '', description: '', date: '', time: '' }
 
-export default function AgendaCard({ style, compactPair = false }: { style: CSSProperties; compactPair?: boolean }) {
+function AgendaCard({ order, visible, compactPair = false }: { order: number; visible: boolean; compactPair?: boolean }) {
   const events = useAgendaStore((state) => state.events)
 
   const [isCreating, setIsCreating] = useState(false)
@@ -56,7 +56,7 @@ export default function AgendaCard({ style, compactPair = false }: { style: CSSP
   }
 
   return (
-    <section id="dashboard-agenda" style={style} className={`min-w-0 rounded-2xl border border-[#262626] bg-[#171717] p-3 md:p-5 md:col-span-1 xl:col-span-2 ${compactPair ? 'min-[360px]:col-span-2' : ''}`}>
+    <section id="dashboard-agenda" style={{ order, display: visible ? undefined : 'none' }} className={`min-w-0 rounded-2xl border border-[#262626] bg-[#171717] p-3 md:p-5 md:col-span-1 xl:col-span-2 ${compactPair ? 'min-[360px]:col-span-2' : ''}`}>
       <div className="mb-3 flex items-center justify-between gap-2 md:mb-5">
         <div>
           <div className="mb-1 flex items-center gap-2">
@@ -150,3 +150,5 @@ export default function AgendaCard({ style, compactPair = false }: { style: CSSP
     </section>
   )
 }
+
+export default memo(AgendaCard)

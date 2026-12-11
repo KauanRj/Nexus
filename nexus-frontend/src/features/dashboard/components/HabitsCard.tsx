@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import type { CSSProperties } from 'react'
+import { memo, useState } from 'react'
 import {
   Flame,
   ChevronDown,
@@ -24,7 +23,7 @@ import {
   getTodayDate,
 } from '../../habits/utils/habitDates'
 
-function HabitsCard({ style, compactPair = false, detailsOpen = false, expandedGrid = false, onToggleDetails }: { style: CSSProperties; compactPair?: boolean; detailsOpen?: boolean; expandedGrid?: boolean; onToggleDetails: () => void }) {
+function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, expandedGrid = false, onToggleDetails }: { order: number; visible: boolean; compactPair?: boolean; detailsOpen?: boolean; expandedGrid?: boolean; onToggleDetails: () => void }) {
   const habits = useHabitStore((state) => state.habits)
 
   const [showForm, setShowForm] = useState(false)
@@ -80,7 +79,7 @@ function HabitsCard({ style, compactPair = false, detailsOpen = false, expandedG
   return (
     <motion.section
       id="dashboard-habits"
-      style={style}
+      style={{ order, display: visible ? undefined : 'none' }}
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
@@ -283,4 +282,4 @@ function HabitsCard({ style, compactPair = false, detailsOpen = false, expandedG
   )
 }
 
-export default HabitsCard
+export default memo(HabitsCard)
