@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
@@ -29,7 +29,7 @@ interface GlobalSearchProps {
   onClose: () => void
 }
 
-export default function GlobalSearch({ open, onClose }: GlobalSearchProps) {
+function GlobalSearchDialog({ onClose }: Pick<GlobalSearchProps, 'onClose'>) {
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -50,8 +50,6 @@ export default function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const groupedResults = useMemo(() => groupDashboardSearchResults(results), [results])
 
   useEffect(() => {
-    if (!open) return
-
     previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -62,7 +60,7 @@ export default function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       document.body.style.overflow = previousOverflow
       if (previousFocus.current?.isConnected) previousFocus.current.focus()
     }
-  }, [open])
+  }, [])
 
   useEffect(() => {
     document.getElementById(`global-search-item-${activeIndex}`)?.scrollIntoView({ block: 'nearest' })
@@ -123,9 +121,7 @@ export default function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   }
 
   return createPortal(
-    <AnimatePresence>
-      {open && (
-        <motion.div
+    <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -193,9 +189,17 @@ export default function GlobalSearch({ open, onClose }: GlobalSearchProps) {
               <span className="ml-auto flex items-center gap-1"><Clock3 size={12} /> Busca no Dashboard</span>
             </div>
           </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>,
+        </motion.div>,
     document.body,
   )
 }
+
+function GlobalSearch({ open, onClose }: GlobalSearchProps) {
+  return (
+    <AnimatePresence>
+      {open && <GlobalSearchDialog key="global-search-dialog" onClose={onClose} />}
+    </AnimatePresence>
+  )
+}
+
+export default memo(GlobalSearch)
