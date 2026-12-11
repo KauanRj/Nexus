@@ -151,6 +151,11 @@ transversais explícitas.
   sequenciais, revisadas e imutáveis depois de aplicadas; não usar atualização
   automática de schema Hibernate em produção. Testar integração exclusivamente
   em `nexus_test_db`, mantendo a proteção já existente.
+- **Email e unicidade:** os serviços e consultas fazem busca sem distinção de
+  caixa, enquanto a restrição atual do PostgreSQL é `UNIQUE(email)` sensível à
+  caixa. A restrição de conta única limita hoje o sistema a um usuário e impede
+  duplicação prática; antes de evoluir para múltiplas contas, normalizar email e
+  adicionar unicidade coerente no banco via nova migration, após auditar dados.
 - **Exclusão:** escolher por domínio entre remoção física, arquivamento ou
   desativação com justificativa de retenção. Tornar a decisão explícita; não
   aplicar soft delete global automaticamente. Preservar FKs e regras de
@@ -301,6 +306,7 @@ esses 15 testes não são integração real com backend ou banco.
 | Endpoint público de configuração inicial | Parcialmente resolvida | CSRF e unicidade protegem o fluxo, mas o primeiro cadastro ainda pode ser reivindicado por quem chegar primeiro; requer provisionamento controlado/segredo de bootstrap antes da exposição. |
 | JWT stateless, access token sobrevive ao logout e sem família de refresh | Adiada explicitamente | Access token expira em até 15 minutos; o refresh apresentado é revogado/rotacionado. Sem blacklist ou detecção por família. |
 | Timestamps históricos sem zona | Parcialmente resolvida | `Instant`/UTC foi estabelecido para dados futuros; campos existentes não foram reinterpretados. |
+| Unicidade de email case-insensitive no PostgreSQL | Adiada para expansão multiusuário | O índice único atual compara a string; a restrição global de conta única impede duplicatas hoje. Preparar normalização em migration antes de permitir várias contas. |
 | PostgreSQL local mais novo que versão verificada pelo Flyway | Parcialmente resolvida | PostgreSQL 19 passou nos testes; a versão Flyway em uso declara verificação até 18, mantendo aviso visível. |
 
 A auditoria 6.1 foi registrada na conversa, não em um relatório versionado. A
