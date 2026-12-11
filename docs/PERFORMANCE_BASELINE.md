@@ -408,3 +408,111 @@ HTTP simuladas. Também passaram TypeScript, ESLint, build de produção e Vites
 original. A etapa não mudou renderizações, persistência ou o motor do
 Pomodoro. Um build com source maps foi usado apenas para inspecionar módulos e
 os artefatos foram regenerados no formato padrão ao final.
+
+## Etapa 7.3 — renderizações React
+
+### Método e referência
+
+O perfil foi feito temporariamente em Vite dev com React `StrictMode`, Chromium
+headless, Dashboard autenticado por respostas de API simuladas e viewport
+desktop 1366×768. React Profiler envolveu os widgets; contadores temporários de
+invocação foram habilitados somente no contexto de diagnóstico. Os contadores
+e wrappers de perfil foram removidos ao final. Em desenvolvimento, o
+`StrictMode` pode invocar renderizações adicionais; por isso contagem de
+invocações é distinguida de commits Profiler. `actualDuration` é tempo React do
+ambiente local, não latência percebida nem tempo de produção.
+
+Referência antes das otimizações, após inicialização/hidratação e com as
+contagens zeradas entre ações:
+
+| Cenário | Observação de referência |
+|---|---|
+| Dashboard ocioso por 3,2 s, timer parado | Nenhum commit de widget após a inicialização |
+| Abrir Personalizar | Um commit em cada um dos sete cards; soma `actualDuration` aproximada de 36,8 ms |
+| Criar tarefa | 5 commits de `TasksCard` (cerca de 60,1 ms) durante abertura, campos e persistência; 1 de `TaskSummaryCard` (6,9 ms); `GlobalSearch` fechada também recebeu atualização |
+| Criar hábito | 5 commits de `HabitsCard` (cerca de 52,9 ms); a `GlobalSearch` fechada também renderizou |
+| Abrir e digitar na busca | `DashboardLayout` renderiza ao abrir; cabeçalho, saudação e captura rápida recebiam commits de pai |
+
+Na abertura de preferências, o custo medido nos sete widgets veio de
+renderizações originadas pelo pai, apesar de os dados dos cards não mudarem.
+Os commits de tarefa/hábito que correspondem à digitação, ao formulário e à
+mudança da própria coleção são trabalho necessário e não foram tratados como
+renderizações descartáveis.
+
+### Alterações
+
+- Os sete cards do Dashboard passaram a usar `React.memo`. `DashboardPage`
+  mantém mapas calculados por `useMemo` e passa `order` e `visible` como
+  primitivos; callbacks dos detalhes de Hábitos/Foco também são estáveis.
+  Assim, mudanças locais do pai e no rascunho de Preferências não repetem o
+  render dos cards. Ao salvar uma preferência, somente valores de ordem,
+  visibilidade ou pareamento realmente alterados invalidam os props do card.
+- O componente que controla a abertura da Command Palette não lê stores. O
+  diálogo que seleciona tarefas, hábitos, eventos, projetos, notas e
+  preferências só é montado quando a busca abre; ao fechar, sai após a animação
+  e remove as inscrições. O estado de pesquisa e seleção continua local ao
+  diálogo, e resultados continuam refletindo stores atualizados.
+- `React.memo` foi aplicado também ao cabeçalho desktop, cabeçalho mobile,
+  saudação, captura rápida e menu de perfil. Callbacks de logout, fechar busca
+  e interações mobile foram estabilizados onde a comparação de props mostrou
+  benefício.
+- Cálculos de sessões e minutos do FocusCard foram agrupados em `useMemo`
+  baseado no histórico e na data corrente. A leitura do tempo restante continua
+  atualizando o card Foco a cada tick; o FocusRuntime permanece no shell
+  autenticado e não foi modificado.
+- Widgets ocultos continuam montados com `display: none`. Isso mantém seus
+  drafts/formulários e inscrições disponíveis ao restaurar o card; não os
+  desmontei porque a desmontagem poderia descartar estado local.
+- O timer e seus dados continuam no FocusStore; os outros widgets mantêm os
+  seletores Zustand de seus domínios. Não foram alteradas persistência,
+  sincronização entre abas ou regras de negócio.
+
+### Comparação após as otimizações
+
+No perfil posterior, abrir Preferências ainda atualizou `DashboardPage`, mas a
+instrumentação direta observou **zero invocações nos sete cards**. O Profiler
+mostrou duração próxima de zero nessas fronteiras, contra ~36,8 ms antes.
+Ocultar/restaurar somente Anotações produziu render no card de Anotações; os
+demais cards não executaram sua função por esse motivo. A diferença vem da
+comparação de props primitivas, não de uma comparação profunda.
+
+Com a busca fechada, uma mutação de coleção antes acionava até duas invocações
+do componente da busca durante criação de registros (desenvolvimento com
+StrictMode). Após o split de montagem, a busca fechada não recebeu atualização;
+um teste Vitest com Profiler verifica zero commits ao atualizar tarefa nessa
+condição. Ao abrir a busca, seus resultados exibem imediatamente o registro
+mais atual e continuam atualizando enquanto o diálogo está aberto.
+
+Com Pomodoro em execução por 3,2 s, foram observados seis commits do FocusCard
+(cerca de 83,1 ms acumulados no Profiler e doze invocações de função no
+StrictMode). Nenhum dos outros seis cards foi invocado por esses ticks, e o
+FocusRuntime não foi renderizado por tick. Com o timer parado, não houve
+commits durante a janela ociosa. Os números são de desenvolvimento e o intervalo
+inclui a ação de iniciar; não são um perfil de build de produção.
+
+A abertura da busca ainda requer render do layout que controla `open`; isso é
+esperado. Cabeçalho, saudação e captura rápida mantêm props estáveis e podem
+ignorar atualizações do pai quando não mudam. Os relatórios Profiler de uma
+fronteira que contém descendentes também podem registrar o commit de um filho;
+por isso a contagem de renders diretos foi usada para distinguir execução do
+componente de commit da subárvore.
+
+Não foi constatado que alterações de tarefas rerenderizem DashboardLayout ou
+widgets de hábitos, agenda, projetos e notas por assinatura ampla. O
+TaskSummaryCard é atualizado por tarefas, e cada card de domínio acompanha seu
+próprio store. A pesquisa acompanha todos os domínios somente enquanto aberta.
+
+### Limites e regressão
+
+Modal e Bottom Sheet foram exercitados pela suíte E2E, mas não tiveram métricas
+individuais isoladas; mega menus também não receberam um perfil de duração
+separado. A instrumentação local não permite inferir React commit times em
+produção. Nenhum perfil de React DevTools foi mantido no produto. O ganho de
+memoização foi medido no comportamento do dashboard em desenvolvimento; o
+bundle final permaneceu com o maior chunk em 352,89 kB bruto / 109,51 kB gzip.
+
+Foi adicionado `GlobalSearch.test.tsx` cobrindo ausência de atualização quando
+fechada e atualização atual quando aberta. Vitest passou com 146 testes (um
+novo), Playwright com 16, e typecheck, typecheck E2E, ESLint, build e
+`git diff --check` passaram. Os 16 testes E2E usam respostas API simuladas; não
+foi executado Maven nem acessado qualquer banco.
