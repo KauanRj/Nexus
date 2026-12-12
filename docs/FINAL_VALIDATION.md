@@ -647,3 +647,77 @@ risco concorrente de sessão ainda não reproduzido e a auditoria automatizada d
 dependências ficou incompleta. A etapa 10.6 permanece pendente. Não declarar
 conformidade integral OWASP, ausência absoluta de vulnerabilidades ou prontidão
 de produção.
+
+## Etapa 10.6 — validação funcional e regressões
+
+**Data:** 12/12/2026
+
+**Commit de referência:** `beecd44098cde99537bf7d7c6525e155cc4c884d`
+
+**Ambiente:** Node.js 26.14.0, npm 11.21.3, Playwright 1.65.2 e Chromium
+headless. Foi gerado um build de produção e servido por `vite preview` somente
+em `127.0.0.1:4173`; o processo iniciado nesta etapa foi encerrado ao final.
+Playwright usou dois workers e contextos isolados por teste; os cenários de
+autenticação interceptam `/api/v1/**` com respostas sintéticas e armazenamentos
+de navegador novos. Portanto, esses testes são regressão do frontend no build
+de produção, não integração real com Spring/PostgreSQL. A única integração real
+continua sendo o roteiro temporário de autenticação da etapa 10.4.
+
+### Matriz funcional
+
+| ID | Funcionalidade / operação | Tipo de evidência | Resultado observado | Status / limite |
+| --- | --- | --- | --- | --- |
+| F-01 | Login: renderização, campos, credenciais recusadas, HTTP 429, sessão simulada e logout | Playwright e Vitest, API simulada | 401 apresenta erro; 429 orienta aguardar; login/logout navegam conforme esperado. Login real registrado na 10.4. | **Aprovado** para os fluxos cobertos; falha de rede e duplicidade de envio não foram repetidas nesta etapa. |
+| F-02 | Rota protegida e carregamento sob demanda | Playwright, API simulada | Dashboard sem sessão retorna ao login; chunks do Dashboard/FocusRuntime são solicitados depois da autenticação. | **Aprovado** no Chromium, com API simulada. |
+| F-03 | Dashboard, widgets, personalização e reload | Playwright e testes de componente/store | Personalização oculta e reordena widgets; preferência continua após reload. Layout é verificado nos viewports da suíte. | **Aprovado** para estados exercitados; resumo diário foi verificado por testes unitários com dados controlados, não por uma sessão real nesta etapa. |
+| F-04 | Tarefas: criar, concluir e excluir independentemente | Playwright e Vitest | Checkbox e exclusão são controles separados; excluir remove a tarefa e a suíte Vitest cobre estado/persistência do store. | **Aprovado**; reload da coleção de tarefas não foi exercitado pelo E2E desta execução. |
+| F-05 | Hábitos: criar, registrar e excluir; progresso e sequências | Playwright, Vitest com datas controladas | Ação diária e remoção funcionam; store evita dias duplicados; cálculos de sequências/progresso têm testes. | **Aprovado** nos fluxos e regras cobertos. |
+| F-06 | Agenda: validação, criação, listagem e exclusão | Playwright e Vitest | Envio inválido foca o primeiro campo obrigatório; criação e exclusão atualizam o estado vazio. Ordenação tem teste unitário. | **Aprovado** para criação/exclusão; edição não está disponível e não foi considerada. |
+| F-07 | Anotações: captura, edição, exclusão e data de atualização | Playwright e Vitest | Captura rápida, Ctrl+Enter, edição e exclusão funcionam; testes do store cobrem timestamp e operações sem alteração. | **Aprovado** para operações existentes; busca de notas em página própria não se aplica, pois a página não existe. |
+| F-08 | Projetos: criar, editar, cancelar/aprovar exclusão e foco do diálogo | Playwright e Vitest | Cancelar preserva projeto; confirmar remove; foco inicial e contenção são testados no Chromium. | **Aprovado** para o fluxo existente. |
+| F-09 | Pomodoro: início, pausa, retomada, reload, ocultação, anúncio e abas | Playwright e testes FocusStore | Estado pausado sobrevive reload; runtime conclui com widget oculto e anuncia uma vez; duas páginas refletem comandos e testam transferência do runtime. | **Aprovado** para cenários cobertos; duração dos modos e relógio/prazo são cobertos por Vitest, não aguardando sessões completas no navegador. |
+| F-10 | Busca: Ctrl+K, busca sem acento e navegação por teclado | Playwright e Vitest | Busca localiza tarefa criada com consulta sem acento; setas/Enter navegam; Ctrl+K abre ações rápidas. | **Aprovado** para consultas exercitadas; preservação de Ctrl+K em campo editável tem teste Vitest. |
+| F-11 | Captura rápida: criar, cancelar e tratar erro preservando rascunho | Playwright e Vitest | Criação via captura é exercitada no E2E; testes de componente confirmam rascunho e mensagem quando a persistência falha. | **Parcialmente validado** no navegador; falha de armazenamento é simulada em Vitest. |
+| F-12 | Persistência local: reload, legados, corrupção, versão futura, rollback e deduplicação | Playwright de preferências; Vitest/store/storage | Preferências passam por reload no navegador; testes isolados verificam snapshots, versão futura, falha de escrita, rollback, IDs legados e sessão de foco idempotente. | **Aprovado** pelos testes aplicáveis; não foram lidos nem alterados dados do perfil pessoal do navegador. |
+| F-13 | Navegação desktop/mobile, mega menu, FAB e Bottom Sheet | Playwright Chromium | Teclado, skip link, disclosures, Escape, toque emulado, redução de movimento, orientação horizontal e larguras solicitadas passaram. | **Aprovado** em emulação; sem dispositivos físicos/teclados virtuais. |
+| F-14 | Acessibilidade axe e contraste/reflow | Seis testes axe e regressões Chromium | Seis testes axe cobriram 14 estados sem violações reportadas; testes de contraste, foco, zoom CSS e reflow passaram. | **Aprovado** somente nos estados e regras testados; não é conformidade WCAG integral. |
+| F-15 | Falhas de armazenamento, dados corrompidos e rascunhos | Vitest e componentes | Falha local é simulada; snapshots/rollback e preservação de rascunho têm cobertura. | **Aprovado** em ambiente de teste isolado; não houve falha artificial no perfil real. |
+| F-16 | Falha de comunicação, sessão expirada e falha ao carregar chunk | Inspeção/testes existentes | API 401/429 é simulada; não foi exercitada falha de rede real nem erro de download de chunk nesta execução. | **Não executado** para falha de rede e chunk; estados relacionados permanecem sem confirmação funcional atual. |
+| F-17 | Integração real de login, CSRF, refresh, cookies e logout | Roteiro temporário da etapa 10.4, contra serviços locais reais | Login e refresh reais, reload, replay inválido, logout e proteção de rota foram observados com `nexus_test_db`. | **Evidência histórica aprovada**; não foi repetida e não cobre produção/HTTPS. |
+
+### Suítes e artefatos executados nesta etapa
+
+| Verificação | Resultado |
+| --- | --- |
+| ESLint | Aprovado. |
+| Typecheck da aplicação | Aprovado. |
+| Typecheck E2E | Aprovado. |
+| Build de produção | Aprovado; React/Vite geraram `dist` e chunks por rota. |
+| Vitest | 35 arquivos, **167 aprovados**, 0 falhas. Duração reportada 74,89 s; ambiente jsdom reportou 120,19 s acumulados de worker. |
+| Cobertura Vitest | 88,55% linhas; 86,07% statements; 80,84% branches; 84,77% funções. Igual à baseline da etapa 8.7. Destaques: FocusCard 100% linhas; authService 20%; ProjectForm 33,33%; RouteChunkBoundary e RouteLoadingState não exercitados por Vitest. |
+| Playwright | **34 aprovados**, 0 falhas, 0 ignorados; dois workers, duração 2,1 min, sem retries (configuração local). Execução contra `vite preview` do build de produção; todas as APIs foram simuladas. |
+| axe | 6 testes dentro dos 34 Playwright; 14 estados, zero violações relatadas; nenhuma regra foi desativada. |
+| Bundle | JavaScript: maior chunk 353,60 kB / 109,65 kB gzip estimado; CSS 55,86 kB / 10,25 kB gzip estimado. Sem diferença relevante em relação à etapa 8.7. |
+| Backend / PostgreSQL | Não executados nesta etapa: nenhuma alteração backend e nenhum acesso a banco. Resultados recentes permanecem os das etapas 10.2/10.4, não são novas execuções. |
+
+Vitest emitiu apenas o aviso de custo acumulado da criação de 35 ambientes jsdom;
+a suíte terminou aprovada. Playwright mostrou aviso de ambiente `NO_COLOR` junto
+com `FORCE_COLOR`, sem falha. O servidor preview escutou somente em loopback e
+foi encerrado. Nenhum arquivo de artefato gerado foi incluído no Git.
+
+### Regressões e limitações
+
+Não foram encontradas regressões nas funcionalidades exercitadas. Não houve
+correção de produto nem teste novo nesta etapa: a validação usou as suítes
+existentes e atualizou somente documentação. Os testes com APIs simuladas não
+comprovam persistência no PostgreSQL nem integração REST real. A autenticação
+real está limitada ao roteiro isolado da etapa 10.4; 429 real, HTTPS de
+produção, falha de rede/chunk, dispositivos físicos, leitores de tela e troca
+entre contas com dados locais não foram repetidos. Dados de produtividade
+continuam no `localStorage` e sem isolamento por usuário.
+
+**Parecer:** a etapa 10.6 está concluída para os cenários automatizados e
+evidências explicitamente classificados nesta matriz. O resultado não valida
+cenários marcados parcial/não executado, não altera os bloqueadores de segurança
+da etapa 10.5 e não atesta prontidão para produção. A etapa 10.7 permanece
+pendente.

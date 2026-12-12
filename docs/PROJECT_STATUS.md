@@ -10,11 +10,11 @@
 - Etapas 1–8 e subetapas documentais 9.1–9.7: concluídas em seus escopos
   registrados.
 - Etapa 10 — validação final consolidada do projeto: **em andamento**; as
-  subetapas 10.1 (ambiente), 10.2 (backend), 10.3 (frontend) e 10.4
-  (autenticação com frontend, backend e PostgreSQL reais em ambiente de teste)
-  foram registradas em [FINAL_VALIDATION.md](FINAL_VALIDATION.md). As etapas
-  10.5 (auditoria de segurança e integridade) está documentada; 10.6–10.7
-  permanecem pendentes.
+  subetapas 10.1–10.4 (ambiente, backend, frontend e autenticação real em
+  ambiente de teste) e 10.5 (auditoria de segurança e integridade) estão
+  registradas em [FINAL_VALIDATION.md](FINAL_VALIDATION.md). A etapa 10.6
+  (validação funcional) está concluída para os cenários da matriz; 10.7
+  permanece pendente.
 - Concluir a revisão técnica não conclui as funcionalidades planejadas nem
   certifica prontidão de produção ou conformidade WCAG.
 
@@ -79,6 +79,7 @@ recalculadas além das verificações descritas na etapa 10.4 de
 | Frontend unitário/componentes | Na etapa 10.4: 167 Vitest aprovados; percentuais de referência permanecem 88,55% linhas, 86,07% statements, 80,84% branches, 84,77% funções (cobertura não repetida nesta etapa). |
 | E2E | 34 Playwright em Chromium aprovados na etapa 10.4; APIs simuladas. Um roteiro temporário adicional verificou auth real contra Spring/PostgreSQL de teste; não é suíte permanente nem conta no total de Playwright. |
 | Acessibilidade automatizada | Seis testes axe dentro dos 34 E2E, cobrindo 14 estados: nenhuma violação detectada nos estados executados e nenhuma regra desativada. Não prova conformidade WCAG integral. |
+| Validação funcional | Etapa 10.6: 167 Vitest e 34 Playwright passaram; E2E no build de produção com APIs simuladas. Detalhes e cenários parciais/não executados em [FINAL_VALIDATION.md](FINAL_VALIDATION.md#etapa-106--validação-funcional-e-regressões). |
 | Layout/a11y responsiva | Seis viewports Chromium documentados: 320×568, 360×800, 390×844, 568×320, 768×1024 e 1366×768. São emulações, não dispositivos físicos. |
 | Bundle de produção | Etapa 8.7: maior chunk JavaScript 353,60 kB (gzip estimado 109,65 kB); CSS 55,86 kB (gzip estimado 10,25 kB). |
 
