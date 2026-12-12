@@ -52,8 +52,7 @@ declaração de conformidade WCAG.
 
 ### Planejadas, ainda não implementadas
 
-- Páginas completas para tarefas, hábitos, agenda, anotações, projetos, foco e
-  estudo.
+- Páginas completas para tarefas, hábitos, agenda, anotações, projetos e foco.
 - Migração progressiva dos dados de produtividade local para módulos REST do
   backend, com isolamento por usuário.
 - Biblioteca de conhecimento.
@@ -308,6 +307,7 @@ não declaram conformidade integral com WCAG nem prontidão para produção.
 - [Estratégia e comandos de teste](docs/TESTING.md)
 - [Padrões de engenharia e checklist](docs/ENGINEERING_STANDARDS.md)
 - [Roadmap e pendências](docs/ROADMAP.md)
+- [Estado técnico atual e indicadores](docs/PROJECT_STATUS.md)
 - [Guia de contribuição](CONTRIBUTING.md)
 - [Guia E2E Playwright](nexus-frontend/e2e/README.md)
 - [Índice de decisões arquiteturais (ADRs)](docs/adr/README.md)

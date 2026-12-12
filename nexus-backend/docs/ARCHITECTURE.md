@@ -289,6 +289,8 @@ consultas paginadas e estratégia de importação local precisam ser aplicados e
 testados quando cada módulo for construído. Não foram adicionados testes
 arquiteturais nesta etapa.
 
+<a id="validacao-arquitetural-final-etapa-67"></a>
+
 ## Validação arquitetural final (etapa 6.7)
 
 Validação realizada em 11/12/2026. `mvnw.cmd -ntp verify` foi executado com

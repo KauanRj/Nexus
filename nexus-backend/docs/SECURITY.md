@@ -43,6 +43,8 @@ arquitetura conjunta e o fluxo resumido de autenticação estão em
   persistido. O logout não revoga todas as sessões do usuário nem invalida JWTs
   já emitidos.
 
+<a id="protecao-contra-excesso-de-tentativas"></a>
+
 ## Proteção contra excesso de tentativas
 
 `POST /api/v1/auth/login` aceita até 10 requisições por IP por janela de um

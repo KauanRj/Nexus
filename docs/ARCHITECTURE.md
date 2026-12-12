@@ -231,7 +231,7 @@ flowchart LR
   Schema[Schema Zod + migração]
   Storage[validatedPersistStorage]
   LS[(localStorage)]
-  Recovery[arquivo/recuperação de inválidos]
+  Recovery[recuperação local de dados inválidos]
 
   UI --> Source --> Store --> Schema --> Storage --> LS
   Storage --> Recovery
@@ -342,6 +342,7 @@ contagens atuais garantidas.
 ## Fontes especializadas
 
 - [Roadmap e pendências](ROADMAP.md)
+- [Estado técnico atual](PROJECT_STATUS.md)
 - [Contribuição e versionamento](../CONTRIBUTING.md)
 - [Desenvolvimento local](DEVELOPMENT.md)
 - [Estratégia de testes](TESTING.md)

@@ -22,7 +22,7 @@ executáveis. Não são atribuídos percentuais ou datas às fases.
 ## Fase 1 — Fundação e revisão técnica
 
 Esta fase de fundação está implementada, com limitações de segurança,
-compatibilidade e validação registradas. A revisão técnica das etapas 1–9.6
+compatibilidade e validação registradas. A revisão técnica das etapas 1–9.7
 foi concluída nos respectivos escopos; **a validação final da etapa 10 continua
 pendente**. Conclusão da revisão técnica não significa conclusão do produto,
 prontidão para produção ou conformidade integral com WCAG.
@@ -298,6 +298,7 @@ critérios devem ser revistos antes de cada iniciativa.
 
 - [README](../README.md): resumo e estado geral do produto.
 - [Arquitetura](ARCHITECTURE.md): limites e integração entre camadas.
+- [Estado técnico atual](PROJECT_STATUS.md): snapshot de implementação e qualidade.
 - [Desenvolvimento](DEVELOPMENT.md): configuração local e troubleshooting.
 - [Testes](TESTING.md): suítes, comandos e limitações.
 - [Padrões de engenharia](ENGINEERING_STANDARDS.md): DoD e checklist.
