@@ -1,22 +1,19 @@
 # Estado técnico do NEXUS
 
 **Data de referência:** 12/12/2026
-**Base documental:** última validação completa da etapa 8.7, registrada em
-12/12/2026, mais o estado versionado das etapas documentais 9.1–9.7. Este índice
-é um snapshot, não uma execução dos testes desta etapa.
+**Base documental:** execução final da etapa 10.7 em 12/12/2026 e estado
+versionado do repositório. Os resultados detalhados e limites estão em
+[FINAL_VALIDATION.md](FINAL_VALIDATION.md).
 
 ## Estado da revisão técnica
 
-- Etapas 1–8 e subetapas documentais 9.1–9.7: concluídas em seus escopos
-  registrados.
-- Etapa 10 — validação final consolidada do projeto: **em andamento**; as
-  subetapas 10.1–10.4 (ambiente, backend, frontend e autenticação real em
-  ambiente de teste) e 10.5 (auditoria de segurança e integridade) estão
-  registradas em [FINAL_VALIDATION.md](FINAL_VALIDATION.md). A etapa 10.6
-  (validação funcional) está concluída para os cenários da matriz; 10.7
-  permanece pendente.
-- Concluir a revisão técnica não conclui as funcionalidades planejadas nem
-  certifica prontidão de produção ou conformidade WCAG.
+- Etapas 1–9 concluídas nos escopos registrados. A etapa 10, incluindo 10.1–
+  10.7, está concluída para a revisão e as verificações explicitamente
+  documentadas em [FINAL_VALIDATION.md](FINAL_VALIDATION.md).
+- A revisão técnica está encerrada dentro desse escopo; cenários parciais,
+  pendentes e riscos de publicação continuam abertos. Isso não conclui as
+  funcionalidades planejadas, não certifica prontidão de produção e não declara
+  conformidade WCAG integral.
 
 ## Funcionalidades e arquitetura atuais
 
@@ -68,26 +65,23 @@ produtividade implementadas.
 
 ## Indicadores de qualidade registrados
 
-Cada linha indica a execução ou baseline de origem. Métricas de cobertura e
-bundle são snapshots históricos quando isso estiver explicitado; não foram
-recalculadas além das verificações descritas na etapa 10.4 de
-[FINAL_VALIDATION.md](FINAL_VALIDATION.md).
+Cada linha indica a execução ou baseline de origem. A etapa 10.7 repetiu as
+suítes completas backend/frontend e cobertura, e confirmou novamente o build.
 
 | Área | Indicador registrado |
 | --- | --- |
-| Backend | Na validação da etapa 10.4: 72 testes aprovados; JaCoCo gerado. Percentuais de referência permanecem 96,3% linhas, 94,7% instruções, 77,2% branches (baseline anterior, não recalculada nesta etapa). |
-| Frontend unitário/componentes | Na etapa 10.4: 167 Vitest aprovados; percentuais de referência permanecem 88,55% linhas, 86,07% statements, 80,84% branches, 84,77% funções (cobertura não repetida nesta etapa). |
-| E2E | 34 Playwright em Chromium aprovados na etapa 10.4; APIs simuladas. Um roteiro temporário adicional verificou auth real contra Spring/PostgreSQL de teste; não é suíte permanente nem conta no total de Playwright. |
+| Backend | Etapa 10.7: Maven Wrapper verify em Java 21.0.2, PostgreSQL `nexus_test_db`; 72 aprovados, nenhum ignorado. JaCoCo: 96,33% linhas, 94,71% instruções, 77,18% branches. |
+| Frontend unitário/componentes | Etapa 10.7: 167 Vitest aprovados; cobertura 88,55% linhas, 86,07% statements, 80,84% branches, 84,77% funções. |
+| E2E | Etapa 10.7: 34 Playwright em Chromium aprovados no build de produção, com APIs simuladas. O roteiro temporário da etapa 10.4 verificou autenticação real; não é suíte permanente nem conta no total de Playwright. |
 | Acessibilidade automatizada | Seis testes axe dentro dos 34 E2E, cobrindo 14 estados: nenhuma violação detectada nos estados executados e nenhuma regra desativada. Não prova conformidade WCAG integral. |
-| Validação funcional | Etapa 10.6: 167 Vitest e 34 Playwright passaram; E2E no build de produção com APIs simuladas. Detalhes e cenários parciais/não executados em [FINAL_VALIDATION.md](FINAL_VALIDATION.md#etapa-106--validação-funcional-e-regressões). |
+| Validação funcional | Etapas 10.6 e 10.7 exercitaram os cenários descritos na matriz, em ambientes simulados/locais; cenários parciais e não executados permanecem identificados em [FINAL_VALIDATION.md](FINAL_VALIDATION.md#etapa-106--validação-funcional-e-regressões). |
 | Layout/a11y responsiva | Seis viewports Chromium documentados: 320×568, 360×800, 390×844, 568×320, 768×1024 e 1366×768. São emulações, não dispositivos físicos. |
-| Bundle de produção | Etapa 8.7: maior chunk JavaScript 353,60 kB (gzip estimado 109,65 kB); CSS 55,86 kB (gzip estimado 10,25 kB). |
+| Bundle de produção | Etapa 10.7: maior chunk JavaScript 353,60 kB (gzip estimado 109,65 kB); CSS 55,86 kB (gzip estimado 10,25 kB). Build local; não é métrica de produção. |
 
-Origem dos resultados de testes: [TESTING.md](TESTING.md). Origem do bundle e
-medições por etapa: [PERFORMANCE_BASELINE.md](PERFORMANCE_BASELINE.md); os
-valores finais de 353,60/55,86 kB foram registrados na validação 8.7 em
-[ACCESSIBILITY_BASELINE.md](ACCESSIBILITY_BASELINE.md). São snapshots de
-ambiente local, não metas nem resultados de produção.
+Origem dos resultados e limites dos testes: [TESTING.md](TESTING.md) e a seção
+10.7 de [FINAL_VALIDATION.md](FINAL_VALIDATION.md). Histórico de medições:
+[PERFORMANCE_BASELINE.md](PERFORMANCE_BASELINE.md). São resultados locais, não
+metas nem métricas de produção.
 
 ## Limitações e riscos conhecidos
 
@@ -136,6 +130,9 @@ ambiente local, não metas nem resultados de produção.
 - As medições de performance são locais e não representam infraestrutura real.
 - Testes arquiteturais ArchUnit, cache/offline e política de sincronização local
   com a API permanecem decisões futuras.
+- A auditoria automatizada completa de dependências não foi obtida: `npm audit`
+  não alcançou o registry e Maven SCA não foi executado. Isso não foi substituído
+  pelas suítes de testes.
 
 As fontes normativas e evidências detalhadas estão em
 [SECURITY.md](../nexus-backend/docs/SECURITY.md),

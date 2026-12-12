@@ -21,11 +21,12 @@ executáveis. Não são atribuídos percentuais ou datas às fases.
 
 ## Fase 1 — Fundação e revisão técnica
 
-Esta fase de fundação está implementada, com limitações de segurança,
-compatibilidade e validação registradas. A revisão técnica das etapas 1–9.7
-foi concluída nos respectivos escopos; **a validação final da etapa 10 continua
-pendente**. Conclusão da revisão técnica não significa conclusão do produto,
-prontidão para produção ou conformidade integral com WCAG.
+A fundação atual foi validada para continuar o desenvolvimento incremental. A
+revisão técnica das etapas 1–9.7 e a validação final 10.1–10.7 foram concluídas
+nos respectivos escopos, conforme o relatório de [validação final](FINAL_VALIDATION.md).
+Limitações de segurança, compatibilidade e testes permanecem registradas. A
+conclusão da revisão não significa conclusão do produto, prontidão para produção
+ou conformidade integral com WCAG.
 
 | Área | Estado verificável |
 | --- | --- |
@@ -36,7 +37,7 @@ prontidão para produção ou conformidade integral com WCAG.
 | Dashboard | **Implementado:** shell desktop/mobile, personalização e widgets compactos com operações locais dos domínios. As páginas completas de domínio não existem. |
 | Persistência de produtividade | **Implementado localmente:** Zustand, Zod, `localStorage` versionado, compatibilidade legada e recuperação. Não sincroniza com PostgreSQL e não é isolado por usuário. |
 | Pomodoro | **Implementado como widget global:** FocusStore/FocusRuntime, deadline, recuperação e coordenação interabas com garantias limitadas pelo `localStorage`. Não existe página completa de foco. |
-| Testes automatizados | **Implementado:** suítes backend, Vitest e Playwright; os E2E atuais simulam a API. Consulte o snapshot histórico e limitações em [TESTING.md](TESTING.md). |
+| Testes automatizados | **Implementado:** suítes backend, Vitest e Playwright; os E2E atuais simulam a API. Consulte a execução mais recente e limitações em [TESTING.md](TESTING.md) e [FINAL_VALIDATION.md](FINAL_VALIDATION.md). |
 | Performance | **Auditada e otimizada em etapas anteriores:** bundle dividido por rota e baselines documentados. Medições de ambiente local não representam produção. |
 | Acessibilidade | **Auditada e corrigida em escopos determinados:** teclado, foco, contraste e axe em estados selecionados. Dispositivos físicos, leitores de tela e zoom real permanecem pendentes; não há declaração de conformidade integral. |
 | Documentação | **Implementada:** guias de arquitetura, desenvolvimento, testes, padrões, segurança, API e baselines; este roadmap é uma proposta de evolução. |

@@ -242,21 +242,20 @@ desenvolvimento.
 ## Qualidade e testes
 
 Os comandos, limites de cada suíte, isolamento do PostgreSQL e relatórios estão
-no [guia central de testes](docs/TESTING.md). Os resultados abaixo são o snapshot
-histórico da etapa 8.7, não uma execução desta atualização documental.
-
-Indicadores abaixo correspondem à última validação completa registrada na etapa
-8.7, em **12/12/2026**. Não foram executados novamente nesta etapa documental.
+no [guia central de testes](docs/TESTING.md). Os resultados abaixo foram
+verificados novamente na etapa 10.7, em **12/12/2026**; as evidências e
+limitações estão em [FINAL_VALIDATION.md](docs/FINAL_VALIDATION.md).
 
 | Suíte | Resultado registrado | Escopo |
 | --- | ---: | --- |
-| Backend / Maven Wrapper | 72 aprovados | Testes unitários, HTTP/Spring Security e integração PostgreSQL em `nexus_test_db`. |
-| Vitest | 167 aprovados | Stores, validação, persistência, componentes e funções frontend. |
-| Playwright | 34 aprovados | Chromium; APIs `/api/v1/**` simuladas, sem conexão real com o backend. |
-| axe | 6 dos testes Playwright | Verificações automáticas WCAG em estados representativos; não comprovam conformidade integral. |
+| Backend / Maven Wrapper | 72 aprovados | `verify` com Java 21 e PostgreSQL de teste `nexus_test_db`; 0 falhas, erros ou ignorados. |
+| Vitest | 167 aprovados | 35 arquivos; stores, validação, persistência, componentes e funções frontend. |
+| Playwright | 34 aprovados | Chromium no build servido localmente; APIs `/api/v1/**` simuladas, sem conexão real com o backend nesta suíte. |
+| axe | 6 dos testes Playwright | 14 estados avaliados sem violações detectadas; não comprova conformidade integral. |
 
-Cobertura registrada: **96,3% de linhas backend** e **88,55% de linhas
-frontend**. Cobertura não equivale a ausência de defeitos.
+Cobertura: backend **96,33% linhas, 94,71% instruções e 77,18% branches**;
+frontend **88,55% linhas, 86,07% statements, 80,84% branches e 84,77%
+funções**. Cobertura não equivale a ausência de defeitos.
 
 Comandos a partir de `nexus-frontend`:
 
@@ -285,15 +284,17 @@ Para a suíte completa de integração, configure antes as três variáveis
 ## Performance e acessibilidade
 
 - Login e Dashboard são carregados sob demanda por rota.
-- O maior chunk registrado caiu de 663,94 kB para 353,60 kB bruto (redução de
-  aproximadamente 46,7%; baseline documentado na etapa 7.7).
+- Etapa 10.7 confirmou maior chunk de 353,60 kB bruto / 109,65 kB gzip
+  estimado; CSS de 55,86 kB / 10,25 kB gzip estimado. O maior chunk é cerca de
+  46,7% menor que os 663,94 kB medidos na etapa 7.1; isso não demonstra por si
+  só menor latência percebida.
 - Foram aplicados isolamento de renderização e redução de operações redundantes
   de persistência, preservando validação e recuperação.
 - A experiência inclui navegação por teclado, gerenciamento de foco,
   indicadores de contraste revisados e suporte a `prefers-reduced-motion`.
-- axe não reportou violações nos estados verificados na etapa 8.7; leitores de
-  tela em dispositivos reais, zoom real e outras combinações continuam
-  pendentes.
+- Na execução 10.7, seis testes axe avaliaram 14 estados sem reportar violações;
+  leitores de tela em dispositivos reais, zoom real e outras combinações
+  continuam pendentes.
 
 Consulte os métodos e limitações da medição em
 [`PERFORMANCE_BASELINE.md`](docs/PERFORMANCE_BASELINE.md) e da auditoria em

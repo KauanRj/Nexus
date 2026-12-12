@@ -2,9 +2,10 @@
 
 Este é o guia central da estratégia e dos comandos de teste. É uma referência
 documental, não um relatório de execução atual. O último snapshot consolidado
-registrado é da etapa 8.7 (12/12/2026): 72 testes backend, 167 Vitest e 34
-Playwright, totalizando 273; os seis testes axe fazem parte dos 34 E2E. Esta
-etapa documental não executou as suítes. Para configuração local, consulte
+foi revalidado na etapa 10.7 (12/12/2026): 72 testes backend, 167 Vitest e 34
+Playwright, totalizando 273; os seis testes axe fazem parte dos 34 E2E. A
+execução e as ressalvas estão em [FINAL_VALIDATION.md](FINAL_VALIDATION.md).
+Para configuração local, consulte
 [DEVELOPMENT.md](DEVELOPMENT.md); convenções de implementação estão em
 [ENGINEERING_STANDARDS.md](ENGINEERING_STANDARDS.md).
 
@@ -231,17 +232,18 @@ APIs permanecem simuladas.
 
 ## Baseline registrado de testes e cobertura
 
-Fotografia da etapa **8.7**, registrada em 12/12/2026; não foi recolhida nesta
-etapa documental:
+Última execução completa: etapa **10.7**, em 12/12/2026. O histórico das
+execuções anteriores e as condições de cada ambiente estão em
+[FINAL_VALIDATION.md](FINAL_VALIDATION.md):
 
 | Área | Testes | Linhas | Instruções/statements | Branches | Funções |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Backend (JaCoCo) | 72 | 96,3% | 94,7% | 77,2% | — |
+| Backend (JaCoCo) | 72 | 96,33% | 94,71% | 77,18% | — |
 | Frontend Vitest (V8) | 167 | 88,55% | 86,07% | 80,84% | 84,77% |
 | Playwright Chromium | 34 | — | — | — | — |
 | Axe (incluído nos E2E) | 6 testes / 14 estados | — | — | — | — |
 
-Total no snapshot: **273 testes**. Os seis axe estão dentro dos 34 Playwright,
+Total na execução: **273 testes**. Os seis axe estão dentro dos 34 Playwright,
 não são uma suíte adicional. Cobertura quantifica execução de código, não
 assertivas, cenários ausentes ou qualidade do produto. Quedas devem ser
 analisadas conforme linhas e arquivos incluídos; não criar meta de 100% nem

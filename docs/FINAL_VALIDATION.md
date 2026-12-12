@@ -721,3 +721,151 @@ evidências explicitamente classificados nesta matriz. O resultado não valida
 cenários marcados parcial/não executado, não altera os bloqueadores de segurança
 da etapa 10.5 e não atesta prontidão para produção. A etapa 10.7 permanece
 pendente.
+
+## Etapa 10.7 — auditoria final e encerramento da revisão técnica
+
+**Data:** 12/12/2026
+
+**Commit de referência da validação:** `4cf3c004d47adcd34c9ee608162d611500f5e4e7`
+**Ambiente:** Windows, OpenJDK 21.0.2, Maven Wrapper 3.3.4/Maven 3.10.2,
+Node.js 26.14.0, npm 11.21.3, Playwright 1.65.2 e Chromium headless. O
+`JAVA_HOME`, `PATH`, `MAVEN_OPTS` e o perfil `test` foram definidos apenas nos
+processos desta validação. Maven usou o cache existente em `.m2`; não foi uma
+instalação limpa de dependências. A primeira tentativa parou ao não conseguir
+abrir um lock do cache; após liberar acesso ao cache existente, a execução final
+completou. O PostgreSQL local era 19.0. Antes do Maven,
+uma consulta de identidade confirmou banco `nexus_test_db`, loopback e porta
+5432; as variáveis de conexão de desenvolvimento estavam ausentes. `nexus_db`
+não foi acessado. O frontend foi servido pelo build de produção em
+`127.0.0.1:4173`, sem exposição pública; o processo foi encerrado ao fim.
+
+### Consolidação das dez etapas
+
+| Etapa | Objetivo e resultado consolidado | Evidência e limite restante |
+| --- | --- | --- |
+| 1 — segurança e configuração | Revisão e correções de configuração e segurança da aplicação. | Histórico técnico e [política backend](../nexus-backend/docs/SECURITY.md); riscos operacionais e de publicação continuam abertos. |
+| 2 — testes automatizados | Estruturação e expansão das suítes frontend e backend. | Resultado mais recente desta etapa final: 72 backend, 167 Vitest e 34 Playwright; ver abaixo. |
+| 3 — persistência e tipagem | Persistência local validada/versionada, compatibilidade legada, recuperação e TypeScript estrito. | Testes atuais exercitam essas garantias; dados locais de produtividade ainda não são isolados por usuário. |
+| 4 — arquitetura frontend | Organização por features, stores/adaptadores e composição do Dashboard. | Revisão estática e testes; páginas completas dos domínios e API de produtividade não existem. |
+| 5 — Pomodoro | Runtime global baseado em deadline, sincronização entre abas e recuperação. | Vitest e Playwright cobrem ticks, fallback, deduplicação e widget oculto; limitações de storage/coordenação permanecem. |
+| 6 — arquitetura backend | Revisão e padronização de módulos, erros, REST, segurança e documentação. | `auth`, `user` e `shared` implementados como monólito modular; integração de produtividade planejada. |
+| 7 — performance | Baselines, code splitting e otimizações sustentadas por medições. | Bundle atual conferido nesta etapa; medições são locais, não indicam latência ou fluidez em produção. |
+| 8 — acessibilidade | Correções e testes de semântica, teclado, foco, contraste, formulários e mobile. | Seis testes axe cobrem 14 estados sem violações; não há validação física, de leitores de tela ou conformidade WCAG integral. |
+| 9 — documentação | Inventário, guias de desenvolvimento/testes/engenharia, roadmap e ADRs. | 27 documentos Markdown versionados e seis ADRs; indicadores agora são consolidados neste documento e no índice técnico. |
+| 10 — validação final | Ambiente, backend, frontend, integração real, segurança, funcionalidade e fechamento. | 10.1–10.7 registrados neste relatório. Auditoria/testes aprovados não resolvem automaticamente riscos nem validam produção. |
+
+O registro da etapa 1–9 descreve objetivos e resultados de revisão sem atribuir
+métricas retroativas que não foram coletadas. As limitações de cada escopo
+continuam listadas nas seções e documentos de origem.
+
+### Execuções completas realizadas nesta etapa
+
+**Backend — `nexus-backend`, `mvnw.cmd -ntp verify`:** executado com Java
+21.0.2, Maven Enforcer e perfil `test`; compilação, testes, JaCoCo e
+empacotamento passaram. Foram **72 testes aprovados, zero falhas, zero erros e
+zero ignorados**. Distribuição: autenticação/segurança HTTP 23; rate limiter 5;
+AuthService 11; JWT 4; OpenAPI 3; integração PostgreSQL 7; proteção do banco de
+teste 4; contexto da aplicação 1; validação de segurança de produção 7; serviço
+de usuário 7. Flyway validou três migrations e checksums, com schema na versão
+3 e sem aplicar migration. O log identificou PostgreSQL 19.0 em
+`nexus_test_db`. JaCoCo reportou **96,33% linhas (551/572), 94,71% instruções
+(2025/2138) e 77,18% branches (115/149)**. O JAR Spring Boot foi gerado em
+`nexus-backend/target/nexus-backend-0.0.1-SNAPSHOT.jar`, com 64.852.467 bytes;
+manifesto e estrutura `BOOT-INF` foram conferidos, sem iniciar o artefato.
+
+**Frontend — `nexus-frontend`:** ESLint, typecheck da aplicação (incluindo
+configurações Node/Vite), typecheck E2E, build de produção, Vitest com cobertura
+e Playwright passaram, em sequência. Vitest: **35 arquivos, 167 aprovados, zero
+falhas**; rodada comum 61,76 s e rodada de cobertura 67,63 s. Cobertura: **88,55%
+linhas, 86,07% statements, 80,84% branches e 84,77% funções**, sem variação
+frente à baseline 8.7. Playwright: **34/34**, dois workers, 2,1 minutos, zero
+falhas reportadas; os seis testes axe incluídos cobriram 14 estados sem
+violações e sem regras desativadas. As APIs foram simuladas nesta suíte; ela não
+é integração real com o backend. Não houve retries configurados para a execução
+local. Os testes não foram adicionados ao total novamente: 72 + 167 + 34 =
+**273 testes automatizados**.
+
+Avisos observados: o Maven informou que a compatibilidade Flyway verificada
+formalmente termina no PostgreSQL 18; produziu avisos de resolução de metadados
+401 de repositórios auxiliares, configuração explícita de
+`AuthenticationProvider`, agente dinâmico do Mockito e compartilhamento de
+classes do JDK. Vitest reportou custo acumulado de criação dos ambientes jsdom;
+Chromium emitiu aviso de variáveis `NO_COLOR` e `FORCE_COLOR` coexistentes.
+Esses avisos não falharam as suítes. A compatibilidade PostgreSQL/Flyway e a
+auditoria completa de dependências continuam pendentes; o fato de o build/teste
+passar não os elimina.
+
+O build contou 14 assets JavaScript: **733,25 kB total** e aproximadamente
+**230,81 kB gzip** (soma dos valores por arquivo informados pelo Vite); CSS:
+**55,86 kB / 10,25 kB gzip**. O maior chunk foi **353,60 kB / 109,65 kB gzip**.
+O total foi calculado somando os assets emitidos e o gzip por arquivo, sem
+transferência HTTP. A baseline da etapa 7.1 registra JavaScript total de 717,95
+kB / 220,04 kB gzip estimado e chunk máximo de 663,94 / 202,01 kB. A redução
+do maior chunk é comprovada; o total atual é maior que a baseline. Não se
+conclui daí melhoria de LCP, INP, TBT ou fluidez. A baseline recente de chunk e
+CSS foi mantida. A medição de SQL da etapa 7.5, consolidada em
+`PERFORMANCE_BASELINE.md`, demonstrou um comando a menos por login e cadastro
+(3→2); não demonstrou redução confiável de latência. O FocusRuntime e a
+persistência local preservam as otimizações medidas em 7.3/7.4; não houve novo
+benchmark dessas áreas nesta etapa.
+
+### Revisão funcional, arquitetura e acessibilidade consolidadas
+
+A matriz da etapa 10.6 continua sendo a evidência funcional de interface:
+estados parciais e não executados permanecem assim classificados. Em especial,
+as respostas Playwright são simuladas; autenticação real (setup, login, perfil,
+CSRF, cookies, refresh/rotação, restauração, logout e rotas protegidas) é
+evidência histórica do roteiro temporário isolado da etapa 10.4, e não suíte
+permanente. Não foi necessário repetir esse roteiro nesta etapa.
+
+A arquitetura verificada permanece: backend Spring Boot em monólito modular
+(`auth`, `user`, `shared`), PostgreSQL/Flyway para identidade/sessões e contratos
+`/api/v1`; frontend React organizado por features, Zustand, Zod, TypeScript
+estrito, adaptadores locais, rotas sob demanda, Dashboard responsivo e
+`FocusRuntime` independente do widget. Domínios de produtividade não têm API ou
+persistência PostgreSQL implementada. Páginas completas são planejadas, não
+implementadas.
+
+Os testes automatizados e as inspeções anteriores sustentam correções de
+semântica, foco, contraste, labels, feedback e reflow nos cenários cobertos.
+Permanecem pendentes NVDA, TalkBack, VoiceOver, dispositivos físicos, zoom real,
+teclado virtual e safe areas físicas. Zero violações axe nos estados avaliados
+não é certificação nem demonstra conformidade integral com WCAG 2.2 AA.
+
+### Limitações, riscos e decisões ainda abertas
+
+Permanecem os bloqueadores de publicação registrados na
+[`política de segurança`](../nexus-backend/docs/SECURITY.md):
+setup inicial público sem provisionamento seguro; rotação da credencial
+PostgreSQL historicamente exposta não comprovada; e acesso, retenção,
+criptografia e cópias de backups sensíveis sem verificação suficiente. A licença
+do projeto também segue indefinida, bloqueando distribuição pública até decisão
+do proprietário. A conclusão da revisão não reduz essas prioridades.
+
+Outras limitações conhecidas: access JWT pode permanecer válido até expirar
+após logout; não há famílias de refresh tokens; coordenação de refresh entre
+abas é limitada e uma corrida logout/refresh plausível não foi reproduzida; o
+rate limiter é local ao processo; dados de produtividade não são isolados por
+usuário; não há suíte E2E permanente com backend real; compatibilidade formal
+Flyway/PostgreSQL 19 segue pendente (Flyway informa suporte verificado até
+PostgreSQL 18); auditoria completa de dependências permaneceu bloqueada pela
+indisponibilidade do registry npm e não houve Maven SCA; a análise estática não
+substitui validação operacional. Não há versão oficial do produto, tags ou
+releases. Fontes locais licenciadas e verificáveis, ArchUnit, políticas de
+cache/offline, observabilidade, recuperação de backup e validação de produção
+continuam pendentes conforme [`ROADMAP.md`](ROADMAP.md) e a
+[`política de segurança`](../nexus-backend/docs/SECURITY.md).
+
+### Parecer de encerramento
+
+A etapa 10.7 conclui a revisão técnica **dentro do escopo de auditoria e
+validação definido**: as verificações completas requeridas nesta etapa
+passaram, não foi identificada regressão impeditiva nas suítes e o relatório
+consolida evidências, cenários não cobertos e riscos remanescentes. Isso não
+significa que o produto esteja completo, que todos os riscos tenham sido
+resolvidos, que todos os fluxos tenham sido exercitados, nem que o NEXUS esteja
+pronto para produção.
+
+O próximo módulo completo proposto no roadmap é **Anotações**, sujeito à revisão
+da ordem e dos requisitos antes de começar. Esta auditoria não define seus
+requisitos detalhados nem inicia sua implementação.
