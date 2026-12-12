@@ -36,6 +36,10 @@ navegador.
 
 ## Verificações
 
+Para a estratégia, limitações e critérios para escolher cada suíte, consulte
+[docs/TESTING.md](../docs/TESTING.md). Padrões de implementação estão em
+[ENGINEERING_STANDARDS.md](../docs/ENGINEERING_STANDARDS.md).
+
 ```powershell
 npm run lint
 npm run typecheck

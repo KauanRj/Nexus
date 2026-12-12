@@ -342,6 +342,8 @@ contagens atuais garantidas.
 ## Fontes especializadas
 
 - [Desenvolvimento local](DEVELOPMENT.md)
+- [Estratégia de testes](TESTING.md)
+- [Padrões de engenharia](ENGINEERING_STANDARDS.md)
 - [Contratos REST](../nexus-backend/docs/API.md)
 - [Segurança](../nexus-backend/docs/SECURITY.md)
 - [Arquitetura backend e critérios de módulo](../nexus-backend/docs/ARCHITECTURE.md)

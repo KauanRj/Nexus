@@ -466,6 +466,8 @@ instruções PowerShell acima.
 
 - Visão e funcionalidades do produto: [README principal](../README.md).
 - Visão arquitetural conjunta: [ARCHITECTURE.md](ARCHITECTURE.md).
+- Estratégia de testes e comandos: [TESTING.md](TESTING.md).
+- Padrões de desenvolvimento: [ENGINEERING_STANDARDS.md](ENGINEERING_STANDARDS.md).
 - Contratos/status/CSRF: [API.md](../nexus-backend/docs/API.md).
 - Política de sessão e riscos: [SECURITY.md](../nexus-backend/docs/SECURITY.md).
 - Arquitetura backend: [ARCHITECTURE.md](../nexus-backend/docs/ARCHITECTURE.md).

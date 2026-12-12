@@ -116,7 +116,7 @@ As configurações apresentadas como produção exigem segredo externo, CORS HTT
 
 Foi uma inspeção documental e estática do repositório local. Não executei comandos de configuração ou testes, não iniciei serviços nem acessei banco de dados. A checagem automática cobriu a existência de destinos relativos nos Markdown, mas não validade de âncoras, conteúdo de links externos, renderização, instruções em diferentes versões do Windows/macOS/Linux ou instalação limpa. A confirmação legal de licença e propriedade dos DOCX exige decisão humana.
 
-## Aditivo: resultado das etapas documentais 9.2–9.4
+## Aditivo: resultado das etapas documentais 9.2–9.5
 
 Este inventário foi produzido na etapa 9.1 e suas recomendações descrevem o
 estado daquele momento. Nas etapas seguintes foram criados o guia central
@@ -136,3 +136,10 @@ frontend, `focus-runtime.md` para o temporizador, e os baselines em `docs/` para
 fotografias por etapa. Os três DOCX locais não foram alterados nem movidos; a
 decisão de versioná-los ou arquivá-los continua pendente. Licença e política
 formal de contribuição continuam sem decisão e não foram criadas.
+
+Na etapa 9.5 foram criados [TESTING.md](TESTING.md), como fonte principal da
+estratégia de testes, e [ENGINEERING_STANDARDS.md](ENGINEERING_STANDARDS.md),
+para padrões de desenvolvimento, Definition of Done e checklist de novos
+módulos. O README E2E mantém apenas os detalhes próprios da execução
+Playwright; a data/contagens/cobertura da etapa 8.7 permanecem um snapshot
+histórico, não resultado desta atualização documental.

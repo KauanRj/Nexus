@@ -242,6 +242,10 @@ desenvolvimento.
 
 ## Qualidade e testes
 
+Os comandos, limites de cada suíte, isolamento do PostgreSQL e relatórios estão
+no [guia central de testes](docs/TESTING.md). Os resultados abaixo são o snapshot
+histórico da etapa 8.7, não uma execução desta atualização documental.
+
 Indicadores abaixo correspondem à última validação completa registrada na etapa
 8.7, em **12/12/2026**. Não foram executados novamente nesta etapa documental.
 
@@ -301,6 +305,9 @@ não declaram conformidade integral com WCAG nem prontidão para produção.
 
 - [Arquitetura geral do NEXUS](docs/ARCHITECTURE.md)
 - [Guia de instalação, configuração e execução local](docs/DEVELOPMENT.md)
+- [Estratégia e comandos de teste](docs/TESTING.md)
+- [Padrões de engenharia e checklist](docs/ENGINEERING_STANDARDS.md)
+- [Guia E2E Playwright](nexus-frontend/e2e/README.md)
 - [Índice de decisões arquiteturais (ADRs)](docs/adr/README.md)
 - [Auditoria e inventário documental](docs/DOCUMENTATION_AUDIT.md)
 - [Arquitetura do backend](nexus-backend/docs/ARCHITECTURE.md)

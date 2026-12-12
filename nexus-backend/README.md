@@ -100,6 +100,9 @@ Isso compila o backend sem iniciar a aplicação ou conectar ao PostgreSQL.
 
 ## Testes automatizados
 
+O guia central [docs/TESTING.md](../docs/TESTING.md) é a referência principal
+para categorias, comandos específicos, relatórios, cobertura e limitações.
+
 Execute a suíte completa com `.\mvnw.cmd test` no PowerShell a partir de
 `nexus-backend`. Os testes unitários e de camada HTTP usam mocks e não conectam
 ao PostgreSQL. Os testes de integração de persistência usam o perfil `test`,
