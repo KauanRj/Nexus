@@ -113,3 +113,12 @@ The line-count comparison uses the baseline audited before the Dashboard decompo
 Vitest remains at 118 tests and Playwright at 14. Coverage changed from 86.37% of 690 measured lines to 84.26% of 966 measured lines after the coverage include list was updated for the domain moves. The current report tracks 276 additional lines, including domain schemas and forms, the auth service, and the shared UI/persistence modules; those newly measured files bring the aggregate percentage down. The decrease is a broader measurement set, not a loss of executed tests.
 
 Input schemas provide the domain input types and validate persistence recovery, but most store commands still retain their pre-existing imperative validation. Some schemas are stricter than those store methods (for example, the task and event time formats). Applying every schema at the command boundary would change which inputs the current stores accept, so this audit leaves that behavior intact. Treat aligning those validation rules as a separate product decision rather than a mechanical architecture cleanup.
+
+## Accessibility requirements for future modules
+
+- Prefer semantic HTML and native controls. Every interactive control needs a clear accessible name consistent with visible text.
+- Keep persistent labels; associate help and validation text with fields and announce important operation outcomes without duplicating announcements.
+- Support keyboard operation with a visible focus indicator. Reuse the shared dialog/layer focus infrastructure for initial focus, containment, Escape handling, background inertness, and focus restoration.
+- Use semantic color tokens with adequate contrast; never encode status by color alone. Give progress indicators an accessible name and values.
+- On mobile, target 44 by 44 CSS pixels where practical, provide a non-drag alternative, and verify reflow at 320 CSS pixels and reduced-motion behavior.
+- Add behavior-focused tests using roles and names, run axe on representative states, and complement automated checks with manual assistive-technology testing. Do not disable rules just to silence findings; document justified exceptions and untested states.

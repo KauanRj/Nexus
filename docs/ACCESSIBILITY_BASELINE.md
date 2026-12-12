@@ -610,3 +610,65 @@ real até 200%, zoom do navegador até 400% quando aplicável e ausência de
 conteúdo encoberto. Chromium emulado não comprova comportamento de teclados,
 gestos, leitores de tela ou safe areas reais. Esta etapa não declara
 conformidade integral com WCAG.
+
+## Etapa 8.7 — auditoria automatizada e consolidação final
+
+### Comparação com a auditoria inicial
+
+| Achado da etapa 8.1 | Estado em 8.7 | Evidência e critério relacionado |
+| --- | --- | --- |
+| Controles de tarefa interativos aninhados (P1) | Resolvido | Checkbox nativo e botão de exclusão irmão, com testes por role/nome; 1.3.1, 4.1.2. |
+| Confirmação de exclusão sem gerenciamento modal de foco (P1) | Resolvido nos fluxos exercitados | Foco inicial não destrutivo, contenção, Escape e retorno de foco cobertos pelos testes de diálogo; 2.1.1, 2.4.3, 2.4.11. |
+| Texto auxiliar #737373 com baixo contraste (P2) | Resolvido nas combinações documentadas | Token elevado a #909090; medições abaixo de 4.5:1 não foram mantidas para texto comum. |
+| Texto branco sobre ação destrutiva #EF4444 (P2) | Resolvido | Ação #DC2626: 4.83:1; hover #B91C1C: 6.47:1 com branco. |
+| Formulário de agenda dependente de placeholder (P2) | Resolvido | Labels persistentes associados e obrigatoriedade indicada; 1.3.1, 3.3.2. |
+| Progresso e conclusão do Pomodoro sem semântica/anúncio (P2) | Resolvido para estados verificados | Progressbar com valores acessíveis; anúncio único de conclusão, sem anunciar ticks; 4.1.2, 4.1.3. |
+| Foco visual fraco ou semitransparente (P2) | Parcialmente resolvido | Indicador sólido e visível nos controles auditados; cobertura de todos os estados/combinações e validação com tecnologia assistiva continuam pendentes. |
+| Ação “Ver tarefas” sem destino funcional (P2) | Resolvido | Controle sem funcionalidade removido, sem rota fictícia. |
+| Ctrl+K interceptado durante edição (P3) | Resolvido nos campos editáveis | Atalho não captura texto durante edição; 2.1.4. |
+| Alvos de toque pequenos (P3) | Resolvido nos controles medidos | Alvos móveis medidos com ao menos 44×44 CSS px nos fluxos exercitados; critério AA 2.5.8 e meta de usabilidade de 44 px. |
+| Riscos de semântica, nomes e landmarks observados pelo scanner heurístico | Parcialmente resolvido | Corrigido o nome divergente do acionador de busca e os fluxos principais foram varridos por axe; a auditoria não exaure todas as páginas/estados. |
+
+“Resolvido” descreve o achado concreto e seus fluxos verificados, não uma declaração de conformidade global WCAG.
+
+### axe e resultados automatizados
+
+Foi adicionada a dependência de desenvolvimento `@axe-core/playwright` 4.14.1. A versão declara licença MPL-2.0, depende de `axe-core` 4.14.x e aceita `playwright-core`; seu requisito Node (>=22.12) é atendido pelo Node 26.14 do ambiente. A instalação adicionou dois pacotes ao lockfile; `npm audit` não reportou vulnerabilidades. O pacote é exclusivo de teste e não entra nos chunks de produção.
+
+A nova suíte `accessibility-axe.spec.ts` executa seis testes cobrindo 14 estados: login; Dashboard e mega menu desktop; Command Palette desktop/mobile; cinco formulários em Bottom Sheets; exclusão de projeto; personalização desktop/mobile; e Dashboard mobile em 320 px. São usadas regras WCAG A/AA, incluindo WCAG 2.2 AA, sem regras desabilitadas e sem exceções por seletor.
+
+A primeira execução encontrou uma violação real `label-content-name-mismatch` no acionador de busca: o `aria-label` substituía o nome visível que incluía o atalho “Ctrl K”. O atributo redundante foi removido para que o nome acessível derive do conteúdo visível. Leituras executadas durante animações também reportaram cores transitórias com opacidade parcial; os testes agora aguardam o término das animações finitas antes de medir contraste e alvos. Isso evita classificar um frame de entrada como estado estável e não desabilita regras axe. A suíte final passou sem violações axe nos estados varridos.
+
+Playwright final: 34 testes aprovados (28 regressões existentes e 6 testes axe), todos com respostas HTTP simuladas. Isso valida o frontend isolado; não é teste de integração com o backend.
+
+### Validação final consolidada
+
+- Vitest: 167 aprovados. Cobertura frontend: 88,55% linhas, 86,07% instruções, 80,84% branches e 84,77% funções.
+- Playwright Chromium: 34 aprovados, incluindo os seis testes axe e verificações de teclado, reflow, alvos de toque e movimento reduzido.
+- ESLint, typecheck da aplicação, typecheck E2E e build de produção passaram.
+- Build: maior chunk JavaScript 353,60 kB (gzip 109,65 kB); CSS 55,86 kB (gzip 10,25 kB). axe não foi incluído no bundle de produção.
+- Backend com OpenJDK 21: Maven Wrapper `verify` aprovou 72 testes, sem falhas, erros ou ignorados. Integrações e migrations executadas exclusivamente em `nexus_test_db`; Flyway validou três migrations e não aplicou alterações. Cobertura JaCoCo: 96,3% linhas, 94,7% instruções e 77,2% branches. Nenhum acesso a `nexus_db` foi feito.
+- `git diff --check` passou.
+
+Avisos informativos durante verificações: Vite reportou preload assets ausentes em execução de teste e Motion reportou configuração de movimento reduzido; nenhum teste falhou. O backend emitiu aviso de compatibilidade do Flyway para PostgreSQL 19 (mais novo que a versão verificada pelo driver/Flyway), além de avisos de configuração do AuthenticationProvider e erros de unicidade esperados nos testes concorrentes. Nenhum bloqueou a suíte; compatibilidade formal com PostgreSQL 19 permanece uma pendência operacional.
+
+### Critérios avaliados e limites
+
+Foram avaliados por inspeção, testes de comportamento ou axe, conforme o fluxo: WCAG 2.2 **1.3.1**, **1.3.4**, **1.4.3**, **1.4.4**, **1.4.10**, **1.4.11**, **1.4.12**, **2.1.1**, **2.1.2**, **2.1.4**, **2.4.3**, **2.4.7**, **2.4.11**, **2.5.1**, **2.5.7**, **2.5.8**, **3.3.1–3.3.3**, **4.1.2** e **4.1.3**. A execução axe cobre apenas os estados indicados; resultados automatizados não confirmam todos os critérios nem substituem avaliação humana.
+
+Viewports Chromium: 320×568, 360×800, 390×844, 568×320, 768×1024 e 1366×768. Foram verificadas dimensões e ausência de overflow horizontal nos fluxos cobertos. Ampliação de texto e espaçamento foram simulados por CSS nos testes; isso não equivale a zoom real do navegador a 400%. Não foram usados aparelhos físicos nem teclados virtuais reais. NVDA, TalkBack e VoiceOver não estavam disponíveis. Permanecem pendentes as verificações manuais reais desses leitores, zoom do navegador, ampliação do sistema, safe areas e comportamento com teclado virtual.
+
+### Roteiro assistivo pendente
+
+Antes de uma declaração de conformidade, executar manualmente no Windows com NVDA em Firefox/Chrome, Android com TalkBack/Chrome e iOS com VoiceOver/Safari: login e erro 429; navegação desktop/mobile; busca e resultados; FAB e Bottom Sheets; formulários inválidos e preservação de rascunhos; diálogo de exclusão; personalização; progresso e anúncio de conclusão do Pomodoro. Confirmar ordem, nome, estado, anúncios não duplicados, foco e rolagem. Testar orientação, zoom real, ampliação de texto e teclado virtual em dispositivos físicos.
+
+### Critérios mínimos para futuros módulos
+
+1. Usar HTML semântico e relações nativas; toda ação precisa de nome acessível visível ou programático coerente.
+2. Manter labels persistentes, indicar obrigatoriedade e associar erros/instruções com `aria-describedby`; anunciar sucesso/falha somente quando útil.
+3. Navegar por teclado sem armadilhas, com foco visível; reutilizar a infraestrutura compartilhada de diálogos e camadas para foco inicial, contenção, Escape e restauração.
+4. Usar tokens semânticos de contraste e não transmitir estado apenas por cor; fornecer nomes e valores para progresso.
+5. Em mobile, oferecer alvos de toque preferencialmente de 44×44 px, alternativa a arraste, reflow a 320 CSS px e suporte a movimento reduzido.
+6. Testar comportamento por roles/nomes, rodar axe nos estados representativos e complementar com revisão manual; registrar falsos positivos e limitações sem desativar regras para silenciar achados.
+
+Para organização de módulos e limites de compartilhamento, consulte também [`frontend-modules.md`](../nexus-frontend/docs/architecture/frontend-modules.md).
