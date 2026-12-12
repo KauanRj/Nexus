@@ -15,11 +15,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -52,17 +54,20 @@ class AuthServiceTest {
                 authenticationManager,
                 jwtService,
                 refreshTokenRepository,
-                usuarioRepository,
                 ACCESS_EXPIRATION_MS
         );
         usuario = new Usuario();
         usuario.setEmail(EMAIL);
+        usuario.setSenha("encoded-password");
         usuario.setAtivo(true);
     }
 
     @Test
     void loginComCredenciaisValidasDeveEmitirTokensECriarRefreshToken() {
-        when(usuarioRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(usuario));
+        AuthenticatedUsuarioDetails principal = new AuthenticatedUsuarioDetails(usuario);
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenReturn(UsernamePasswordAuthenticationToken.authenticated(
+                        principal, null, principal.getAuthorities()));
         when(jwtService.gerarToken(EMAIL)).thenReturn("access-token");
 
         AuthService.AuthResult result = authService.login(new LoginRequest(EMAIL, PASSWORD));
@@ -73,6 +78,7 @@ class AuthServiceTest {
         assertNotNull(result.refreshToken());
         assertFalse(result.refreshToken().isBlank());
         verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
+        verifyNoInteractions(usuarioRepository);
 
         ArgumentCaptor<RefreshToken> tokenCaptor = ArgumentCaptor.forClass(RefreshToken.class);
         verify(refreshTokenRepository).save(tokenCaptor.capture());
@@ -96,13 +102,13 @@ class AuthServiceTest {
     }
 
     @Test
-    void loginQuandoUsuarioNaoExisteDeveFalharSemCriarRefreshToken() {
-        when(usuarioRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.empty());
+    void loginComPrincipalInesperadoDeveFalharSemCriarRefreshToken() {
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenReturn(UsernamePasswordAuthenticationToken.authenticated(EMAIL, null, List.of()));
 
-        BadCredentialsException exception = assertThrows(BadCredentialsException.class,
+        assertThrows(BadCredentialsException.class,
                 () -> authService.login(new LoginRequest(EMAIL, PASSWORD)));
-
-        assertEquals("Credenciais inválidas.", exception.getMessage());
+        verifyNoInteractions(usuarioRepository);
         verifyNoInteractions(refreshTokenRepository, jwtService);
     }
 

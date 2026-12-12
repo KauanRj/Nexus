@@ -1,5 +1,6 @@
 package com.nexus_backend.integration;
 
+import com.nexus_backend.auth.dto.LoginRequest;
 import com.nexus_backend.auth.model.RefreshToken;
 import com.nexus_backend.auth.repository.RefreshTokenRepository;
 import com.nexus_backend.auth.service.AuthService;
@@ -13,6 +14,8 @@ import com.nexus_backend.user.service.UsuarioService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlConfig;
@@ -56,6 +59,8 @@ class PostgresPersistenceIntegrationTest {
     @Autowired
     private AuthService authService;
     @Autowired
+    private PasswordEncoder passwordEncoder;
+    @Autowired
     private PlatformTransactionManager transactionManager;
 
     @Test
@@ -70,6 +75,25 @@ class PostgresPersistenceIntegrationTest {
         assertNotEquals("senha-segura", loaded.getSenha());
         assertNotNull(loaded.getCriadoEm());
         assertNotNull(loaded.getAtualizadoEm());
+    }
+
+    @Test
+    void loginDeveReutilizarUsuarioAutenticadoSemPermitirContaDesativada() {
+        Usuario active = usuario("login@nexus.test");
+        active.setSenha(passwordEncoder.encode("senha-sintetica"));
+        usuarioRepository.saveAndFlush(active);
+
+        AuthService.AuthResult result = authService.login(
+                new LoginRequest("login@nexus.test", "senha-sintetica"));
+
+        assertNotNull(result.response().accessToken());
+        assertEquals(1L, refreshTokenRepository.count());
+
+        active.setAtivo(false);
+        usuarioRepository.saveAndFlush(active);
+        assertThrows(DisabledException.class, () -> authService.login(
+                new LoginRequest("login@nexus.test", "senha-sintetica")));
+        assertEquals(1L, refreshTokenRepository.count());
     }
 
     @Test

@@ -7,11 +7,11 @@ import com.nexus_backend.auth.exception.InvalidRefreshTokenException;
 import com.nexus_backend.auth.model.RefreshToken;
 import com.nexus_backend.auth.repository.RefreshTokenRepository;
 import com.nexus_backend.user.model.Usuario;
-import com.nexus_backend.user.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +29,6 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final RefreshTokenRepository refreshTokenRepository;
-    private final UsuarioRepository usuarioRepository;
     private final long accessExpirationMs;
 
     private final SecureRandom secureRandom = new SecureRandom();
@@ -38,29 +37,28 @@ public class AuthService {
             AuthenticationManager authenticationManager,
             JwtService jwtService,
             RefreshTokenRepository refreshTokenRepository,
-            UsuarioRepository usuarioRepository,
             @Value("${nexus.jwt.access-expiration}") long accessExpirationMs
     ) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenRepository = refreshTokenRepository;
-        this.usuarioRepository = usuarioRepository;
         this.accessExpirationMs = accessExpirationMs;
     }
 
     @Transactional
     public AuthResult login(LoginRequest request) {
 
-        authenticationManager.authenticate(
+        Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         request.email(),
                         request.senha()
                 )
         );
 
-        Usuario usuario = usuarioRepository
-                .findByEmailIgnoreCase(request.email())
-                .orElseThrow(() -> new BadCredentialsException("Credenciais inválidas."));
+        if (!(authentication.getPrincipal() instanceof AuthenticatedUsuarioDetails userDetails)) {
+            throw new BadCredentialsException("Credenciais inválidas.");
+        }
+        Usuario usuario = userDetails.getUsuario();
 
         String accessToken = jwtService.gerarToken(usuario.getEmail());
         String refreshToken = criarRefreshToken(usuario);
