@@ -40,10 +40,6 @@ public class UsuarioService {
 
         String email = normalizarEmail(dados.email());
 
-        if (usuarioRepository.existsByEmailIgnoreCase(email)) {
-            throw new EmailAlreadyInUseException();
-        }
-
         Usuario usuario = new Usuario();
 
         usuario.setNome(dados.nome().trim());

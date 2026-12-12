@@ -57,7 +57,7 @@ class UsuarioServiceTest {
         ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
         verify(usuarioRepository).save(captor.capture());
         assertEquals("hash-da-senha", captor.getValue().getSenha());
-        verify(usuarioRepository).existsByEmailIgnoreCase("ana@nexus.test");
+        verify(usuarioRepository, never()).existsByEmailIgnoreCase(anyString());
     }
 
     @Test
@@ -69,18 +69,20 @@ class UsuarioServiceTest {
 
         assertEquals("A configuração inicial já foi realizada.", exception.getMessage());
         verify(usuarioRepository, never()).save(any());
+        verify(usuarioRepository, never()).existsByEmailIgnoreCase(anyString());
         verifyNoInteractions(passwordEncoder);
     }
 
     @Test
-    void cadastroDeveRecusarEmailDuplicadoDetectadoPeloRepositorio() {
-        when(usuarioRepository.count()).thenReturn(0L);
-        when(usuarioRepository.existsByEmailIgnoreCase("ana@nexus.test")).thenReturn(true);
+    void cadastroComContaExistenteDevePriorizarRestricaoGlobalAntesDeConsultarEmail() {
+        when(usuarioRepository.count()).thenReturn(1L);
 
-        assertThrows(EmailAlreadyInUseException.class,
+        assertThrows(InitialSetupCompletedException.class,
                 () -> usuarioService.cadastrar(new UsuarioCadastroRequest("Ana", "ANA@NEXUS.TEST", "senha-segura")));
 
         verify(usuarioRepository, never()).save(any());
+        verify(usuarioRepository, never()).existsByEmailIgnoreCase(anyString());
+        verifyNoInteractions(passwordEncoder);
         verifyNoInteractions(passwordEncoder);
     }
 
