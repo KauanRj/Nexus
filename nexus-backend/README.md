@@ -3,6 +3,10 @@
 Backend Spring Boot com PostgreSQL local, Spring Security, JWT e migrations Flyway.
 O projeto usa Java 21 e pode ser executado pelo IntelliJ no Windows, sem Docker.
 
+Consulte primeiro o [README principal](../README.md) para a visão geral e o
+início rápido dos dois módulos. Este documento mantém as instruções específicas
+do backend.
+
 Consulte [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para as convenções
 arquiteturais dos módulos e a estratégia de integração futura com o frontend.
 Consulte também [docs/SECURITY.md](docs/SECURITY.md) para a política de
@@ -70,6 +74,11 @@ padrão é `http://localhost:5173`; ajuste `NEXUS_CORS_ALLOWED_ORIGINS` se o fro
 local usar outra origem.
 
 ## Perfil de produção
+
+> **Não exponha o backend publicamente ainda.** O endpoint de configuração
+> inicial permanece público e não possui segredo de bootstrap nem rate limit
+> próprio; controle o provisionamento inicial em ambiente isolado. Veja a
+> [política de segurança](docs/SECURITY.md#protecao-contra-excesso-de-tentativas).
 
 Ative explicitamente `prod` com `SPRING_PROFILES_ACTIVE=prod` e configure
 `NEXUS_DB_URL`, `NEXUS_DB_USERNAME`, `NEXUS_DB_PASSWORD`, `NEXUS_JWT_SECRET` e
