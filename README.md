@@ -309,6 +309,7 @@ não declaram conformidade integral com WCAG nem prontidão para produção.
 - [Padrões de engenharia e checklist](docs/ENGINEERING_STANDARDS.md)
 - [Roadmap e pendências](docs/ROADMAP.md)
 - [Requisitos do módulo de Anotações (AN.1)](docs/modules/notes/REQUIREMENTS.md)
+- [Design e experiência do módulo de Anotações (AN.2)](docs/modules/notes/UX_DESIGN.md)
 - [Estado técnico atual e indicadores](docs/PROJECT_STATUS.md)
 - [Validação final progressiva](docs/FINAL_VALIDATION.md)
 - [Guia de contribuição](CONTRIBUTING.md)

@@ -59,10 +59,11 @@ está documentado devem ser definidas antes de serem tratadas como compromisso.
 - **Dependências:** store, schema Zod, persistência validada, contratos de dados
   e `dashboardDataSource` existentes.
 - **Escopo já documentado:** o plano do módulo organiza AN.1–AN.10; AN.1
-  consolidou os RF01–RF40, prioridades MVP/versão completa/expansões, critérios
-  de aceite e decisões pendentes. Layout detalhado, modelo de blocos/editor,
-  modelagem de dados e contratos continuam para as próximas etapas; AN.2 ainda
-  não foi iniciada.
+  consolidou RF01–RF40, prioridades, critérios de aceite e decisões pendentes.
+  A proposta de layout e fluxos está especificada em
+  [AN.2](modules/notes/UX_DESIGN.md), sujeita à validação por protótipo. Modelo
+  de blocos/editor e estratégia técnica permanecem para AN.3; modelagem de
+  dados e contratos seguem para AN.4–AN.5.
 - **Backend:** endpoints de anotações não existem. Integração REST será
   necessária se houver sincronização por usuário/dispositivo, após contratos
   e propriedade de dados aprovados; persistência local pode continuar a ser

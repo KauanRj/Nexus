@@ -7,7 +7,9 @@ recolhíveis no desktop e telas independentes no mobile.
 
 **Fonte técnica do estado existente:** código em `nexus-frontend/src/features/notes`,
 integração do Dashboard e backend `auth`/`user`. Este documento não escolhe
-biblioteca de editor, modelo persistido, layout detalhado nem contrato REST.
+biblioteca de editor, modelo persistido, contrato REST nem layout definitivo.
+Uma proposta responsiva está registrada em [UX_DESIGN.md](UX_DESIGN.md) (AN.2)
+e ainda depende de validação por protótipo.
 
 ## Objetivo e escopo
 
@@ -152,7 +154,7 @@ artificial também são expansões, sem escopo detalhado aprovado nesta AN.1.
 
 | ID | Área | Critério verificável para a implementação |
 | --- | --- | --- |
-| RNF01 | Responsividade | Os fluxos essenciais cabem e permanecem utilizáveis nas larguras e orientações estabelecidas pela baseline de acessibilidade; desktop usa três painéis, mobile usa telas de lista, pastas, tags e editor independentes. Proporções e breakpoints ficam para AN.2. |
+| RNF01 | Responsividade | Os fluxos essenciais cabem e permanecem utilizáveis nas larguras e orientações estabelecidas pela baseline de acessibilidade; desktop usa três painéis, mobile usa telas de lista, pastas, tags e editor independentes. Proporções e breakpoints propostos em AN.2 precisam de validação por protótipo. |
 | RNF02 | Acessibilidade | Semântica, nome acessível, teclado, foco, labels, estados, contraste, movimento reduzido, reflow e feedback seguem [ACCESSIBILITY_BASELINE.md](../../ACCESSIBILITY_BASELINE.md); critérios axe não substituem revisão manual/assistiva. |
 | RNF03 | Segurança/owner | Toda operação backend é autenticada/autorizada por proprietário derivado do principal; entradas são validadas e conteúdo rico é armazenado/renderizado segundo política segura definida na AN.3. |
 | RNF04 | Performance | Listas, editor, pesquisa e autosave são medidos com volume representativo; evitar renderizações/gravações redundantes, queries N+1 e carregamento de dados de notas fora do contexto requerido. Alegações exigem benchmark comparável. |
@@ -215,9 +217,9 @@ não substituem os testes de autorização e PostgreSQL real em `nexus_test_db`.
 
 **Desktop:** preservar o cabeçalho NEXUS e fornecer painel lateral de
 organização, painel intermediário de lista e painel principal de edição. Painéis
-podem recolher; haverá modo de concentração. Larguras, hierarquia de
-redimensionamento, comportamento ao abrir nota e estados vazios serão definidos
-na AN.2, sem fixar proporções nesta etapa.
+podem recolher; haverá modo de concentração. A proposta de larguras, fluxos e
+estados está em [UX_DESIGN.md](UX_DESIGN.md) (AN.2), sujeita a validação; o
+comportamento técnico e modelo de blocos/editor seguem para AN.3.
 
 **Mobile:** fluxos em telas independentes para lista, pastas, tags e editor;
 Bottom Sheets para ações e seleção/inserção de blocos; barra de formatação
