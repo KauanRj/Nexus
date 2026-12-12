@@ -107,6 +107,13 @@ o `CustomUserDetailsService` e o `PasswordEncoder`; o aviso do Spring sobre
 necessária neste arranjo e não deve ser removida sem reconfigurar o
 `AuthenticationManager`.
 
+O principal `AuthenticatedUsuarioDetails` retém a entidade `Usuario` carregada
+pelo provider durante a autenticação do login. `AuthService` reutiliza essa
+instância para emitir tokens e associar o refresh token, evitando uma segunda
+consulta por email. A checagem de senha e de conta ativa continua no
+`DaoAuthenticationProvider`; o filtro JWT continua consultando o usuário em
+cada requisição para refletir desativações sem cache.
+
 Segredos e credenciais são fornecidos por ambiente, como descrito no README.
 Configuração `prod` exige cookie seguro e origem HTTPS explícita; o JWT usa
 chave forte e não deve ser reutilizado entre ambientes.

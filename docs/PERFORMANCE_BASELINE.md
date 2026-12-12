@@ -589,3 +589,110 @@ As coleções extensas servem para comparar quantidade de trabalho e payload,
 mas não modelam limites reais de quota, I/O ou latência em dispositivos. As
 gravações de mutações efetivas ainda serializam a coleção inteira; alterações
 de formato ou adoção de armazenamento incremental ficam fora desta etapa.
+
+## Etapa 7.5 — backend e PostgreSQL
+
+### Condições de coleta
+
+Coleta local em 11/12/2026 com OpenJDK 21.0.2, Maven Wrapper 3.10.2,
+Spring Boot 4.2.0, Hibernate 7.4.15.Final e PostgreSQL 19.0. Todos os testes
+com banco foram protegidos pelo perfil `test` e apontaram para `nexus_test_db`;
+`nexus_db` não foi acessado. O usuário do benchmark, os tokens e os 500 tokens
+expirados eram sintéticos e foram removidos ao fim de cada teste. Não houve
+teste de carga de serviço nem alteração de migrations.
+
+O benchmark Hibernate executou 2 logins de aquecimento e mediu 10 logins, 10
+rotações sequenciais de refresh, 30 consultas do perfil e uma limpeza de 500
+tokens. Latências incluem a execução do serviço local e persistência; login é
+dominado pela verificação BCrypt. Resultados antes/depois:
+
+| Operação | SQL mediano antes/depois | p50 antes/depois | p95 antes/depois |
+|---|---:|---:|---:|
+| Login (n=10 medidos) | 3 / 2 | 336,450 / 331,941 ms | 338,729 / 371,778 ms |
+| Refresh (n=10) | 4 / 4 | 9,588 / 8,279 ms | 60,850 / 61,953 ms |
+| Perfil (n=30) | 1 / 1 | 4,003 / 4,101 ms | 4,922 / 4,764 ms |
+| Cadastro inicial (uma execução) | 3 / 2 | não coletado | não coletado |
+| Limpeza de 500 tokens expirados | 1 / 1 | 28,459 / 23,221 ms (uma execução) | n/a |
+
+A alteração removeu uma consulta por login, mas a amostra não demonstra ganho
+de latência: o p50 variou cerca de 1,3% e o p95 aumentou, dentro do ruído de
+uma pequena amostra dominada por BCrypt e ambiente local. O benefício
+comprovado é um roundtrip SQL a menos por login. Refresh e perfil mantiveram
+seu número de consultas; a limpeza continua sendo um único DELETE em lote.
+Essas medições não são uma previsão de latência de produção.
+
+### Consultas, índices e concorrência
+
+- `CustomUserDetailsService` carrega o usuário e valida sua senha durante o
+  login. `AuthService` agora reaproveita o `Usuario` desse principal para
+  emitir JWT e persistir o refresh token, sem uma segunda consulta por email.
+  O `DaoAuthenticationProvider` continua validando credenciais e conta ativa.
+- `JwtAuthenticationFilter` continua consultando `UserDetailsService` em cada
+  requisição autenticada. Essa leitura verifica o estado atual da conta; cache
+  não foi introduzido e a consulta não foi removida.
+- Cadastro inicial conserva as verificações de conta existente e email junto
+  às restrições únicas existentes. A consulta isolada de existência do email
+  foi removida: após `count() == 0`, ela não tem como encontrar um email já
+  persistido em estado consistente; qualquer registro existente já é barrado
+  pela regra de conta única. A unicidade do email e a restrição única de conta
+  no PostgreSQL permanecem como proteção contra concorrência. No benchmark do
+  cadastro sintético, os comandos caíram de 3 para 2. Não foi coletada latência
+  confiável para esse único cadastro.
+- A rotação do refresh conserva transação e bloqueio pessimista. As amostras
+  registraram quatro comandos SQL por rotação; remover lock ou dividir a
+  operação reduziria garantias sem evidência de necessidade.
+- As migrations existentes já fornecem unicidade para email e hash do token,
+  chave estrangeira para usuário e índices de expiração e usuário. Em tabelas
+  de teste vazias, `EXPLAIN ANALYZE` selecionou scans sequenciais, como esperado
+  para volume pequeno. Em uma tabela TEMP sintética de 10.000 linhas, o plano
+  usou índice único para hash do token, índice de expiração para seleção e
+  limpeza; os tempos locais foram respectivamente ~0,040 ms, ~0,028 ms e
+  ~0,037 ms para apagar 10 linhas. A tabela TEMP foi descartada pela sessão.
+  Não há fundamento para adicionar índices/migration.
+- HikariCP segue os defaults do Spring Boot, sem limites explicitados no
+  projeto. Um único processo e uma conexão local não permitem justificar
+  ajuste de tamanho ou timeout; medir saturação do pool em ambiente de carga é
+  uma pendência operacional.
+
+### Rate limiter e limites da medição
+
+Benchmark isolado do filtro, sem Spring ou banco: 10.000 endereços sintéticos
+distintos foram permitidos, exercitando o limite de 10.000 buckets. Em 8
+workers enviando 4.000 requisições ao mesmo endereço, o resultado foi 10
+permitidas e 3.990 limitadas; a janela concorrente terminou em 628 ms e p95
+por requisição foi ~270 μs. Para 8.000 endereços distintos concorrentes, a
+execução terminou em 121 ms, com p95 ~11 μs. O filtro mantém a região
+síncrona, expira buckets quando um endereço reaparece e limita memória por
+evicção LRU. A contenção medida no mesmo IP é visível em microbench, mas não
+justifica substituir a estrutura: é um limitador local de endpoints de
+autenticação e as respostas continuam atômicas por processo. Buckets inativos
+podem ficar na memória até acesso/evicção, dentro do teto; múltiplas
+instâncias não compartilham limites e exigiriam solução distribuída em etapa
+futura.
+
+### Conexões, avisos e validação
+
+Não foram modificadas dependências, pool, migrations ou regras de autenticação.
+Maven Wrapper e Enforcer passaram com Java 21. Flyway reportou que PostgreSQL
+19 está acima da última versão verificada (18); as três migrations existentes
+validaram e o schema de teste estava atualizado. Permanecem avisos de metadata
+HTTP 401 em dois feeds Maven não utilizados para resolução, aviso do Mockito
+sobre compartilhamento dinâmico de classes e aviso Spring sobre
+`AuthenticationProvider` explícito. Nenhum impediu a suíte/empacotamento; o
+aviso de compatibilidade PostgreSQL 19 merece confirmação com suporte oficial
+antes de promover atualização do servidor.
+
+Na validação final, `mvnw.cmd -ntp verify` passou com 72 testes (71 anteriores
+mais a regressão de login real/conta desativada), sem falhas ou ignorados, e
+empacotou o JAR. JaCoCo reportou cobertura agregada de 96,3% de linhas, 94,7%
+de instruções e 77,2% de branches. A comparação de linhas usa como referência
+o baseline informado antes da etapa (94,4%); a inclusão da integração do login
+também aumentou cobertura exercitada, portanto o delta não deve ser atribuído
+somente à otimização.
+
+A medição é local, com poucos dados e baixa concorrência, não um benchmark de
+produção. p95 com n=10 é apenas o máximo/próximo do máximo da amostra e muito
+sensível a escalonamento, inicialização JIT, BCrypt e I/O local. A concorrência
+do limitador exercita somente a seção crítica da implementação. Não foi
+possível inferir throughput sustentável, pool sizing, latência de rede ou
+comportamento sob carga real.
