@@ -5,8 +5,8 @@ test('cria, conclui e exclui uma tarefa', async ({ page }) => {
   await loginThroughUi(page)
   await page.getByRole('button', { name: 'Nova tarefa', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Nova tarefa' })).toBeVisible()
-  await page.getByLabel('Nome da tarefa').fill('Revisar fluxo E2E')
-  await page.getByLabel('Horário').fill('10:30')
+  await page.getByLabel(/Nome da tarefa/).fill('Revisar fluxo E2E')
+  await page.getByLabel(/Horário/).fill('10:30')
   await page.getByRole('button', { name: 'Adicionar tarefa' }).click()
 
   const task = page.getByRole('checkbox', { name: 'Concluir tarefa: Revisar fluxo E2E' })
@@ -21,8 +21,8 @@ test('cria, conclui e exclui um hábito', async ({ page }) => {
   await loginThroughUi(page)
   await page.getByRole('button', { name: 'Novo hábito' }).click()
   const dialog = page.getByRole('dialog', { name: 'Novo hábito' })
-  await dialog.getByLabel('Nome do hábito').fill('Alongar pela manhã')
-  await dialog.getByLabel('Horário').fill('07:00')
+  await dialog.getByLabel(/Nome do hábito/).fill('Alongar pela manhã')
+  await dialog.getByLabel(/Horário/).fill('07:00')
   await dialog.getByRole('button', { name: 'Adicionar' }).click()
 
   await expect(page.getByText('Alongar pela manhã')).toBeVisible()
@@ -36,9 +36,11 @@ test('cria e exclui um evento na agenda', async ({ page }) => {
   await loginThroughUi(page)
   await page.getByRole('button', { name: 'Novo evento' }).click()
   const dialog = page.getByRole('dialog', { name: 'Novo evento' })
-  await dialog.getByRole('textbox', { name: 'Título do evento' }).fill('Revisão de projeto')
-  await dialog.getByLabel('Data do evento').fill('2030-02-05')
-  await dialog.getByLabel('Horário do evento').fill('14:00')
+  await dialog.getByRole('button', { name: 'Salvar evento' }).click()
+  await expect(dialog.getByLabel('Título *')).toBeFocused()
+  await dialog.getByLabel('Título *').fill('Revisão de projeto')
+  await dialog.getByLabel('Data *').fill('2030-02-05')
+  await dialog.getByLabel('Horário *').fill('14:00')
   await dialog.getByRole('button', { name: 'Salvar evento' }).click()
 
   await expect(page.getByText('Revisão de projeto')).toBeVisible()
@@ -50,13 +52,13 @@ test('cria, edita e exclui projeto com confirmação', async ({ page }) => {
   await loginThroughUi(page)
   await page.getByRole('button', { name: 'Novo projeto' }).click()
   const createDialog = page.getByRole('dialog', { name: 'Novo projeto' })
-  await createDialog.getByLabel('Nome').fill('Projeto de teste')
+  await createDialog.getByLabel(/Nome/).fill('Projeto de teste')
   await createDialog.getByRole('button', { name: 'Criar projeto' }).click()
 
   await expect(page.getByText('Projeto de teste')).toBeVisible()
   await page.getByRole('button', { name: 'Editar projeto Projeto de teste' }).click()
   const editDialog = page.getByRole('dialog', { name: 'Editar projeto' })
-  await editDialog.getByLabel('Nome').fill('Projeto atualizado')
+  await editDialog.getByLabel(/Nome/).fill('Projeto atualizado')
   await editDialog.getByRole('button', { name: 'Salvar alterações' }).click()
   await expect(page.getByRole('heading', { name: 'Projeto atualizado' })).toBeVisible()
 
@@ -74,7 +76,7 @@ test('captura, edita e exclui uma anotação pelo Dashboard', async ({ page }) =
   await loginThroughUi(page)
   await page.getByRole('button', { name: 'Captura rápida' }).click()
   const dialog = page.getByRole('dialog', { name: 'Captura rápida' })
-  const noteText = dialog.getByRole('textbox', { name: 'Conteúdo da anotação' })
+  const noteText = dialog.getByRole('textbox', { name: /Conteúdo da anotação/ })
   await noteText.fill('Uma ideia de apresentação')
   await noteText.press('Control+Enter')
   await expect(page.locator('#dashboard-notes').getByText('Uma ideia de apresentação')).toBeVisible()
@@ -82,7 +84,7 @@ test('captura, edita e exclui uma anotação pelo Dashboard', async ({ page }) =
   await page.getByRole('button', { name: 'Abrir ações da anotação' }).click()
   await page.getByRole('button', { name: 'Editar' }).click()
   const editDialog = page.getByRole('dialog', { name: 'Editar anotação' })
-  const editor = editDialog.getByRole('textbox', { name: 'Conteúdo da anotação' })
+  const editor = editDialog.getByRole('textbox', { name: /Conteúdo da anotação/ })
   await editor.fill('Ideia atualizada para apresentação')
   await editDialog.getByRole('button', { name: 'Salvar alterações' }).click()
   await expect(page.locator('#dashboard-notes').getByText('Ideia atualizada para apresentação')).toBeVisible()
@@ -99,8 +101,8 @@ test('busca dados do Dashboard, navega por teclado e abre ações com Ctrl+K', a
   await loginThroughUi(page)
   await page.getByRole('button', { name: 'Nova tarefa', exact: true }).click()
   const taskDialog = page.getByRole('dialog', { name: 'Nova tarefa' })
-  await taskDialog.getByLabel('Nome da tarefa').fill('Preparar apresentação')
-  await taskDialog.getByLabel('Horário').fill('11:00')
+  await taskDialog.getByLabel(/Nome da tarefa/).fill('Preparar apresentação')
+  await taskDialog.getByLabel(/Horário/).fill('11:00')
   await taskDialog.getByRole('button', { name: 'Adicionar tarefa' }).click()
 
   await page.keyboard.press('Control+k')
@@ -136,6 +138,34 @@ test('persiste ordenação e visibilidade escolhidas na personalização', async
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible()
   await expect(page.locator('#dashboard-habits')).toBeHidden()
   expect(await page.evaluate(() => localStorage.getItem('nexus_dashboard_preferences'))).toBe(preference)
+})
+
+test('anuncia a conclusão do Pomodoro mesmo com o widget oculto', async ({ page }) => {
+  await loginThroughUi(page)
+  await page.getByRole('button', { name: 'Iniciar', exact: true }).click()
+  await page.getByRole('button', { name: 'Personalizar Dashboard' }).click()
+  const preferences = page.getByRole('dialog', { name: 'Personalizar Dashboard' })
+  await preferences.getByRole('switch', { name: 'Ocultar Foco' }).click()
+  await preferences.getByRole('button', { name: 'Salvar alterações' }).click()
+  await expect(page.locator('#dashboard-focus')).toBeHidden()
+
+  await page.evaluate(() => {
+    const key = 'nexus_focus_timer_v1'
+    const stored = JSON.parse(localStorage.getItem(key) ?? 'null') as { state: { timers: Array<Record<string, unknown>> } }
+    const timer = stored.state.timers[0]
+    if (!timer) throw new Error('Snapshot do temporizador ausente.')
+    timer.status = 'running'
+    timer.remainingSeconds = 1
+    timer.deadlineAt = Date.now() - 1000
+    localStorage.setItem(key, JSON.stringify(stored))
+    window.dispatchEvent(new Event('focus'))
+  })
+
+  const completion = page.getByRole('status').filter({ hasText: 'Sessão de foco concluída.' })
+  await expect(completion).toHaveCount(1)
+  await expect(completion).toHaveText('Sessão de foco concluída.')
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(completion).toHaveCount(1)
 })
 
 test('inicia, pausa e retoma Pomodoro sem reiniciar o timer', async ({ page }) => {

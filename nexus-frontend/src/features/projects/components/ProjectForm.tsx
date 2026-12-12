@@ -29,7 +29,7 @@ export default function ProjectForm({ open, editing, form, setForm, result, onCl
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain">
           <div>
-            <label htmlFor="project-name" className="mb-1.5 block text-xs font-medium text-muted">Nome</label>
+            <label htmlFor="project-name" className="mb-1.5 block text-xs font-medium text-muted">Nome <span aria-hidden="true">*</span> <span className="sr-only">obrigatório</span></label>
             <input
               id="project-name"
               required
@@ -41,7 +41,7 @@ export default function ProjectForm({ open, editing, form, setForm, result, onCl
             />
           </div>
           <div>
-            <label htmlFor="project-description" className="mb-1.5 block text-xs font-medium text-muted">Descrição</label>
+            <label htmlFor="project-description" className="mb-1.5 block text-xs font-medium text-muted">Descrição <span className="font-normal text-subtle">(opcional)</span></label>
             <textarea
               id="project-description"
               rows={2}
@@ -124,7 +124,7 @@ export default function ProjectForm({ open, editing, form, setForm, result, onCl
 
         <div className="flex shrink-0 justify-end gap-2 border-t border-border pt-3">
           <button type="button" onClick={onClose} className="min-h-11 rounded-lg px-4 text-sm font-semibold text-muted hover:bg-surface-hover md:min-h-9 md:px-3 md:text-xs">Cancelar</button>
-          <button type="submit" disabled={!form.name.trim()} className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-background transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9 md:px-3 md:text-xs">
+          <button type="submit" className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-background transition-colors hover:bg-primary-hover md:min-h-9 md:px-3 md:text-xs">
             {editing ? 'Salvar alterações' : 'Criar projeto'}
           </button>
         </div>

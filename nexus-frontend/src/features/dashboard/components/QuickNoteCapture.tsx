@@ -46,12 +46,15 @@ function QuickNoteCapture() {
           <div className="shrink-0 pb-3 md:pb-0">
             <h2 id="quick-capture-title" className="text-base font-semibold">Captura rápida</h2>
             <p className="mt-1 text-xs text-muted">Registre suas ideias em segundos</p>
+            <p id="quick-note-required-help" className="mt-1 text-xs text-subtle">Conteúdo obrigatório. Use Ctrl + Enter para salvar.</p>
             <div className="mt-3"><DataResultFeedback result={result} /></div>
           </div>
 
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain">
+            <label htmlFor="quick-note-content" className="block text-xs font-medium text-muted">Conteúdo da anotação <span aria-hidden="true">*</span></label>
             <textarea
               id="quick-note-content"
+              required
               rows={6}
               value={content}
               onChange={(event) => setContent(event.target.value)}
@@ -63,12 +66,13 @@ function QuickNoteCapture() {
               }}
               placeholder="O que você deseja registrar?"
               maxLength={500}
-              aria-label="Conteúdo da anotação"
+              aria-labelledby="quick-note-content-label"
+              aria-describedby="quick-note-required-help"
               className="min-h-32 w-full resize-y rounded-lg border border-control bg-background px-3 py-3 text-sm text-foreground placeholder:text-subtle focus:border-primary focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-surface"
             />
 
             <div className="flex min-h-5 items-center justify-between gap-3">
-              <p className="text-xs text-subtle">Ctrl + Enter para salvar</p>
+              <p className="text-xs text-subtle">O campo aceita várias linhas.</p>
               <AnimatePresence mode="wait">
                 {noteSaved && (
                   <motion.p
@@ -96,7 +100,6 @@ function QuickNoteCapture() {
             </button>
             <button
               type="submit"
-              disabled={!content.trim()}
               className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-background transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9 md:px-3 md:text-xs"
             >
               Salvar anotação

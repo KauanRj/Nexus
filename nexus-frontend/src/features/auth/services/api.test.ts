@@ -63,6 +63,16 @@ describe('apiRequest', () => {
       })
   })
 
+  it('usa o campo detail do Problem Details quando message não está presente', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({
+      type: 'about:blank', title: 'Muitas requisições', status: 429,
+      detail: 'Aguarde antes de tentar novamente.',
+    }, 429, 'application/problem+json'))
+
+    await expect(apiRequest('/api/v1/auth/login'))
+      .rejects.toMatchObject({ message: 'Aguarde antes de tentar novamente.', status: 429 })
+  })
+
   it('retorna undefined para HTTP 204 sem declarar uma resposta JSON', async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ token: 'csrf-token', headerName: 'X-CSRF-TOKEN' }))

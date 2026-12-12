@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 
-const apiErrorResponseSchema = z.object({ message: z.string().optional() }).passthrough()
+const apiErrorResponseSchema = z.object({ message: z.string().optional(), detail: z.string().optional() }).passthrough()
 const csrfResponseSchema = z.object({ token: z.string(), headerName: z.string() })
 
 function isJsonContentType(contentType: string | null): boolean {
@@ -101,8 +101,8 @@ export async function apiRequest<T>(
     const errorData = apiErrorResponseSchema.safeParse(responseData)
 
     throw new ApiError(
-      errorData.success && errorData.data.message
-        ? errorData.data.message
+      errorData.success && (errorData.data.message || errorData.data.detail)
+        ? errorData.data.message || errorData.data.detail || 'Ocorreu um erro ao comunicar com o servidor.'
         : 'Ocorreu um erro ao comunicar com o servidor.',
       response.status,
     )

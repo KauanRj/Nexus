@@ -43,6 +43,17 @@ test('exibe erro de login sem autenticar para credenciais recusadas pela API sim
   await expect(page).toHaveURL(/\/login$/)
 })
 
+test('orienta o usuário a aguardar após resposta HTTP 429', async ({ page }) => {
+  await mockNexusApi(page, { loginStatus: 429 })
+  await page.goto('/login')
+  await page.getByRole('textbox', { name: 'Endereço de email' }).fill(`e2e-${crypto.randomUUID()}@example.test`)
+  await page.getByRole('textbox', { name: 'Senha' }).fill(crypto.randomUUID())
+  await page.getByRole('button', { name: 'Entrar na minha conta' }).click()
+
+  await expect(page.getByRole('alert')).toHaveText('Muitas tentativas de acesso. Aguarde um pouco antes de tentar novamente.')
+  await expect(page).toHaveURL(/\/login$/)
+})
+
 test('faz login e logout pela interface usando endpoints simulados', async ({ page }) => {
   await loginThroughUi(page)
   await page.getByRole('button', { name: 'Iniciar', exact: true }).click()

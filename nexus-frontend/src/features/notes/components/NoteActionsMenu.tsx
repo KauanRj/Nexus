@@ -13,9 +13,10 @@ interface NoteActionsMenuProps {
   note: Note
   onUpdate: (noteId: Note['id'], content: string) => Promise<DataResult>
   onDelete: (noteId: Note['id']) => Promise<DataResult>
+  onOperationStatus?: (message: string) => void
 }
 
-export default function NoteActionsMenu({ note, onUpdate, onDelete }: NoteActionsMenuProps) {
+export default function NoteActionsMenu({ note, onUpdate, onDelete, onOperationStatus }: NoteActionsMenuProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [dialog, setDialog] = useState<NoteDialog>(null)
@@ -34,14 +35,18 @@ export default function NoteActionsMenu({ note, onUpdate, onDelete }: NoteAction
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    onOperationStatus?.('')
     const result = await onUpdate(note.id, draft)
     setMutationResult(result.ok ? null : result)
+    onOperationStatus?.(result.ok ? 'Anotação atualizada.' : '')
     if (result.ok) setDialog(null)
   }
 
   async function handleDelete() {
+    onOperationStatus?.('')
     const result = await onDelete(note.id)
     setMutationResult(result.ok ? null : result)
+    onOperationStatus?.(result.ok ? 'Anotação excluída.' : '')
     if (result.ok) setDialog(null)
   }
 
@@ -101,10 +106,13 @@ export default function NoteActionsMenu({ note, onUpdate, onDelete }: NoteAction
               <div className="mt-3"><DataResultFeedback result={mutationResult} /></div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <label htmlFor={`edit-note-content-${note.id}`} className="mb-1.5 block text-xs font-medium text-muted">Conteúdo da anotação <span aria-hidden="true">*</span> <span className="sr-only">obrigatório</span></label>
               <textarea
+                id={`edit-note-content-${note.id}`}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                aria-label="Conteúdo da anotação"
+                required
+                aria-invalid={!draft.trim()}
                 aria-describedby={!draft.trim() ? 'note-empty-error' : undefined}
                 className="min-h-40 w-full resize-y rounded-xl border border-control bg-background px-3 py-3 text-sm text-foreground outline-none placeholder:text-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               />
@@ -112,7 +120,7 @@ export default function NoteActionsMenu({ note, onUpdate, onDelete }: NoteAction
             </div>
             <div className="flex shrink-0 justify-end gap-2 border-t border-border pt-3">
               <button type="button" onClick={() => setDialog(null)} className="min-h-11 rounded-lg px-4 text-sm font-semibold text-muted transition-colors hover:bg-surface-hover md:min-h-9 md:px-3 md:text-xs">Cancelar</button>
-              <button type="submit" disabled={!draft.trim()} className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-background transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9 md:px-3 md:text-xs">Salvar alterações</button>
+              <button type="submit" className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-background transition-colors hover:bg-primary-hover md:min-h-9 md:px-3 md:text-xs">Salvar alterações</button>
             </div>
           </form>
         ) : (

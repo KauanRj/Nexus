@@ -63,6 +63,11 @@ function LoginPage() {
         return
       }
 
+      if (error.status === 429) {
+        setServerError('Muitas tentativas de acesso. Aguarde um pouco antes de tentar novamente.')
+        return
+      }
+
       if (error.status >= 500) {
         setServerError('O servidor está indisponível. Tente novamente.')
         return
@@ -220,6 +225,7 @@ function LoginPage() {
                   <input
                     id="email"
                     type="email"
+                    required
                     autoComplete="email"
                     placeholder="seu@email.com"
                     aria-invalid={!!errors.email}
@@ -266,6 +272,7 @@ function LoginPage() {
                   <input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
+                    required
                     autoComplete="current-password"
                     placeholder="Digite sua senha"
                     aria-invalid={!!errors.password}

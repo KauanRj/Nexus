@@ -17,10 +17,12 @@ describe('ações de anotação', () => {
 
     await user.click(screen.getByRole('button', { name: 'Abrir ações da anotação' }))
     await user.click(screen.getByRole('button', { name: 'Editar' }))
-    const editor = screen.getByRole('textbox', { name: 'Conteúdo da anotação' })
+    const editor = screen.getByRole('textbox', { name: /Conteúdo da anotação/ })
     await user.clear(editor)
     expect(screen.getByRole('alert')).toHaveTextContent('A anotação não pode ficar vazia.')
-    expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeDisabled()
+    expect(editor).toHaveAttribute('aria-invalid', 'true')
+    expect(editor).toBeRequired()
+    expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeEnabled()
 
     await user.type(editor, 'Ideia revisada')
     await user.click(screen.getByRole('button', { name: 'Salvar alterações' }))

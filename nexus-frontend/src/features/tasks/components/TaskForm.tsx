@@ -25,7 +25,7 @@ export default function TaskForm({ open, task, setTask, result, onClose, onCance
         </div>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain">
           <div>
-            <label htmlFor="new-task-name" className="mb-1.5 block text-xs font-medium text-muted">Nome da tarefa</label>
+              <label htmlFor="new-task-name" className="mb-1.5 block text-xs font-medium text-muted">Nome da tarefa <span aria-hidden="true">*</span> <span className="sr-only">obrigatório</span></label>
             <input
               id="new-task-name"
               type="text"
@@ -39,7 +39,7 @@ export default function TaskForm({ open, task, setTask, result, onClose, onCance
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="new-task-category" className="mb-1.5 block text-xs font-medium text-muted">Categoria</label>
+                <label htmlFor="new-task-category" className="mb-1.5 block text-xs font-medium text-muted">Categoria <span className="font-normal text-subtle">(opcional)</span></label>
               <select
                 id="new-task-category"
                 value={task.category}
@@ -52,7 +52,7 @@ export default function TaskForm({ open, task, setTask, result, onClose, onCance
               </select>
             </div>
             <div>
-              <label htmlFor="new-task-time" className="mb-1.5 block text-xs font-medium text-muted">Horário</label>
+              <label htmlFor="new-task-time" className="mb-1.5 block text-xs font-medium text-muted">Horário <span aria-hidden="true">*</span> <span className="sr-only">obrigatório</span></label>
               <input
                 id="new-task-time"
                 type="time"

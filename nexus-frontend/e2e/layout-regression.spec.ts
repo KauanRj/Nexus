@@ -124,7 +124,7 @@ test.describe('shell mobile com emulação de toque', () => {
     await page.getByRole('button', { name: 'Nova tarefa' }).tap()
     const sheet = page.getByRole('dialog', { name: 'Nova tarefa' })
     await expect(sheet).toBeVisible()
-    await expect(sheet.getByLabel('Nome da tarefa')).toBeVisible()
+    await expect(sheet.getByLabel(/Nome da tarefa/)).toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Adicionar tarefa' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(sheet).toHaveCount(0)

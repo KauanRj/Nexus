@@ -85,7 +85,8 @@ describe('integração autenticada do Dashboard', () => {
     renderDashboard()
     actRequestNote()
     const input = await screen.findByRole('textbox', { name: 'Conteúdo da anotação' })
-    expect(screen.getByRole('button', { name: 'Salvar anotação' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Salvar anotação' })).toBeEnabled()
+    expect(input).toBeRequired()
     fireEvent.change(input, { target: { value: 'Ideia para depois' } })
     fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true })
 
@@ -99,6 +100,7 @@ describe('integração autenticada do Dashboard', () => {
     actRequestNote()
 
     const input = await screen.findByRole('textbox', { name: 'Conteúdo da anotação' })
+    expect(input).toBeRequired()
     await user.type(input, 'Rascunho que deve permanecer')
     const originalSetItem = localStorage.setItem.bind(localStorage)
     vi.spyOn(localStorage, 'setItem').mockImplementation((key, value) => {
