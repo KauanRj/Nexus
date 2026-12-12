@@ -37,7 +37,6 @@ function DashboardGreetingBar({ onSearch, onQuickCapture }: DashboardGreetingBar
           id="dashboard-search-trigger"
           type="button"
           onClick={onSearch}
-          aria-label="Buscar em tudo"
           className="hidden h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-left transition-colors hover:border-primary/50 md:flex md:w-auto md:flex-none"
         >
           <Search size={16} className="shrink-0 text-subtle" />

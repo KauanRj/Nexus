@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { loginThroughUi } from './helpers'
+import { loginThroughUi, waitForVisualStability } from './helpers'
 
 const viewportCases = [
   { width: 320, height: 568 },
@@ -113,6 +113,7 @@ test.describe('áreas de toque mobile', () => {
 
     await page.getByRole('button', { name: 'Abrir ações rápidas' }).tap()
     const createTask = page.getByRole('button', { name: 'Nova tarefa' })
+    await waitForVisualStability(page)
     const actionBox = await createTask.boundingBox()
     expect(actionBox).not.toBeNull()
     expect(actionBox!.width).toBeGreaterThanOrEqual(44)
@@ -120,6 +121,7 @@ test.describe('áreas de toque mobile', () => {
     await createTask.tap()
 
     const dialog = page.getByRole('dialog', { name: 'Nova tarefa' })
+    await waitForVisualStability(page)
     const formActions = [dialog.getByRole('button', { name: 'Cancelar' }), dialog.getByRole('button', { name: 'Adicionar tarefa' })]
     for (const control of formActions) {
       const box = await control.boundingBox()

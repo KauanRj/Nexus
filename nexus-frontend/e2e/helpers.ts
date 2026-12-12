@@ -89,3 +89,17 @@ export async function loginThroughUi(page: Page) {
   await expect(page).toHaveURL(/\/dashboard$/)
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible()
 }
+
+/** Wait for finite entrance/exit transitions before measuring rendered contrast or hit areas. */
+export async function waitForVisualStability(page: Page) {
+  await page.mouse.move(0, 0)
+  await page.evaluate(async () => {
+    const finiteRunningAnimations = document.getAnimations().filter((animation) => {
+      const iterations = animation.effect instanceof KeyframeEffect
+        ? animation.effect.getTiming().iterations
+        : 1
+      return animation.playState === 'running' && iterations !== Infinity
+    })
+    await Promise.all(finiteRunningAnimations.map((animation) => animation.finished.catch(() => undefined)))
+  })
+}
