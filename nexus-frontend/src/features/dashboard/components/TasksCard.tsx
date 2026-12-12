@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { motion } from 'motion/react'
 import { CheckCircle2, Plus } from 'lucide-react'
 import DataResultFeedback from '../../../shared/components/DataResultFeedback'
+import OperationStatus from '../../../shared/components/OperationStatus'
 import { dashboardDataSource } from '../data/dashboardDataSource'
 import type { DataResult } from '../data/contracts'
 import TaskForm from '../../tasks/components/TaskForm'
@@ -15,6 +16,7 @@ function TasksCard({ order, visible, compactPair = false }: { order: number; vis
   const tasks = useTaskStore((state) => state.tasks)
   const [showTaskForm, setShowTaskForm] = useState(false)
   const [taskResult, setTaskResult] = useState<DataResult | null>(null)
+  const [operationStatus, setOperationStatus] = useState('')
   const [newTask, setNewTask] = useState<TaskInput>({ title: '', category: 'Pessoal', time: '' })
 
   useDashboardCreateRequest('task', () => {
@@ -25,21 +27,28 @@ function TasksCard({ order, visible, compactPair = false }: { order: number; vis
 
   async function handleCreateTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setOperationStatus('')
     const result = await dashboardDataSource.tasks.create(newTask)
     setTaskResult(result.ok ? null : result)
+    setOperationStatus(result.ok ? 'Tarefa adicionada.' : '')
     if (!result.ok) return
     setNewTask({ title: '', category: 'Pessoal', time: '' })
     setShowTaskForm(false)
   }
 
   async function handleToggleTask(taskId: string) {
+    setOperationStatus('')
+    const wasCompleted = tasks.find((task) => task.id === taskId)?.completed ?? false
     const result = await dashboardDataSource.tasks.toggleCompletion(taskId)
     setTaskResult(result.ok ? null : result)
+    setOperationStatus(result.ok ? (wasCompleted ? 'Tarefa reaberta.' : 'Tarefa concluída.') : '')
   }
 
   async function handleDeleteTask(taskId: string) {
+    setOperationStatus('')
     const result = await dashboardDataSource.tasks.delete(taskId)
     setTaskResult(result.ok ? null : result)
+    setOperationStatus(result.ok ? 'Tarefa excluída.' : '')
   }
 
   return (
@@ -79,6 +88,7 @@ function TasksCard({ order, visible, compactPair = false }: { order: number; vis
           </div>
 
           <div className="space-y-2 md:space-y-3">
+            <OperationStatus message={operationStatus} />
             <TaskForm
               open={showTaskForm}
               task={newTask}

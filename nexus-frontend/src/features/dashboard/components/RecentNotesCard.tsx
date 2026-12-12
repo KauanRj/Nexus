@@ -1,12 +1,14 @@
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { motion } from 'motion/react'
 import { StickyNote } from 'lucide-react'
 import NoteActionsMenu from '../../notes/components/NoteActionsMenu'
 import { useNoteStore } from '../../notes/stores/noteStore'
 import { dashboardDataSource } from '../data/dashboardDataSource'
+import OperationStatus from '../../../shared/components/OperationStatus'
 
 function RecentNotesCard({ order, visible, compactPair = false }: { order: number; visible: boolean; compactPair?: boolean }) {
   const notes = useNoteStore((state) => state.notes)
+  const [operationStatus, setOperationStatus] = useState('')
   return (
 <motion.section
           id="dashboard-notes"
@@ -16,6 +18,7 @@ function RecentNotesCard({ order, visible, compactPair = false }: { order: numbe
           transition={{ duration: 0.4, delay: 0.3 }}
           className={`min-w-0 rounded-2xl border border-border bg-surface p-3 transition-all duration-300 hover:border-border-hover md:p-5 md:col-span-1 xl:col-span-2 ${compactPair ? 'min-[360px]:col-span-2' : ''}`}
         >
+          <OperationStatus message={operationStatus} />
           <div className="mb-3 flex items-center justify-between gap-2 md:mb-5">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10">
@@ -68,6 +71,7 @@ function RecentNotesCard({ order, visible, compactPair = false }: { order: numbe
                   note={note}
                   onUpdate={(noteId, content) => dashboardDataSource.notes.update(noteId, { content })}
                   onDelete={(noteId) => dashboardDataSource.notes.delete(noteId)}
+                  onOperationStatus={setOperationStatus}
                 />
               </li>
             ))}

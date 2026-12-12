@@ -12,6 +12,7 @@ import { useAgendaStore } from '../../agenda/stores/agendaStore'
 import { dashboardDataSource } from '../data/dashboardDataSource'
 import AgendaEventForm from '../../agenda/components/AgendaEventForm'
 import DataResultFeedback from '../../../shared/components/DataResultFeedback'
+import OperationStatus from '../../../shared/components/OperationStatus'
 import type { DataResult } from '../data/contracts'
 import useDashboardCreateRequest from '../hooks/useDashboardCreateRequest'
 import type { AgendaEventInput } from '../../agenda/schemas/agendaSchemas'
@@ -24,6 +25,7 @@ function AgendaCard({ order, visible, compactPair = false }: { order: number; vi
   const [isCreating, setIsCreating] = useState(false)
   const [event, setEvent] = useState<AgendaEventInput>(emptyEvent)
   const [mutationResult, setMutationResult] = useState<DataResult | null>(null)
+  const [operationStatus, setOperationStatus] = useState('')
 
   useDashboardCreateRequest('event', () => {
     setEvent(emptyEvent)
@@ -32,6 +34,7 @@ function AgendaCard({ order, visible, compactPair = false }: { order: number; vi
   })
 
   const createEvent = async () => {
+    setOperationStatus('')
     const result = await dashboardDataSource.agenda.create({
       title: event.title.trim(),
       description: event.description.trim(),
@@ -39,6 +42,7 @@ function AgendaCard({ order, visible, compactPair = false }: { order: number; vi
       time: event.time,
     })
     setMutationResult(result.ok ? null : result)
+    setOperationStatus(result.ok ? 'Evento adicionado à agenda.' : '')
     if (!result.ok) return
 
     setEvent(emptyEvent)
@@ -51,12 +55,15 @@ function AgendaCard({ order, visible, compactPair = false }: { order: number; vi
   }
 
   async function deleteEvent(eventId: string) {
+    setOperationStatus('')
     const result = await dashboardDataSource.agenda.delete(eventId)
     setMutationResult(result.ok ? null : result)
+    setOperationStatus(result.ok ? 'Evento excluído da agenda.' : '')
   }
 
   return (
     <section id="dashboard-agenda" style={{ order, display: visible ? undefined : 'none' }} className={`min-w-0 rounded-2xl border border-[#262626] bg-[#171717] p-3 md:p-5 md:col-span-1 xl:col-span-2 ${compactPair ? 'min-[360px]:col-span-2' : ''}`}>
+      <OperationStatus message={operationStatus} />
       <div className="mb-3 flex items-center justify-between gap-2 md:mb-5">
         <div>
           <div className="mb-1 flex items-center gap-2">

@@ -17,6 +17,7 @@ import useModalFocus from '../../../shared/hooks/useModalFocus'
 import { dashboardDataSource } from '../data/dashboardDataSource'
 import type { DataResult } from '../data/contracts'
 import DataResultFeedback from '../../../shared/components/DataResultFeedback'
+import OperationStatus from '../../../shared/components/OperationStatus'
 import ProjectForm from '../../projects/components/ProjectForm'
 import ProjectList from '../../projects/components/ProjectList'
 
@@ -102,6 +103,7 @@ function ProjectsCard({ order, visible, compactPair = false }: { order: number; 
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null)
   const [form, setForm] = useState<ProjectInput>(emptyProject)
   const [mutationResult, setMutationResult] = useState<DataResult | null>(null)
+  const [operationStatus, setOperationStatus] = useState('')
   const createProjectButtonRef = useRef<HTMLButtonElement>(null)
   const cancelDeleteButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -138,18 +140,26 @@ function ProjectsCard({ order, visible, compactPair = false }: { order: number; 
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setOperationStatus('')
     const result = editingProject
       ? await dashboardDataSource.projects.update(editingProject.id, form)
       : await dashboardDataSource.projects.create(form)
     setMutationResult(result.ok ? null : result)
-    if (result.ok) closeForm()
+    setOperationStatus(result.ok ? (editingProject ? 'Projeto atualizado.' : 'Projeto criado.') : '')
+    if (result.ok) {
+      closeForm()
+    }
   }
 
   async function handleDelete() {
     if (!deleteTarget) return
+    setOperationStatus('')
     const result = await dashboardDataSource.projects.delete(deleteTarget.id)
     setMutationResult(result.ok ? null : result)
-    if (result.ok) setDeleteTarget(null)
+    if (result.ok) {
+      setOperationStatus('Projeto excluído.')
+      setDeleteTarget(null)
+    }
   }
 
   return (
@@ -161,6 +171,7 @@ function ProjectsCard({ order, visible, compactPair = false }: { order: number; 
       transition={{ duration: 0.4, delay: 0.35 }}
       className={`flex min-h-0 min-w-0 flex-col rounded-2xl border border-border bg-surface p-3 transition-all duration-300 hover:border-border-hover md:min-h-[280px] md:p-5 md:col-span-1 xl:col-span-2 ${compactPair ? 'min-[360px]:col-span-2' : ''}`}
     >
+      <OperationStatus message={operationStatus} />
       <div className="mb-3 flex items-center justify-between gap-2 md:mb-4 md:gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10">

@@ -13,6 +13,7 @@ import { useHabitStore } from '../../habits/stores/habitStore'
 import { dashboardDataSource } from '../data/dashboardDataSource'
 import HabitForm from '../../habits/components/HabitForm'
 import DataResultFeedback from '../../../shared/components/DataResultFeedback'
+import OperationStatus from '../../../shared/components/OperationStatus'
 import type { DataResult } from '../data/contracts'
 import useDashboardCreateRequest from '../hooks/useDashboardCreateRequest'
 import type { HabitInput } from '../../habits/schemas/habitSchemas'
@@ -28,6 +29,7 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
 
   const [showForm, setShowForm] = useState(false)
   const [mutationResult, setMutationResult] = useState<DataResult | null>(null)
+  const [operationStatus, setOperationStatus] = useState('')
 
   const [newHabit, setNewHabit] = useState<HabitInput>({
     title: '',
@@ -41,8 +43,11 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
   })
 
   async function toggleHabit(habitId: string) {
+    setOperationStatus('')
+    const wasCompleted = habits.find((habit) => habit.id === habitId)?.completedDates.includes(getTodayDate()) ?? false
     const result = await dashboardDataSource.habits.toggleDay(habitId, getTodayDate())
     setMutationResult(result.ok ? null : result)
+    setOperationStatus(result.ok ? (wasCompleted ? 'Registro de hábito desfeito.' : 'Hábito registrado hoje.') : '')
   }
 
   const completedTodayCount = habits.filter((habit) =>
@@ -62,9 +67,11 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
   )
   async function handleCreateHabit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setOperationStatus('')
 
     const result = await dashboardDataSource.habits.create(newHabit)
     setMutationResult(result.ok ? null : result)
+    setOperationStatus(result.ok ? 'Hábito adicionado.' : '')
     if (!result.ok) return
 
     setNewHabit({ title: '', time: '' })
@@ -72,8 +79,10 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
   }
 
   async function handleDeleteHabit(habitId: string) {
+    setOperationStatus('')
     const result = await dashboardDataSource.habits.delete(habitId)
     setMutationResult(result.ok ? null : result)
+    setOperationStatus(result.ok ? 'Hábito excluído.' : '')
   }
 
   return (
@@ -85,6 +94,7 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
       transition={{ duration: 0.4 }}
       className={`flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-3 transition-all duration-300 hover:border-border-hover md:p-5 ${compactPair ? (expandedGrid ? 'min-[360px]:col-span-2 md:col-span-1' : 'min-[360px]:col-span-1 md:col-span-1') : ''}`}
     >
+      <OperationStatus message={operationStatus} />
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500/10">
