@@ -303,4 +303,3 @@ critérios devem ser revistos antes de cada iniciativa.
 - [Padrões de engenharia](ENGINEERING_STANDARDS.md): DoD e checklist.
 - [API](../nexus-backend/docs/API.md) e [segurança](../nexus-backend/docs/SECURITY.md): estado backend real.
 - [ADRs](adr/README.md): decisões arquiteturais registradas.
-
