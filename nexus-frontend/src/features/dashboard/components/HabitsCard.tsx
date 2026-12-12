@@ -130,7 +130,17 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
           </span>
         </div>
       
-        <div className="h-2 overflow-hidden rounded-full bg-border">
+        <div
+          className="h-2 overflow-hidden rounded-full bg-border"
+          role="progressbar"
+          aria-label="Progresso diário dos hábitos"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={habitProgress}
+          aria-valuetext={habits.length === 0
+            ? 'Nenhum hábito cadastrado'
+            : `${completedTodayCount} de ${habits.length} hábitos concluídos hoje`}
+        >
           <motion.div
             initial={{ width: 0 }}
             animate={{ width: `${habitProgress}%` }}
@@ -180,9 +190,9 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
 
       {!showForm && <DataResultFeedback result={mutationResult} />}
 
-      <div className={`${detailsOpen ? 'flex' : 'hidden'} mt-3 flex-1 flex-col gap-2 md:mt-5 md:flex`}>
+      <ul aria-label="Lista de hábitos" className={`${detailsOpen ? 'flex' : 'hidden'} mt-3 flex-1 flex-col gap-2 md:mt-5 md:flex`}>
         {habits.length === 0 ? (
-          <div className="my-auto flex min-h-[120px] flex-col items-center justify-center rounded-xl border border-dashed border-border p-3 text-center md:min-h-[190px] md:p-5">
+          <li className="my-auto flex min-h-[120px] flex-col items-center justify-center rounded-xl border border-dashed border-border p-3 text-center md:min-h-[190px] md:p-5">
             <Target size={22} className="mx-auto text-subtle" />
 
             <p className="mt-2 text-sm font-medium">
@@ -192,10 +202,10 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
             <p className="mt-1 text-xs text-muted">
               Comece criando seu primeiro hábito.
             </p>
-          </div>
+          </li>
         ) : (
           habits.map((habit) => (
-            <div
+            <li
               key={habit.id}
               data-search-id={`habit:${habit.id}`}
               className="flex items-start gap-2 rounded-xl bg-background/60 p-2 md:gap-3 md:p-3"
@@ -223,12 +233,12 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
                   </p>
 
                   {/* Histórico dos últimos 7 dias */}
-                  <div className={`${detailsOpen ? 'flex' : 'hidden'} mt-3 items-center gap-2 md:flex`}>
+                  <ul aria-label={`Últimos sete dias de ${habit.title}`} className={`${detailsOpen ? 'flex' : 'hidden'} mt-3 items-center gap-2 md:flex`}>
                     {getLastSevenDays().map((day) => {
                       const completed = habit.completedDates.includes(day.key)
                     
                       return (
-                        <div
+                        <li
                           key={day.key}
                           className="flex flex-1 flex-col items-center gap-1.5"
                         >
@@ -237,16 +247,18 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
                           </span>
                     
                           <div
+                            role="img"
+                            aria-label={`${day.label}: ${completed ? 'Concluído' : 'Pendente'}`}
                             className={`h-2 w-full rounded-full transition-colors ${
                               completed ? 'bg-primary' : 'bg-border'
                             }`}
                             title={`${day.label}: ${completed ? 'Concluído' : 'Pendente'}`}
                           />
-                        </div>
+                        </li>
                       )
                     })}
-                  </div>
-                </div>
+                  </ul>
+              </div>
               {(() => {
                   const completedToday = habit.completedDates.includes(getTodayDate())
 
@@ -254,7 +266,7 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
                     <button
                       type="button"
                       onClick={() => toggleHabit(habit.id)}
-                      aria-label={completedToday ? 'Desmarcar hábito' : 'Concluir hábito'}
+                      aria-label={`${completedToday ? 'Desmarcar' : 'Concluir'} hábito: ${habit.title}`}
                       aria-pressed={completedToday}
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-all md:h-9 md:w-9 ${
                         completedToday
@@ -269,15 +281,15 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
                 <button
                   type="button"
                   onClick={() => { void handleDeleteHabit(habit.id) }}
-                  aria-label="Excluir hábito"
+                  aria-label={`Excluir hábito: ${habit.title}`}
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-400 md:h-9 md:w-9"
                 >
                   <Trash2 size={16} />
                 </button>
-            </div>
+            </li>
           ))
         )}
-      </div>
+      </ul>
     </motion.section>
   )
 }

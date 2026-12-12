@@ -143,7 +143,7 @@ function ProjectsCard({ order, visible, compactPair = false }: { order: number; 
                   exit={{ opacity: 0, y: 8, scale: 0.98 }}
                   transition={{ duration: 0.2, ease: 'easeOut' }}
                   aria-labelledby="delete-project-title"
-                  aria-modal="true"
+                  aria-describedby="delete-project-description"
                   role="dialog"
                   className="max-h-[calc(100dvh-2rem)] w-full max-w-sm space-y-4 overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-2xl sm:p-6"
                 >
@@ -153,7 +153,7 @@ function ProjectsCard({ order, visible, compactPair = false }: { order: number; 
                     </div>
                     <div>
                       <h2 id="delete-project-title" className="text-base font-semibold">Excluir projeto?</h2>
-                      <p className="mt-1 text-sm text-muted">
+                      <p id="delete-project-description" className="mt-1 text-sm text-muted">
                         “{deleteTarget.name}” será removido permanentemente deste dispositivo.
                       </p>
                       <div className="mt-3"><DataResultFeedback result={mutationResult} /></div>

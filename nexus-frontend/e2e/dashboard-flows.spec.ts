@@ -9,12 +9,12 @@ test('cria, conclui e exclui uma tarefa', async ({ page }) => {
   await page.getByLabel('Horário').fill('10:30')
   await page.getByRole('button', { name: 'Adicionar tarefa' }).click()
 
-  const task = page.getByRole('button', { name: 'Concluir tarefa: Revisar fluxo E2E' })
+  const task = page.getByRole('checkbox', { name: 'Concluir tarefa: Revisar fluxo E2E' })
   await expect(task).toBeVisible()
-  await task.click()
-  await expect(page.getByRole('button', { name: 'Reabrir tarefa: Revisar fluxo E2E' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByText('Revisar fluxo E2E', { exact: true }).click()
+  await expect(page.getByRole('checkbox', { name: 'Reabrir tarefa: Revisar fluxo E2E' })).toBeChecked()
   await page.getByRole('button', { name: 'Excluir tarefa: Revisar fluxo E2E' }).click()
-  await expect(page.getByRole('button', { name: 'Reabrir tarefa: Revisar fluxo E2E' })).toHaveCount(0)
+  await expect(page.getByRole('checkbox', { name: 'Reabrir tarefa: Revisar fluxo E2E' })).toHaveCount(0)
 })
 
 test('cria, conclui e exclui um hábito', async ({ page }) => {

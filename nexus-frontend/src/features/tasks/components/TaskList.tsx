@@ -9,50 +9,40 @@ interface TaskListProps {
 
 export default function TaskList({ tasks, onToggle, onDelete }: TaskListProps) {
   return (
-    <div className="space-y-2">
+    <ul className="space-y-2">
       {tasks.map((task) => (
-        <button
-          key={task.id}
-          data-search-id={`task:${task.id}`}
-          type="button"
-          onClick={() => onToggle(task.id)}
-          aria-pressed={task.completed}
-          aria-label={`${task.completed ? 'Reabrir' : 'Concluir'} tarefa: ${task.title}`}
-          className="flex w-full items-center gap-2 rounded-xl bg-background/60 p-2.5 text-left transition-colors hover:bg-surface-hover md:gap-3 md:p-3"
-        >
-          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all ${task.completed ? 'border-primary bg-primary text-background' : 'border-border'}`}>
-            {task.completed && <Check size={13} strokeWidth={3} />}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className={`block truncate text-sm font-medium ${task.completed ? 'text-muted line-through' : 'text-foreground'}`}>
-              {task.title}
-            </span>
-            <span className="mt-0.5 hidden text-xs text-muted md:block">{task.category}</span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1 md:gap-2">
-            <span className="text-xs tabular-nums text-muted">{task.time}</span>
-            <span
-              role="button"
-              tabIndex={0}
+        <li key={task.id} data-search-id={`task:${task.id}`}>
+          <div className="flex w-full items-center gap-2 rounded-xl bg-background/60 p-2.5 text-left transition-colors hover:bg-surface-hover md:gap-3 md:p-3">
+            <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 md:gap-3">
+              <input
+                type="checkbox"
+                checked={task.completed}
+                onChange={() => onToggle(task.id)}
+                aria-label={`${task.completed ? 'Reabrir' : 'Concluir'} tarefa: ${task.title}`}
+                className="peer sr-only"
+              />
+              <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background ${task.completed ? 'border-primary bg-primary text-background' : 'border-border'}`}>
+                {task.completed && <Check size={13} strokeWidth={3} />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className={`block truncate text-sm font-medium ${task.completed ? 'text-muted line-through' : 'text-foreground'}`}>
+                  {task.title}
+                </span>
+                <span className="mt-0.5 hidden text-xs text-muted md:block">{task.category}</span>
+              </span>
+              <span className="shrink-0 text-xs tabular-nums text-muted">{task.time}</span>
+            </label>
+            <button
+              type="button"
               aria-label={`Excluir tarefa: ${task.title}`}
-              onClick={(event) => {
-                event.stopPropagation()
-                onDelete(task.id)
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault()
-                  event.stopPropagation()
-                  onDelete(task.id)
-                }
-              }}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-subtle transition-colors hover:bg-red-500/10 hover:text-red-400 md:h-9 md:w-9"
+              onClick={() => onDelete(task.id)}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-subtle transition-colors hover:bg-red-500/10 hover:text-red-400 md:h-9 md:w-9"
             >
               <Trash2 size={15} />
-            </span>
-          </span>
-        </button>
+            </button>
+          </div>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }

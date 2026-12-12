@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { motion } from 'motion/react'
-import { ArrowUpRight, CheckCircle2 } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
 import { useTaskStore } from '../../tasks/stores/taskStore'
 import { calculateTaskSummary } from '../utils/taskSummary'
 
@@ -29,13 +29,6 @@ function TaskSummaryCard({ order, visible, compactPair = false }: { order: numbe
               </div>
             </div>
 
-            <button
-              type="button"
-              className="rounded-lg p-2 text-subtle transition-colors hover:bg-surface-hover hover:text-foreground"
-              aria-label="Ver tarefas"
-            >
-              <ArrowUpRight size={18} />
-            </button>
           </div>
 
           <div className="mt-4 grid grid-cols-3 gap-2 text-center md:mt-7 md:gap-4">
@@ -79,6 +72,7 @@ function TaskSummaryCard({ order, visible, compactPair = false }: { order: numbe
               aria-valuenow={Math.round(progress)}
               aria-valuemin={0}
               aria-valuemax={100}
+              aria-valuetext={`${completedTasks} de ${totalTasks} tarefas concluídas`}
             >
               <motion.div
                 initial={{ width: 0 }}
@@ -92,9 +86,9 @@ function TaskSummaryCard({ order, visible, compactPair = false }: { order: numbe
           <div className="mt-4 flex flex-1 flex-col border-t border-border pt-3 md:mt-6 md:pt-4">
             <div className="mb-2 flex items-center justify-between gap-2 md:mb-4">
               <div>
-                <h3 className="text-sm font-semibold">
+                <h4 className="text-sm font-semibold">
                   Atividade semanal
-                </h3>
+                </h4>
                 <p className="mt-0.5 hidden text-xs text-muted md:block">
                   Tarefas concluídas nos últimos 7 dias
                 </p>
@@ -121,11 +115,17 @@ function TaskSummaryCard({ order, visible, compactPair = false }: { order: numbe
                     : 4
 
                 return (
-                  <div
+                    <div
                     key={index}
                     className="flex h-full flex-1 flex-col items-center justify-end gap-2"
                   >
                     <div
+                      role="progressbar"
+                      aria-label={`${day.day.replace('.', '')}: tarefas concluídas nesta semana`}
+                      aria-valuemin={0}
+                      aria-valuemax={maxCompleted}
+                      aria-valuenow={day.completed}
+                      aria-valuetext={`${day.completed} de ${maxCompleted} tarefas concluídas`}
                       className="w-full rounded-t-md bg-primary transition-all duration-300"
                       style={{ height: `${height}%` }}
                       title={`${day.completed} tarefas concluídas`}

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import DashboardPage from '../pages/DashboardPage'
 import HabitsCard from './HabitsCard'
@@ -10,6 +10,7 @@ import { useHabitStore } from '../../habits/stores/habitStore'
 import { useProjectStore } from '../../projects/stores/projectStore'
 import { useTaskStore } from '../../tasks/stores/taskStore'
 import { resetDashboardStores } from '../../../test/resetDashboardStores'
+import { getTodayDate } from '../../habits/utils/habitDates'
 
 describe('formulários do Dashboard', () => {
   beforeEach(resetDashboardStores)
@@ -32,9 +33,9 @@ describe('formulários do Dashboard', () => {
     await user.click(screen.getByRole('button', { name: 'Adicionar tarefa' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Nova tarefa' })).not.toBeInTheDocument())
-    expect(screen.getByRole('button', { name: 'Concluir tarefa: Revisar relatório' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Concluir tarefa: Revisar relatório' }))
-    expect(screen.getByRole('button', { name: 'Reabrir tarefa: Revisar relatório' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('checkbox', { name: 'Concluir tarefa: Revisar relatório' })).toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: 'Concluir tarefa: Revisar relatório' }))
+    expect(screen.getByRole('checkbox', { name: 'Reabrir tarefa: Revisar relatório' })).toBeChecked()
     await user.click(screen.getByRole('button', { name: 'Excluir tarefa: Revisar relatório' }))
     expect(screen.queryByRole('button', { name: 'Reabrir tarefa: Revisar relatório' })).not.toBeInTheDocument()
   })
@@ -75,10 +76,26 @@ describe('formulários do Dashboard', () => {
     await user.click(screen.getByRole('button', { name: 'Adicionar' }))
 
     expect(useHabitStore.getState().habits[0]).toMatchObject({ title: 'Caminhar', time: '07:15' })
-    await user.click(screen.getByRole('button', { name: 'Concluir hábito' }))
+    await user.click(screen.getByRole('button', { name: 'Concluir hábito: Caminhar' }))
     expect(useHabitStore.getState().habits[0].completedDates.length).toBe(1)
-    await user.click(screen.getByRole('button', { name: 'Excluir hábito' }))
+    await user.click(screen.getByRole('button', { name: 'Excluir hábito: Caminhar' }))
     expect(useHabitStore.getState().habits).toEqual([])
+  })
+
+  it('expõe progresso diário e o histórico semanal dos hábitos com nomes e valores', () => {
+    render(<HabitsCard order={0} visible detailsOpen onToggleDetails={() => undefined} />)
+
+    const progress = screen.getByRole('progressbar', { name: 'Progresso diário dos hábitos' })
+    expect(progress).toHaveAttribute('aria-valuenow', '0')
+    expect(progress).toHaveAttribute('aria-valuetext', 'Nenhum hábito cadastrado')
+
+    act(() => useHabitStore.setState({
+      habits: [{ id: 'habit-1', title: 'Caminhar', time: '07:00', completedDates: [getTodayDate()] }],
+    }))
+
+    expect(screen.getByRole('progressbar', { name: 'Progresso diário dos hábitos' })).toHaveAttribute('aria-valuenow', '100')
+    expect(screen.getByRole('progressbar', { name: 'Progresso diário dos hábitos' })).toHaveAttribute('aria-valuetext', '1 de 1 hábitos concluídos hoje')
+    expect(screen.getByRole('list', { name: 'Últimos sete dias de Caminhar' })).toBeInTheDocument()
   })
 
   it('valida os campos de evento e permite criar e excluir um evento', async () => {
@@ -115,7 +132,10 @@ describe('formulários do Dashboard', () => {
     expect(useProjectStore.getState().projects[0].name).toBe('Portfólio')
 
     await user.click(screen.getByRole('button', { name: 'Excluir projeto Portfólio' }))
-    expect(screen.getByRole('dialog', { name: 'Excluir projeto?' })).toBeInTheDocument()
+    const deleteDialog = screen.getByRole('dialog', { name: 'Excluir projeto?' })
+    expect(deleteDialog).toBeInTheDocument()
+    expect(deleteDialog).toHaveAttribute('aria-describedby', 'delete-project-description')
+    expect(deleteDialog).not.toHaveAttribute('aria-modal', 'true')
     const cancelButtons = screen.getAllByRole('button', { name: 'Cancelar' })
     const deleteDialogCancelButton = cancelButtons.at(-1)
     if (!deleteDialogCancelButton) throw new Error('Botão Cancelar do diálogo de exclusão não encontrado.')

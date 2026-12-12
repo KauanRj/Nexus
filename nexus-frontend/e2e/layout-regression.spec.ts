@@ -118,7 +118,7 @@ test.describe('shell mobile com emulação de toque', () => {
     await expect(mobileHeader).toBeVisible()
     await expect(nav).toBeVisible()
     await nav.getByRole('button', { name: 'Tarefas' }).tap()
-    await expect(nav.getByRole('button', { name: 'Tarefas' })).toHaveAttribute('aria-current', 'page')
+    await expect(nav.getByRole('button', { name: 'Tarefas' })).toHaveAttribute('aria-current', 'location')
 
     await page.getByRole('button', { name: 'Abrir ações rápidas' }).tap()
     await page.getByRole('button', { name: 'Nova tarefa' }).tap()

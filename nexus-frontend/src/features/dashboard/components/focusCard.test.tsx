@@ -51,6 +51,20 @@ afterEach(async () => {
 })
 
 describe('FocusCard integrado ao FocusStore', () => {
+  it('expõe o progresso da sessão sem transformar os ticks em anúncios live', async () => {
+    await act(async () => { await useFocusStore.getState().hydrate() })
+    renderWithRuntime()
+    await act(async () => { await Promise.resolve(); await Promise.resolve() })
+
+    const progress = screen.getByRole('progressbar', { name: 'Progresso da sessão de Foco' })
+    expect(progress).toHaveAttribute('aria-valuemin', '0')
+    expect(progress).toHaveAttribute('aria-valuemax', '100')
+    expect(progress).toHaveAttribute('aria-valuenow', '0')
+    expect(progress).toHaveAttribute('aria-valuetext', '25:00 restantes de 25:00')
+    expect(progress).not.toHaveAttribute('aria-live')
+    expect(screen.getByRole('button', { name: 'Foco' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('hidrata e exibe o histórico legado sem criar um estado local paralelo', async () => {
     const legacySession = {
       id: '0f8fad5b-d9cb-469f-a165-70867728950e',

@@ -28,11 +28,11 @@ export default function ProjectList({ projects, onEdit, onDelete }: ProjectListP
   }
 
   return (
-    <div className="max-h-64 flex-1 space-y-2 overflow-y-auto pr-1">
+    <ul aria-label="Lista de projetos" className="max-h-64 flex-1 space-y-2 overflow-y-auto pr-1">
       {projects.map((project) => {
         const color = PROJECT_COLORS.find((item) => item.value === project.color) ?? PROJECT_COLORS[0]
         return (
-          <motion.article key={project.id} data-search-id={`project:${project.id}`} layout className="rounded-xl bg-background/60 p-2.5 transition-colors hover:bg-surface-hover md:p-3">
+          <motion.li key={project.id} data-search-id={`project:${project.id}`} layout className="rounded-xl bg-background/60 p-2.5 transition-colors hover:bg-surface-hover md:p-3">
             <div className="flex items-start gap-3">
               <div style={{ backgroundColor: `${color.hex}1A`, color: color.hex }} className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
                 <FolderKanban size={16} />
@@ -44,7 +44,7 @@ export default function ProjectList({ projects, onEdit, onDelete }: ProjectListP
                 </div>
                 {project.description && <p className="mt-1 hidden line-clamp-1 text-xs text-muted md:block">{project.description}</p>}
                 <div className="mt-2 flex items-center gap-2">
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-border" role="progressbar" aria-label={`Progresso de ${project.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={project.progress}>
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-border" role="progressbar" aria-label={`Progresso de ${project.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={project.progress} aria-valuetext={`${project.progress}% concluído`}>
                     <motion.div initial={{ width: 0 }} animate={{ width: `${project.progress}%` }} transition={{ duration: 0.45, ease: 'easeOut' }} style={{ backgroundColor: color.hex }} className="h-full rounded-full" />
                   </div>
                   <span className="w-9 text-right text-[10px] tabular-nums text-muted">{project.progress}%</span>
@@ -56,9 +56,9 @@ export default function ProjectList({ projects, onEdit, onDelete }: ProjectListP
                 <button type="button" onClick={() => onDelete(project)} aria-label={`Excluir projeto ${project.name}`} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-400"><Trash2 size={14} /></button>
               </div>
             </div>
-          </motion.article>
+          </motion.li>
         )
       })}
-    </div>
+    </ul>
   )
 }

@@ -195,3 +195,80 @@ Não foi classificado P0. Não houve análise integral com leitor de tela, brows
 - Rácios de contraste usam cores base sólidas; transparências, gradientes, hover e camadas reais precisam de medição por estado.
 - Estado autenticado usou respostas API simuladas; nenhum backend ou banco foi utilizado.
 - Auditoria estática não valida a experiência completa de todas as combinações de navegador, zoom, fonte, preferências e conteúdo futuro.
+
+## Atualização da etapa 8.2 — semântica e atributos ARIA
+
+Em 8.2 foram corrigidos achados concretos da baseline, sem alterar backend,
+contratos, regras de negócio ou paleta:
+
+- `TaskList` agora renderiza `ul/li`; cada tarefa tem um checkbox HTML nativo,
+  com estado `checked`, nome específico e foco visível, e um botão de exclusão
+  irmão com nome específico. Concluir usa `onChange`; excluir usa `onClick`
+  próprio e não dispara conclusão. A caixa customizada mantém o visual existente.
+- Listas de hábitos, dias da semana do hábito, eventos da agenda, anotações,
+  projetos e histórico do Foco agora expõem estrutura `ul/li`, sem mudar o
+  conteúdo apresentado.
+- Progresso diário de tarefas, sete barras semanais, progresso diário de
+  hábitos, sessão do Pomodoro e projetos expõem nome, mínimo, máximo, valor
+  atual e texto compreensível. Os ticks do temporizador não receberam
+  `aria-live`; anúncios da conclusão continuam reservados à 8.5.
+- Modos do Pomodoro informam seleção com `aria-pressed`; os dias de conclusão
+  dos hábitos têm nome acessível por dia e estado.
+- O painel “Mais” da navegação mobile e os mega menus desktop são disclosures,
+  não menus de teclado: removeram `role="menu"`/`menuitem` e `aria-haspopup`;
+  controles mantêm `aria-expanded` e apontam ao conteúdo com `aria-controls`.
+  O painel mobile aparece como grupo nomeado com botões comuns, permitindo a
+  navegação Tab nativa sem prometer setas/Home/End.
+- Removidos os controles sem ação “Ver tarefas” e “Ver biblioteca”, que
+  sugeriam destinos ainda inexistentes. Não foram criadas rotas.
+- A confirmação de exclusão de projeto recebeu `aria-describedby`. Como ainda
+  não contém foco nem impede tabulação para o fundo (trabalho da 8.3), deixou de
+  declarar `aria-modal="true"`; permanece um diálogo não modal neste estágio.
+- A heading “Agenda” passou a `h3` para seguir os títulos de widgets, e a
+  subseção de atividade semanal/histórico do Foco passou a `h4`.
+
+Os novos testes usam roles/nomes acessíveis para checkbox, exclusão, progresso,
+disclosure mobile, histórico e estado de diálogo. Também verificam que não há
+controles aninhados na lista de tarefas e que as ações de exclusão/conclusão
+são independentes, inclusive com Space/Enter. Na validação local temporária do
+DOM/árvore CDP, os quatro estados amostrados ainda apresentavam **0 controles
+visíveis sem nome** e **0 IDs duplicados**; a ocorrência anterior de três
+descendentes interativos do componente TaskList foi eliminada. Isso não é uma
+varredura axe nem prova de conformidade WCAG.
+
+Após as alterações, uma nova verificação temporária em Chromium headless na
+aplicação autenticada, com viewport de 320 × 568 e APIs simuladas, encontrou
+zero controles interativos visíveis sem nome, zero IDs duplicados, zero
+controles aninhados no item da tarefa e zero botões sem nome na árvore de
+acessibilidade Chromium. O teste temporário foi removido após a execução. A
+varredura cobre somente esse estado renderizado; os testes Vitest e Playwright
+da suíte continuam sendo executados separadamente.
+
+Decisão sobre ações sem destino: “Ver tarefas” e “Ver biblioteca” foram
+removidos dos respectivos cards até existirem destinos reais. Isso evita
+oferecer controles focáveis sem efeito e não introduz rotas fictícias.
+
+Permanecem para etapas seguintes: focus trap/foco inicial/restauração do
+diálogo de projeto (8.3); anúncio da conclusão do Pomodoro sem anúncios por
+segundo (8.5); experiência e destinos das opções ainda futuras nos mega menus
+— não se criaram páginas nesta etapa; contraste (8.2, ainda pendente, pois a
+paleta não deve ser alterada sem a medição/decisão corretiva); nomes/labels
+visíveis do formulário de evento da baseline (8.2, ainda pendente); revisão do
+atalho em campos editáveis (8.3).
+
+### Validação 8.2
+
+- Vitest: **161 testes aprovados** (153 anteriores + 8 novos; 33 arquivos).
+- Playwright Chromium: **17 testes aprovados**; APIs simuladas, sem backend.
+- Typecheck da aplicação e E2E, ESLint e build de produção: aprovados.
+- Cobertura frontend medida por V8: **85,86% de linhas**, **83,91% de
+  statements**, **79,07% de branches** e **83,20% de funções**. A referência
+  anterior de linhas era 85,58%; a diferença é +0,28 ponto percentual, em
+  parte pela inclusão dos novos testes. Cobertura não mede conformidade WCAG.
+- Maior chunk: **353,54 kB**, sem alteração observável frente ao baseline
+  informado. Não foram adicionadas dependências.
+- `git diff --check`: aprovado. Não foram executados Maven nem verificações de
+  backend, que permaneceram fora do escopo.
+
+O scanner DOM/CDP foi temporário e heurístico; não substitui axe, leitor de tela,
+testes manuais de teclado em todas as rotas ou avaliação WCAG completa.

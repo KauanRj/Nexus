@@ -97,6 +97,7 @@ function FocusCard({ order, visible, compactPair = false, detailsOpen = false, e
             key={item.id}
             type="button"
             onClick={() => { void switchMode(item.id) }}
+            aria-pressed={mode === item.id}
             className={`flex h-9 items-center justify-center whitespace-nowrap rounded-lg px-1.5 text-xs font-medium transition-colors ${
               mode === item.id
                 ? 'bg-primary/10 text-primary'
@@ -119,7 +120,15 @@ function FocusCard({ order, visible, compactPair = false, detailsOpen = false, e
         </p>
       </div>
 
-      <div className={`${detailsOpen ? 'block' : 'hidden'} mt-3 h-1.5 overflow-hidden rounded-full bg-border md:mt-5 md:block md:h-2`}>
+      <div
+        className={`${detailsOpen ? 'block' : 'hidden'} mt-3 h-1.5 overflow-hidden rounded-full bg-border md:mt-5 md:block md:h-2`}
+        role="progressbar"
+        aria-label={`Progresso da sessão de ${modes.find((item) => item.id === mode)?.label ?? 'foco'}`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.max(0, Math.min(100, Math.round(progress)))}
+        aria-valuetext={`${formatTime(timeLeft)} restantes de ${formatTime(totalSeconds)}`}
+      >
         <motion.div
           className="h-full rounded-full bg-primary"
           animate={{ width: `${progress}%` }}
@@ -204,9 +213,9 @@ function FocusCard({ order, visible, compactPair = false, detailsOpen = false, e
 
       <div className={`${detailsOpen ? 'block' : 'hidden'} mt-4 border-t border-border pt-3 md:block`}>
        <div className="mb-3 flex items-center justify-between">
-         <h3 className="text-sm font-semibold">
+         <h4 className="text-sm font-semibold">
            Histórico de sessões
-         </h3>
+         </h4>
        
          <span className="text-xs text-muted">
            {sessions.length} registradas
@@ -218,9 +227,9 @@ function FocusCard({ order, visible, compactPair = false, detailsOpen = false, e
            Suas sessões concluídas aparecerão aqui.
          </p>
        ) : (
-         <div className="space-y-2">
+         <ul className="space-y-2">
            {sessions.slice(-3).reverse().map((session) => (
-             <div
+             <li
                key={session.id}
                className="flex items-center justify-between gap-3"
              >
@@ -247,9 +256,9 @@ function FocusCard({ order, visible, compactPair = false, detailsOpen = false, e
                <span className="text-xs font-semibold text-muted">
                  {session.duration} min
                </span>
-             </div>
+             </li>
            ))}
-         </div>
+         </ul>
        )}
      </div>
     </motion.section>

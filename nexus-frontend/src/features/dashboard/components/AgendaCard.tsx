@@ -61,7 +61,7 @@ function AgendaCard({ order, visible, compactPair = false }: { order: number; vi
         <div>
           <div className="mb-1 flex items-center gap-2">
             <CalendarDays size={17} className="text-[#10B981]" />
-            <h2 className="font-semibold text-[#EDEDED]">Agenda</h2>
+            <h3 className="font-semibold text-[#EDEDED]">Agenda</h3>
           </div>
           <p className="hidden text-sm text-[#737373] md:block">
             Seus próximos compromissos
@@ -69,6 +69,7 @@ function AgendaCard({ order, visible, compactPair = false }: { order: number; vi
         </div>
 
         <button
+          type="button"
           onClick={() => { setMutationResult(null); setIsCreating(true) }}
           className="flex min-h-9 items-center gap-1.5 rounded-xl border border-[#262626] px-2.5 py-2 text-xs text-[#A3A3A3] transition hover:border-[#10B981]/40 hover:text-[#6EE7B7] md:gap-2 md:px-3 md:text-sm"
         >
@@ -81,9 +82,9 @@ function AgendaCard({ order, visible, compactPair = false }: { order: number; vi
 
       {!isCreating && <DataResultFeedback result={mutationResult} />}
 
-      <div className="space-y-2 md:space-y-3">
+      <ul aria-label="Lista de eventos da agenda" className="space-y-2 md:space-y-3">
         {events.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#262626] py-8 text-center">
+          <li className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#262626] py-8 text-center">
             <CalendarDays size={25} className="mb-3 text-[#525252]" />
             <p className="text-sm font-medium text-[#A3A3A3]">
               Nenhum evento agendado
@@ -91,10 +92,10 @@ function AgendaCard({ order, visible, compactPair = false }: { order: number; vi
             <p className="mt-1 text-xs text-[#737373]">
               Seus próximos compromissos aparecerão aqui
             </p>
-          </div>
+          </li>
         ) : (
           events.map((event) => (
-            <motion.div
+            <motion.li
               key={event.id}
               data-search-id={`event:${event.id}`}
               layout
@@ -137,16 +138,17 @@ function AgendaCard({ order, visible, compactPair = false }: { order: number; vi
               </div>
 
               <button
+                type="button"
                 onClick={() => { void deleteEvent(event.id) }}
                 aria-label={`Excluir evento ${event.title}`}
                 className="rounded-lg p-2 text-[#737373] transition hover:bg-red-500/10 hover:text-red-400"
               >
                 <Trash2 size={15} />
               </button>
-            </motion.div>
+            </motion.li>
           ))
         )}
-      </div>
+      </ul>
     </section>
   )
 }

@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { motion } from 'motion/react'
-import { ArrowUpRight, StickyNote } from 'lucide-react'
+import { StickyNote } from 'lucide-react'
 import NoteActionsMenu from '../../notes/components/NoteActionsMenu'
 import { useNoteStore } from '../../notes/stores/noteStore'
 import { dashboardDataSource } from '../data/dashboardDataSource'
@@ -32,26 +32,18 @@ function RecentNotesCard({ order, visible, compactPair = false }: { order: numbe
               </div>
             </div>
 
-            <button
-              type="button"
-              aria-label="Abrir biblioteca de anotações"
-              className="min-h-9 rounded-lg px-2 text-[11px] font-semibold text-primary transition-colors hover:bg-surface-hover hover:text-accent md:text-xs"
-            >
-              <ArrowUpRight aria-hidden="true" size={17} className="md:hidden" />
-              <span className="hidden md:inline">Ver biblioteca</span>
-            </button>
           </div>
 
-          <div className="space-y-2">
+          <ul aria-label="Anotações recentes" className="space-y-2">
             {notes.length === 0 ? (
-              <div className="flex min-h-28 flex-col items-center justify-center rounded-xl border border-dashed border-border p-4 text-center">
+              <li className="flex min-h-28 flex-col items-center justify-center rounded-xl border border-dashed border-border p-4 text-center">
                 <StickyNote size={18} className="text-subtle" />
                 <p className="mt-2 text-xs text-muted">
                   Suas anotações capturadas aparecerão aqui.
                 </p>
-              </div>
+              </li>
             ) : notes.slice(0, 3).map((note) => (
-              <div
+              <li
                 key={note.id}
                 data-search-id={`note:${note.id}`}
                 className="flex items-center gap-2 rounded-xl bg-background/60 p-2.5 transition-colors hover:bg-surface-hover md:gap-3 md:p-3"
@@ -77,9 +69,9 @@ function RecentNotesCard({ order, visible, compactPair = false }: { order: numbe
                   onUpdate={(noteId, content) => dashboardDataSource.notes.update(noteId, { content })}
                   onDelete={(noteId) => dashboardDataSource.notes.delete(noteId)}
                 />
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </motion.section>
   )
 }

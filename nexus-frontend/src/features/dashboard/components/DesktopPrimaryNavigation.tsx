@@ -14,13 +14,14 @@ export default function DesktopPrimaryNavigation() {
     <nav ref={rootRef} aria-label="Navegação principal" className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-visible px-1 py-2 sm:overflow-visible sm:px-2">
       {navigationCategories.map(({ label, icon: Icon }) => {
         const isActive = activeMenu === label
+        const menuId = `desktop-primary-menu-${label.toLowerCase()}`
         return (
           <div key={label} className="relative shrink-0">
             <button
               type="button"
               onClick={() => setActiveMenu((current) => current === label ? null : label)}
               aria-expanded={isActive}
-              aria-haspopup="true"
+              aria-controls={isActive ? menuId : undefined}
               className={`flex h-[42px] items-center gap-2 rounded-[10px] border px-3 text-[13px] font-semibold transition-all duration-200 ${isActive ? 'border-primary bg-primary/10 text-foreground shadow-[0_0_12px_rgba(16,185,129,0.06)]' : 'border-[#303030] bg-[#171717] text-[#C4C4C4] hover:border-[#404040] hover:bg-[#202020] hover:text-foreground'}`}
             >
               <Icon size={16} className={isActive ? 'text-primary' : 'text-muted'} />
@@ -31,6 +32,7 @@ export default function DesktopPrimaryNavigation() {
             <AnimatePresence>
               {isActive && (
                 <motion.div
+                  id={menuId}
                   initial={{ opacity: 0, y: 8, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.98 }}
