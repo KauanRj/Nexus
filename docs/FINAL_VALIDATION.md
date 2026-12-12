@@ -294,3 +294,149 @@ declara o produto pronto para produção.
 **Etapas seguintes:** 10.3 (frontend), 10.4 (integração real), 10.5
 (segurança/integridade), 10.6 (validação funcional) e 10.7 (encerramento)
 continuam pendentes.
+
+## Etapa 10.3 — validação completa do frontend
+
+**Data:** 12/12/2026
+
+**Commit de referência:** `d3df03e1dddb6a35d5413a40f4b437bb37b4dd7e`
+
+**Ambiente:** Windows/PowerShell, Node.js 26.14.0, npm 11.21.3, Vite 8.4.2,
+Vitest 5.1.2, TypeScript 6.0.3, ESLint 10.16.0, Playwright 1.65.2 e
+`@axe-core/playwright` 4.14.1. O pacote Chromium 1255/headless shell estava
+instalado. `npm ls --depth=0` não reportou dependências ausentes ou inválidas.
+Não atualizei dependências nem alterei o lockfile.
+
+### Verificações executadas
+
+| Verificação | Resultado desta execução |
+| --- | --- |
+| `npm run lint` | Passou, sem erros ou avisos ESLint. |
+| `npm run typecheck` | Passou para `tsconfig.app.json` e `tsconfig.node.json`. |
+| `npm run test:e2e:typecheck` | Passou para `tsconfig.e2e.json`. |
+| `npm test` | 35 arquivos, 167 testes aprovados, sem falhas ou skips; duração reportada 47,65 s. |
+| `npm run test:coverage` | Repetiu os 35 arquivos e 167 testes; duração reportada 46,85 s. |
+| `npm run build` | Passou; TypeScript project build e Vite 8.4.2 transformaram 2.854 módulos. |
+| `npm run test:e2e` | 34 testes Chromium aprovados; sem falhas, skips ou retries nesta execução local; duração aproximada 2,5 min. |
+| `git diff --check` | Passou. |
+
+O Vitest registrou um aviso informativo: jsdom foi criado uma vez por arquivo
+(35 vezes, aproximadamente 70,91 s agregados de ambiente na execução normal).
+Não é falha de teste. O Playwright exibiu um aviso do processo sobre `NO_COLOR`
+com `FORCE_COLOR` e avisos do Vite `Couldn't load preload assets` durante
+navegações; as páginas e fluxos correspondentes passaram, mas a origem desse
+aviso de preload não foi isolada nesta etapa. Em um caso, Motion avisou que o
+dispositivo de teste estava com movimento reduzido — configuração esperada do
+cenário, que também passou.
+
+### Cobertura frontend
+
+Os valores atuais coincidem com o snapshot da etapa 8.7; não houve variação nas
+quatro métricas globais:
+
+| Métrica | Etapa 8.7 | Etapa 10.3 | Variação |
+| --- | ---: | ---: | ---: |
+| Linhas | 88,55% | 88,55% (1.161/1.311) | 0 |
+| Statements | 86,07% | 86,07% (1.348/1.566) | 0 |
+| Branches | 80,84% | 80,84% (785/971) | 0 |
+| Funções | 84,77% | 84,77% (440/519) | 0 |
+
+Áreas com menor cobertura que merecem testes comportamentais proporcionais,
+sem serem evidência automática de defeito: `authService.ts` 20% de linhas,
+`ProjectForm.tsx` 33,33%, `RouteChunkBoundary.tsx` e
+`RouteLoadingState.tsx` sem linhas cobertas, e `BottomSheet.tsx` 54,54%.
+Stores de tarefas, hábitos, notas e projetos atingiram 100% de linhas nesta
+execução; os percentuais de branches continuam abaixo de 100% em vários
+módulos. Não foram adicionados testes apenas para elevar métricas.
+
+### Build e bundle
+
+O build gerou `dist/index.html`, 14 chunks JavaScript e um arquivo CSS. A soma
+das linhas de tamanho por chunk apresentadas pelo Vite foi aproximadamente
+**733,18 kB bruto / 230,81 kB gzip estimado** para todo o JavaScript. A
+agregação foi feita sobre valores individuais arredondados pelo Vite. A soma
+exata dos bytes dos arquivos JS no `dist` é 733,25 kB; recálculos gzip com
+ferramentas e níveis de compressão diferentes variam, por isso o gzip agregado
+é indicativo.
+
+| Medida | Etapa 7.7 | Etapa 10.3 | Diferença indicativa |
+| --- | ---: | ---: | ---: |
+| JavaScript total bruto | 725,15 kB | 733,18 kB | +8,03 kB (+1,1%) |
+| JavaScript total gzip estimado | 228,78 kB | 230,81 kB | +2,03 kB (+0,9%) |
+| Maior chunk bruto | 353,54 kB | 353,60 kB | +0,06 kB |
+| Maior chunk gzip estimado | 109,63 kB | 109,65 kB | +0,02 kB |
+| CSS bruto | 55,86 kB | 55,86 kB | Estável |
+| CSS gzip estimado | 10,25 kB | 10,25 kB | Estável |
+
+Os valores desta execução vêm do build de produção; os da etapa 7.7 são um
+snapshot local anterior, não uma medição repetida em conjunto. A soma total
+cresceu levemente, enquanto o maior chunk e o CSS permaneceram estáveis dentro
+do arredondamento. Isso não comprova melhora ou regressão de latência. O scan
+dos assets produzidos não encontrou código identificável de Playwright, axe,
+Vitest ou Testing Library. TanStack Query continua declarado como dependência
+para integração futura, mas não é importado pelo código de produção e não foi
+identificado nos chunks gerados.
+
+O teste E2E que acompanha as requisições confirmou que Login não solicita os
+chunks `DashboardPage`, `DashboardLayout` e `FocusRuntime` antes da autenticação;
+após o login, esses módulos são carregados. O Dashboard mantém o runtime de foco
+acima de seu layout na árvore protegida. Não medi bytes por rota nesta etapa.
+
+### Arquitetura, autenticação e persistência
+
+A inspeção de `App.tsx` e dos módulos confirmou `React.lazy`/`Suspense` para
+Login, Dashboard, layout e FocusRuntime; `RouteChunkBoundary` e um estado
+acessível de carregamento estão na árvore. O runtime permanece no shell
+autenticado, independente da visibilidade ou montagem de `FocusCard`. Os testes
+Vitest e E2E passaram para recuperação do timer, mudanças de rota, widget
+oculto, logout/login e coordenação entre abas.
+
+A verificação de imports de produção não encontrou domínios importando
+Dashboard. Um teste de componente de notas importa o `dashboardDataSource` para
+exercitar integração, mas isso não aparece como dependência de produção. Não há
+uma ferramenta de detecção de ciclos instalada; a revisão estática de limites
+não encontrou ciclos óbvios, mas não equivale a uma análise automatizada
+completa do grafo de módulos.
+
+Os testes Vitest usam jsdom, `MemoryStorage` e reset dos stores/armazenamento;
+Playwright usa contextos isolados por teste. Os testes E2E interceptam
+`/api/v1/**` por `page.route` e usam respostas sintéticas. Portanto, os 34 E2E
+não são integração real com Spring Boot/PostgreSQL; nenhuma API backend nem
+banco foi acessado nesta etapa.
+
+O access token permanece no store em memória; o cliente envia Bearer, inclui
+cookies e obtém CSRF conforme os contratos existentes. A inspeção estática não
+encontrou tokens de autenticação gravados em `localStorage`. Os dados de
+produtividade e o timer ainda persistem no perfil local do navegador e não são
+isolados por usuário; isso continua como risco conhecido para perfis
+compartilhados e futura integração remota.
+
+### Fluxos funcionais, acessibilidade e responsividade
+
+Os 28 testes de regressão passaram em login/logout, sessão protegida, respostas
+401/429 simuladas, tarefas, hábitos, agenda, notas, projetos, busca, atalhos,
+preferências persistidas, Pomodoro ativo/pausado, comandos entre abas, FAB,
+Bottom Sheets e navegação. As APIs foram simuladas em todos esses fluxos.
+
+Os seis testes axe passaram cobrindo os 14 estados já definidos, sem violações
+detectadas nessas avaliações e sem regras axe desativadas. Os testes de layout
+passaram em 320×568, 360×800, 390×844, 768×1024, 1366×768 e orientação
+horizontal 568×320. Também passaram verificações de movimento reduzido, foco,
+áreas de toque e ampliação/espaçamento de texto previstos na suíte. Isso não
+substitui testes com leitores de tela, teclados virtuais, zoom real ou
+dispositivos físicos, nem estabelece conformidade WCAG integral.
+
+### Segurança, limitações e parecer
+
+Não houve alteração de backend, contratos, regras de negócio, dependências ou
+dados. O frontend passou em lint, typecheck, cobertura, build e Playwright no
+ambiente local. Permanecem sem validação: integração real com a API, desempenho
+por rota em dispositivo real, origem do aviso de preload, ciclos por ferramenta
+automatizada, leitores de tela, dispositivos físicos, zoom real e isolamento
+dos dados locais por usuário. Os bloqueadores de publicação do
+`PROJECT_STATUS.md` permanecem vigentes.
+
+A subetapa 10.3 está concluída para a validação automatizada local registrada.
+Isso não declara o produto pronto para produção. As etapas 10.4 (integração
+real), 10.5 (segurança/integridade), 10.6 (validação funcional) e 10.7
+(encerramento) continuam pendentes.

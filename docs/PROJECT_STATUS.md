@@ -10,8 +10,8 @@
 - Etapas 1–8 e subetapas documentais 9.1–9.7: concluídas em seus escopos
   registrados.
 - Etapa 10 — validação final consolidada do projeto: **em andamento**; as
-  subetapas 10.1 (ambiente) e 10.2 (backend) foram registradas em
-  [FINAL_VALIDATION.md](FINAL_VALIDATION.md). As etapas 10.3–10.7 permanecem
+  subetapas 10.1 (ambiente), 10.2 (backend) e 10.3 (frontend) foram registradas
+  em [FINAL_VALIDATION.md](FINAL_VALIDATION.md). As etapas 10.4–10.7 permanecem
   pendentes.
 - Concluir a revisão técnica não conclui as funcionalidades planejadas nem
   certifica prontidão de produção ou conformidade WCAG.
