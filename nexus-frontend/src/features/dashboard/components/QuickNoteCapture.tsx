@@ -64,7 +64,7 @@ function QuickNoteCapture() {
               placeholder="O que você deseja registrar?"
               maxLength={500}
               aria-label="Conteúdo da anotação"
-              className="min-h-32 w-full resize-y rounded-lg border border-border bg-background px-3 py-3 text-sm text-foreground placeholder:text-subtle focus:border-border focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-1 focus-visible:ring-offset-surface"
+              className="min-h-32 w-full resize-y rounded-lg border border-control bg-background px-3 py-3 text-sm text-foreground placeholder:text-subtle focus:border-primary focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-surface"
             />
 
             <div className="flex min-h-5 items-center justify-between gap-3">

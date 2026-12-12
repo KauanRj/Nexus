@@ -342,3 +342,109 @@ resolvidos nas etapas 8.2 e 8.3. Não declara conformidade WCAG integral.
 - Os testes cobrem Chromium headless e emulação mobile, não leitores de tela,
   navegadores adicionais ou aparelho físico. Sem axe-core, eles não comprovam
   conformidade WCAG.
+
+## Etapa 8.4 — contraste, cores e tipografia acessível
+
+### Método e combinações medidas
+
+Foram calculadas razões WCAG sobre cores sRGB renderizadas e fundos opacos
+efetivos, incluindo as superfícies escuras utilizadas por campos, labels,
+placeholders e diálogos. A composição do ring semitransparente foi calculada
+sobre `surface` antes de medir; o E2E também leu `getComputedStyle` em Chromium
+para confirmar que as cores e bordas atualizadas chegam ao DOM. Os cálculos são
+determinísticos para os estados descritos, mas não cobrem toda combinação de
+composição, navegador, brilho ou percepção individual.
+
+| Uso e combinação | Antes | Depois | Referência AA |
+|---|---:|---:|---:|
+| Texto auxiliar `#737373` em `#101010` | 4,01:1 | 5,96:1 (`#909090`) | 4,5:1 |
+| Texto auxiliar em `#141414` | 3,89:1 | 5,77:1 | 4,5:1 |
+| Texto auxiliar em `#171717` | 3,78:1 | 5,62:1 | 4,5:1 |
+| Texto auxiliar em `#202020` | 3,44:1 | 5,10:1 | 4,5:1 |
+| Texto auxiliar em `#262626` | 3,19:1 | 4,74:1 | 4,5:1 |
+| Texto branco no botão de exclusão `#EF4444` | 3,76:1 | 4,83:1 (`#DC2626`) | 4,5:1 |
+| Texto branco no hover destrutivo `#B91C1C` | — | 6,47:1 | 4,5:1 |
+| Borda de campo `#262626` em `#101010` | 1,26:1 | 3,41:1 (`#686868`) | 3:1 |
+| Borda de campo `#686868` em `#141414` | — | 3,31:1 | 3:1 |
+| Borda de campo `#686868` em `#171717` | — | 3,22:1 | 3:1 |
+| Ring primary a 50% composto sobre `#171717` | ~2,66:1 | 7,07:1 (`#10B981` sólido) | 3:1 |
+| Texto `#101010` sobre ação primária `#10B981` | — | 7,50:1 | 4,5:1 |
+
+Os requisitos 4,5:1 e 3:1 não se aplicam a controles inativos/desabilitados nas
+condições previstas pela WCAG; os estilos desabilitados existentes foram
+preservados. Os valores de estados desabilitados não foram usados para alegar
+passagem de contraste. Para botões vermelhos e campos ativos, os valores foram
+medidos no estado habilitado.
+
+### Correções e tokens
+
+- `--color-subtle`/`--subtle` mudou de `#737373` para `#909090`, mantendo
+  `foreground`, `muted`, Emerald `#10B981` e acento `#6EE7B7` intactos. Textos
+  auxiliares e placeholders dos cards e formulários, inclusive Agenda, agora
+  consomem o token em vez do hex antigo.
+- O token de ação destrutiva `--color-danger-action` é
+  `#DC2626`; a confirmação de exclusão usa texto branco com 4,83:1 e hover
+  `#B91C1C` com 6,47:1. O vermelho de identidade/status `#EF4444` continua
+  disponível para indicadores e ícones, sem ser usado para texto branco pequeno
+  nesse botão.
+- Foi criado `--color-control: #686868` para bordas necessárias à identificação
+  de campos e checkbox não selecionado. A borda neutra genérica `#262626` não
+  mudou para cards, divisórias e superfícies.
+- Rings de formulário que usavam `primary/50` passaram a usar o emerald sólido.
+  O campo de busca troca a sombra interna semitransparente por borda interna
+  sólida de 2 px. No Login, onde o ring decorativo segue translúcido, a borda
+  focalizada `#10B981` permanece opaca e fornece o indicador com contraste
+  suficiente. O outline medido no botão destrutivo é sólido, tem 2 px e offset
+  de 3 px; a razão calculada contra a superfície adjacente supera 3:1. Não foi
+  removido outline sem alternativa.
+- Os contornos de seleção e foco continuam acompanhados pelos estados nativos
+  `checked`, `aria-pressed`, texto de status ou valores acessíveis. Cores de
+  categorias e progresso não são a única fonte de informação nos componentes
+  examinados. Não foi necessário alterar regras de negócio ou adicionar
+  ícones/padrões redundantes nesta subetapa.
+
+### Tipografia, zoom e validação visual
+
+DM Sans, Manrope, seus pesos e fallbacks não foram alterados; hospedagem local
+de WOFF2 licenciados/verificáveis permanece pendente conforme a auditoria de
+performance. Não foi adicionada fonte externa. Em um teste Chromium com viewport
+de 320 × 700 CSS px, a raiz de fonte foi ampliada para 200% e aplicados os
+ajustes de espaçamento do critério 1.4.12 (line-height 1,5; letter-spacing
+0,12em; word-spacing 0,16em; espaçamento entre parágrafos de 2em). Login,
+campos e botão de envio permaneceram visíveis e `scrollWidth` não excedeu
+`clientWidth` no documento e `#root`. Isto valida um estado representativo e
+não substitui a checagem manual de todas as rotas a 200%/400%; truncamentos
+intencionais de prévias e cartões ainda dependem de inspeção contextual.
+
+Os testes de Chromium verificam por cálculo de contraste o placeholder, borda
+de campo, borda em foco e botão destrutivo, além do outline do foco no botão de
+confirmação. Também validam reflow com ampliação e espaçamento de texto. No
+ensaio visual automatizado não houve overflow horizontal ou desaparecimento
+dos controles verificados. Não foram guardadas screenshots comparativas; a
+validação visual ocorreu nas páginas renderizadas durante os testes.
+
+### Evidências e resultados 8.4
+
+- Adicionados dois testes Playwright Chromium; utilizam mocks das respostas da
+  API, sem backend ou banco. Suíte total: **23 testes E2E aprovados** (21
+  anteriores + 2 novos).
+- Vitest: **165 testes aprovados**, preservando a suíte anterior; nenhuma regra
+  de negócio foi alterada.
+- Typecheck da aplicação, typecheck E2E, ESLint e build passaram. Build Vite:
+  maior chunk JavaScript **353,54 kB** (sem mudança); CSS **55,91 kB**, contra
+  56,55 kB no build registrado na etapa 8.3. Não houve dependências adicionadas.
+- Cobertura V8 após a execução: **88,08% linhas**, **85,62% statements**,
+  **81,62% branches** e **84,30% funções** (165 testes, 35 arquivos). O total
+  de linhas permanece no mesmo valor registrado após 8.3; os dois testes novos
+  desta subetapa são E2E e não alteram a instrumentação Vitest.
+
+### Pendências e critérios relacionados
+
+As mudanças tratam principalmente WCAG 2.2 **1.4.3 Contrast (Minimum)**,
+**1.4.11 Non-text Contrast**, **1.4.12 Text Spacing**, **1.4.4 Resize Text**,
+**1.4.10 Reflow** e **2.4.7 Focus Visible**. As verificações automáticas não
+comprovam conformidade integral. Ficam pendentes a revisão de zoom/reflow em
+todas as telas e estados, teste em aparelho físico, validação com leitor de
+tela e inspeção de cores em modos de alto contraste/sistema. A paleta principal
+Dark Emerald e as fontes permanecem como antes; não se conclui conformidade
+WCAG apenas pelos rácios e testes do Chromium.

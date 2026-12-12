@@ -63,7 +63,7 @@ function AgendaCard({ order, visible, compactPair = false }: { order: number; vi
             <CalendarDays size={17} className="text-[#10B981]" />
             <h3 className="font-semibold text-[#EDEDED]">Agenda</h3>
           </div>
-          <p className="hidden text-sm text-[#737373] md:block">
+          <p className="hidden text-sm text-subtle md:block">
             Seus próximos compromissos
           </p>
         </div>
@@ -89,7 +89,7 @@ function AgendaCard({ order, visible, compactPair = false }: { order: number; vi
             <p className="text-sm font-medium text-[#A3A3A3]">
               Nenhum evento agendado
             </p>
-            <p className="mt-1 text-xs text-[#737373]">
+            <p className="mt-1 text-xs text-subtle">
               Seus próximos compromissos aparecerão aqui
             </p>
           </li>
@@ -121,7 +121,7 @@ function AgendaCard({ order, visible, compactPair = false }: { order: number; vi
                 </p>
 
                 {event.description && (
-                  <p className="mt-1 hidden truncate text-xs text-[#737373] md:block">
+                  <p className="mt-1 hidden truncate text-xs text-subtle md:block">
                     {event.description}
                   </p>
                 )}
@@ -141,7 +141,7 @@ function AgendaCard({ order, visible, compactPair = false }: { order: number; vi
                 type="button"
                 onClick={() => { void deleteEvent(event.id) }}
                 aria-label={`Excluir evento ${event.title}`}
-                className="rounded-lg p-2 text-[#737373] transition hover:bg-red-500/10 hover:text-red-400"
+                className="rounded-lg p-2 text-subtle transition hover:bg-red-500/10 hover:text-red-400"
               >
                 <Trash2 size={15} />
               </button>

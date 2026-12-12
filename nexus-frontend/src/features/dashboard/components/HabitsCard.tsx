@@ -271,7 +271,7 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-all md:h-9 md:w-9 ${
                         completedToday
                           ? 'border-primary bg-primary text-background'
-                          : 'border-border text-muted hover:border-primary hover:text-primary'
+                          : 'border-control text-muted hover:border-primary hover:text-primary'
                       }`}
                     >
                       <Check size={17} />

@@ -21,7 +21,7 @@ export default function TaskList({ tasks, onToggle, onDelete }: TaskListProps) {
                 aria-label={`${task.completed ? 'Reabrir' : 'Concluir'} tarefa: ${task.title}`}
                 className="peer sr-only"
               />
-              <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background ${task.completed ? 'border-primary bg-primary text-background' : 'border-border'}`}>
+              <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background ${task.completed ? 'border-primary bg-primary text-background' : 'border-control'}`}>
                 {task.completed && <Check size={13} strokeWidth={3} />}
               </span>
               <span className="min-w-0 flex-1">

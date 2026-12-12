@@ -88,7 +88,7 @@ function ProjectDeleteConfirmation({
         </div>
         <div className="flex justify-end gap-2">
           <button ref={cancelRef} type="button" onClick={onCancel} className="h-9 rounded-lg px-3 text-xs font-semibold text-muted hover:bg-surface-hover">Cancelar</button>
-          <button type="button" onClick={onConfirm} className="h-9 rounded-lg bg-red-500 px-3 text-xs font-semibold text-white transition-colors hover:bg-red-600">Excluir projeto</button>
+          <button type="button" onClick={onConfirm} className="h-9 rounded-lg bg-danger-action px-3 text-xs font-semibold text-white transition-colors hover:bg-red-700">Excluir projeto</button>
         </div>
       </motion.div>
     </motion.div>

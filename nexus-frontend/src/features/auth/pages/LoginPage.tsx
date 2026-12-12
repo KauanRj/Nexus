@@ -226,7 +226,7 @@ function LoginPage() {
                     aria-describedby={errors.email ? 'email-error' : undefined}
                     {...register('email')}
                     className={`h-12 w-full rounded-xl border bg-[#141414] pl-11 pr-4 text-base text-foreground outline-none transition-all placeholder:text-subtle hover:border-border-hover focus:border-primary focus:ring-4 focus:ring-primary/10 md:text-sm ${
-                      errors.email ? 'border-danger' : 'border-border'
+                      errors.email ? 'border-danger' : 'border-control'
                     }`}
                   />
                 </div>
@@ -272,7 +272,7 @@ function LoginPage() {
                     aria-describedby={errors.password ? 'password-error' : undefined}
                     {...register('password')}
                     className={`h-12 w-full rounded-xl border bg-[#141414] pl-11 pr-12 text-base text-foreground outline-none transition-all placeholder:text-subtle hover:border-border-hover focus:border-primary focus:ring-4 focus:ring-primary/10 md:text-sm ${
-                      errors.password ? 'border-danger' : 'border-border'
+                      errors.password ? 'border-danger' : 'border-control'
                     }`}
                   />
 

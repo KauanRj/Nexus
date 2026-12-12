@@ -34,7 +34,7 @@ export default function TaskForm({ open, task, setTask, result, onClose, onCance
               onChange={(event) => setTask((current) => ({ ...current, title: event.target.value }))}
               maxLength={100}
               required
-              className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground placeholder:text-subtle focus:border-border focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 md:h-10"
+              className="h-11 w-full rounded-lg border border-control bg-surface px-3 text-sm text-foreground placeholder:text-subtle focus:border-primary focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -44,7 +44,7 @@ export default function TaskForm({ open, task, setTask, result, onClose, onCance
                 id="new-task-category"
                 value={task.category}
                 onChange={(event) => setTask((current) => ({ ...current, category: event.target.value }))}
-                className="h-11 min-w-0 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground focus:border-border focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 md:h-10"
+                className="h-11 min-w-0 w-full rounded-lg border border-control bg-surface px-3 text-sm text-foreground focus:border-primary focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10"
               >
                 <option value="Pessoal">Pessoal</option>
                 <option value="Estudos">Estudos</option>
@@ -59,7 +59,7 @@ export default function TaskForm({ open, task, setTask, result, onClose, onCance
                 value={task.time}
                 onChange={(event) => setTask((current) => ({ ...current, time: event.target.value }))}
                 required
-                className="h-11 min-w-0 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground focus:border-border focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 md:h-10"
+                className="h-11 min-w-0 w-full rounded-lg border border-control bg-surface px-3 text-sm text-foreground focus:border-primary focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10"
               />
             </div>
           </div>

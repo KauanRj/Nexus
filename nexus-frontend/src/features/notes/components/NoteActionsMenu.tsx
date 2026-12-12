@@ -106,7 +106,7 @@ export default function NoteActionsMenu({ note, onUpdate, onDelete }: NoteAction
                 onChange={(event) => setDraft(event.target.value)}
                 aria-label="Conteúdo da anotação"
                 aria-describedby={!draft.trim() ? 'note-empty-error' : undefined}
-                className="min-h-40 w-full resize-y rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground outline-none placeholder:text-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="min-h-40 w-full resize-y rounded-xl border border-control bg-background px-3 py-3 text-sm text-foreground outline-none placeholder:text-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               />
               {!draft.trim() && <p id="note-empty-error" className="mt-2 text-xs text-danger" role="alert">A anotação não pode ficar vazia.</p>}
             </div>

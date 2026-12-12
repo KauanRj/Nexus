@@ -37,7 +37,7 @@ export default function ProjectForm({ open, editing, form, setForm, result, onCl
               value={form.name}
               onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
               placeholder="Ex: Novo portfólio"
-              className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-subtle focus:border-border focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 md:h-10"
+              className="h-11 w-full rounded-lg border border-control bg-background px-3 text-sm text-foreground placeholder:text-subtle focus:border-primary focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10"
             />
           </div>
           <div>
@@ -49,7 +49,7 @@ export default function ProjectForm({ open, editing, form, setForm, result, onCl
               value={form.description}
               onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
               placeholder="Sobre o que é este projeto?"
-              className="min-h-20 w-full resize-y rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-subtle focus:border-border focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="min-h-20 w-full resize-y rounded-lg border border-control bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-subtle focus:border-primary focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             />
           </div>
 
@@ -63,7 +63,7 @@ export default function ProjectForm({ open, editing, form, setForm, result, onCl
                   const status = projectStatusSchema.safeParse(event.target.value)
                   if (status.success) setForm((current) => ({ ...current, status: status.data }))
                 }}
-                className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:border-border focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 md:h-10"
+                className="h-11 w-full rounded-lg border border-control bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10"
               >
                 <option value="active">Em andamento</option>
                 <option value="paused">Pausado</option>
@@ -77,7 +77,7 @@ export default function ProjectForm({ open, editing, form, setForm, result, onCl
                 type="date"
                 value={form.dueDate ?? ''}
                 onChange={(event) => setForm((current) => ({ ...current, dueDate: event.target.value || undefined }))}
-                className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:border-border focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 md:h-10"
+                className="h-11 w-full rounded-lg border border-control bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10"
               />
             </div>
           </div>
