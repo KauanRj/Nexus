@@ -147,4 +147,3 @@ versão do produto.
 Um `CHANGELOG.md` pode ser criado quando a primeira versão/release for decidida;
 não registrar nele versões fictícias ou retrospectivas sem evidência. Não
 alterar versões dos manifestos ou criar tags/releases sem autorização.
-
