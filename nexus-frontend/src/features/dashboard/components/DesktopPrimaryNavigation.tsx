@@ -6,9 +6,23 @@ import useDismissibleLayer from '../../../shared/hooks/useDismissibleLayer'
 
 export default function DesktopPrimaryNavigation() {
   const rootRef = useRef<HTMLElement>(null)
+  const triggerRefs = useRef(new Map<NavigationCategory, HTMLButtonElement>())
   const [activeMenu, setActiveMenu] = useState<NavigationCategory | null>(null)
 
-  useDismissibleLayer(activeMenu !== null, rootRef, () => setActiveMenu(null))
+  useDismissibleLayer(
+    activeMenu !== null,
+    rootRef,
+    () => setActiveMenu(null),
+    () => {
+      if (activeMenu) triggerRefs.current.get(activeMenu)?.focus()
+      setActiveMenu(null)
+    },
+  )
+
+  function closeMenuToTrigger(label: NavigationCategory) {
+    setActiveMenu(null)
+    triggerRefs.current.get(label)?.focus()
+  }
 
   return (
     <nav ref={rootRef} aria-label="Navegação principal" className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-visible px-1 py-2 sm:overflow-visible sm:px-2">
@@ -18,6 +32,10 @@ export default function DesktopPrimaryNavigation() {
         return (
           <div key={label} className="relative shrink-0">
             <button
+              ref={(element) => {
+                if (element) triggerRefs.current.set(label, element)
+                else triggerRefs.current.delete(label)
+              }}
               type="button"
               onClick={() => setActiveMenu((current) => current === label ? null : label)}
               aria-expanded={isActive}
@@ -47,7 +65,7 @@ export default function DesktopPrimaryNavigation() {
                           <button
                             key={itemLabel}
                             type="button"
-                            onClick={() => setActiveMenu(null)}
+                            onClick={() => closeMenuToTrigger(label)}
                             className="group flex min-h-[112px] flex-col items-start rounded-xl border border-transparent bg-background/60 p-3 text-left transition-all duration-200 hover:border-primary/20 hover:bg-surface-hover"
                           >
                             <div className="mb-3 flex w-full items-center justify-between">

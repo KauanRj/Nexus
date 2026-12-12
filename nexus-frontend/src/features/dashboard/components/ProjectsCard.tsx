@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from 'react'
+import { memo, useRef, useState, type RefObject } from 'react'
 import type { FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
@@ -13,7 +13,7 @@ import {
   useProjectStore,
 } from '../../projects/stores/projectStore'
 import useDashboardCreateRequest from '../hooks/useDashboardCreateRequest'
-import useDismissibleLayer from '../../../shared/hooks/useDismissibleLayer'
+import useModalFocus from '../../../shared/hooks/useModalFocus'
 import { dashboardDataSource } from '../data/dashboardDataSource'
 import type { DataResult } from '../data/contracts'
 import DataResultFeedback from '../../../shared/components/DataResultFeedback'
@@ -29,6 +29,72 @@ const emptyProject: ProjectInput = {
   dueDate: undefined,
 }
 
+function ProjectDeleteConfirmation({
+  project,
+  result,
+  onCancel,
+  onConfirm,
+  cancelRef,
+  fallbackRef,
+}: {
+  project: Project
+  result: DataResult | null
+  onCancel: () => void
+  onConfirm: () => void
+  cancelRef: RefObject<HTMLButtonElement | null>
+  fallbackRef: RefObject<HTMLButtonElement | null>
+}) {
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useModalFocus(true, dialogRef, {
+    onEscape: onCancel,
+    initialFocusRef: cancelRef,
+    fallbackFocusRef: fallbackRef,
+  })
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18 }}
+      onPointerDown={(event) => { if (event.target === event.currentTarget) onCancel() }}
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      role="presentation"
+    >
+      <motion.div
+        ref={dialogRef}
+        initial={{ opacity: 0, y: 12, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 8, scale: 0.98 }}
+        transition={{ duration: 0.2, ease: 'easeOut' }}
+        aria-labelledby="delete-project-title"
+        aria-describedby="delete-project-description"
+        aria-modal="true"
+        role="dialog"
+        tabIndex={-1}
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-sm space-y-4 overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-2xl sm:p-6"
+      >
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-400">
+            <Trash2 size={18} />
+          </div>
+          <div>
+            <h2 id="delete-project-title" className="text-base font-semibold">Excluir projeto?</h2>
+            <p id="delete-project-description" className="mt-1 text-sm text-muted">
+              “{project.name}” será removido permanentemente deste dispositivo.
+            </p>
+            <div className="mt-3"><DataResultFeedback result={result} /></div>
+          </div>
+        </div>
+        <div className="flex justify-end gap-2">
+          <button ref={cancelRef} type="button" onClick={onCancel} className="h-9 rounded-lg px-3 text-xs font-semibold text-muted hover:bg-surface-hover">Cancelar</button>
+          <button type="button" onClick={onConfirm} className="h-9 rounded-lg bg-red-500 px-3 text-xs font-semibold text-white transition-colors hover:bg-red-600">Excluir projeto</button>
+        </div>
+      </motion.div>
+    </motion.div>
+  )
+}
+
 function ProjectsCard({ order, visible, compactPair = false }: { order: number; visible: boolean; compactPair?: boolean }) {
   const projects = useProjectStore((state) => state.projects)
   const [formOpen, setFormOpen] = useState(false)
@@ -36,15 +102,12 @@ function ProjectsCard({ order, visible, compactPair = false }: { order: number; 
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null)
   const [form, setForm] = useState<ProjectInput>(emptyProject)
   const [mutationResult, setMutationResult] = useState<DataResult | null>(null)
-  const deleteDialogRef = useRef<HTMLDivElement>(null)
-
-  const modalOpen = deleteTarget !== null
+  const createProjectButtonRef = useRef<HTMLButtonElement>(null)
+  const cancelDeleteButtonRef = useRef<HTMLButtonElement>(null)
 
   useDashboardCreateRequest('project', () => {
     openCreateForm()
   })
-
-  useDismissibleLayer(modalOpen, deleteDialogRef, () => setDeleteTarget(null))
 
   function openCreateForm() {
     setMutationResult(null)
@@ -111,6 +174,7 @@ function ProjectsCard({ order, visible, compactPair = false }: { order: number; 
           </div>
         </div>
         <button
+          ref={createProjectButtonRef}
           type="button"
           onClick={openCreateForm}
           className="flex h-9 shrink-0 items-center gap-1 rounded-lg bg-primary px-2.5 text-[11px] font-semibold text-background transition-colors hover:bg-primary-hover md:gap-1.5 md:px-3 md:text-xs"
@@ -127,44 +191,15 @@ function ProjectsCard({ order, visible, compactPair = false }: { order: number; 
       {createPortal(
         <AnimatePresence>
           {deleteTarget && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
-              className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-              role="presentation"
-            >
-                <motion.div
-                  ref={deleteDialogRef}
-                  key="project-delete-confirmation"
-                  initial={{ opacity: 0, y: 12, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                  transition={{ duration: 0.2, ease: 'easeOut' }}
-                  aria-labelledby="delete-project-title"
-                  aria-describedby="delete-project-description"
-                  role="dialog"
-                  className="max-h-[calc(100dvh-2rem)] w-full max-w-sm space-y-4 overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-2xl sm:p-6"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-400">
-                      <Trash2 size={18} />
-                    </div>
-                    <div>
-                      <h2 id="delete-project-title" className="text-base font-semibold">Excluir projeto?</h2>
-                      <p id="delete-project-description" className="mt-1 text-sm text-muted">
-                        “{deleteTarget.name}” será removido permanentemente deste dispositivo.
-                      </p>
-                      <div className="mt-3"><DataResultFeedback result={mutationResult} /></div>
-                    </div>
-                  </div>
-                  <div className="flex justify-end gap-2">
-                    <button type="button" onClick={() => setDeleteTarget(null)} className="h-9 rounded-lg px-3 text-xs font-semibold text-muted hover:bg-surface-hover">Cancelar</button>
-                    <button type="button" onClick={handleDelete} className="h-9 rounded-lg bg-red-500 px-3 text-xs font-semibold text-white transition-colors hover:bg-red-600">Excluir projeto</button>
-                  </div>
-                </motion.div>
-            </motion.div>
+            <ProjectDeleteConfirmation
+              key="project-delete-confirmation"
+              project={deleteTarget}
+              result={mutationResult}
+              onCancel={() => setDeleteTarget(null)}
+              onConfirm={() => { void handleDelete() }}
+              cancelRef={cancelDeleteButtonRef}
+              fallbackRef={createProjectButtonRef}
+            />
           )}
         </AnimatePresence>,
         document.body,

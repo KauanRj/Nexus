@@ -31,6 +31,9 @@ export default function DashboardLayout() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <a href="#dashboard-main" className="sr-only fixed left-4 top-4 z-[200] rounded-lg bg-surface px-4 py-3 text-sm font-semibold text-foreground shadow-xl focus:not-sr-only focus:outline-none focus:ring-2 focus:ring-primary">
+        Pular para o conteúdo principal
+      </a>
       <DesktopHeader
         profile={profile}
         profileOpen={activeProfileMenu && !isMobileViewport}
@@ -55,7 +58,7 @@ export default function DashboardLayout() {
           <DashboardGreetingBar onSearch={openSearch} onQuickCapture={openQuickCapture} />
           <GlobalSearch open={globalSearchOpen} onClose={closeSearch} />
           <QuickNoteCapture />
-          <main className="min-w-0 py-4 md:py-7">
+          <main id="dashboard-main" tabIndex={-1} className="min-w-0 py-4 outline-none md:py-7">
             <Outlet />
           </main>
         </div>

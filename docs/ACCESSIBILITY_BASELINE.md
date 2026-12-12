@@ -272,3 +272,73 @@ atalho em campos editáveis (8.3).
 
 O scanner DOM/CDP foi temporário e heurístico; não substitui axe, leitor de tela,
 testes manuais de teclado em todas as rotas ou avaliação WCAG completa.
+
+## Atualização da etapa 8.3 — teclado e gerenciamento de foco
+
+A atualização abaixo complementa e substitui os achados do baseline que foram
+resolvidos nas etapas 8.2 e 8.3. Não declara conformidade WCAG integral.
+
+- `useModalFocus` e `overlayLayers` centralizam foco inicial, ciclo de Tab e
+  Shift+Tab, Escape da camada superior, retorno ao acionador e fallback quando
+  ele foi removido. Enquanto há diálogo modal, o `#root` fica `inert` e a
+  rolagem do documento é bloqueada; os valores anteriores são restaurados ao
+  fechar a última camada.
+- O hook é montado dentro dos filhos mantidos por `AnimatePresence`. Assim, a
+  camada segue ativa durante a saída animada, e o foco/fundo só são liberados
+  quando o diálogo sai do DOM. `BottomSheet`, busca global e confirmação de
+  exclusão de projeto compartilham o comportamento. `aria-modal="true"` é usado
+  nessas superfícies porque o foco é contido e a aplicação de fundo fica inerte.
+- O Bottom Sheet restaura o acionador quando ele continua disponível. Para
+  ações rápidas que desaparecem após abrir um formulário, retorna ao FAB; se o
+  acionador da confirmação de exclusão do projeto for removido, retorna ao
+  botão “Novo projeto” e, se indisponível, ao `main` do Dashboard.
+- `useDismissibleLayer` registra disclosures na mesma pilha. Somente o overlay
+  ativo responde a Escape ou clique externo. Escape no mega menu e no popover
+  desktop do perfil retorna o foco ao respectivo acionador. O perfil desktop é
+  um `group` não modal, enquanto o perfil mobile permanece um diálogo modal.
+- A Command Palette mantém o foco inicial no campo, navegação por resultados e
+  retorno ao acionador. O atalho Ctrl/Command+K não é interceptado em inputs,
+  textareas, selects, `contenteditable` ou controles `textbox`.
+- O shell autenticado agora oferece o link “Pular para o conteúdo principal”,
+  visível ao receber foco e direcionado ao `main` com foco programático.
+- Os `autoFocus` nativos foram removidos dos campos dentro de diálogos; o hook
+  aplica o foco inicial depois de registrar o elemento acionador, evitando que
+  o próprio campo seja capturado como origem e quebrando a restauração.
+
+### Evidências e validação 8.3
+
+- Vitest: **165 testes aprovados** (161 anteriores + 4 novos; 35 arquivos).
+  Os testes novos verificam foco inicial/retorno, ciclo Tab/Shift+Tab, fallback
+  quando o acionador é removido, Escape somente na camada superior e proteção
+  do Ctrl+K em campos editáveis.
+- Playwright Chromium: **21 testes aprovados** (17 anteriores + 4 novos). Os
+  novos fluxos validam teclado e foco na confirmação de projeto, Command
+  Palette, link de salto, mega menu e Bottom Sheets de perfil, busca e tarefa
+  em viewport mobile de 390 × 844. As APIs foram simuladas; nenhum backend ou
+  banco foi usado.
+- Typecheck da aplicação e E2E, ESLint, build, Vitest, cobertura e E2E passaram.
+  Cobertura V8: **88,08% linhas**, **85,62% instruções**, **81,62% branches** e
+  **84,30% funções**. A referência da etapa 8.2 era 85,86% de linhas; a métrica
+  mudou também com os novos arquivos/instrumentação e não representa qualidade
+  de acessibilidade.
+- Build de produção: maior chunk **353,54 kB**, igual à medição 8.2. CSS
+  **56,55 kB** (56,01 kB em 8.2); o chunk compartilhado identificado como
+  `useDashboardCreateRequest` passou de 43,96 kB para 46,23 kB, incorporando a
+  infraestrutura compartilhada. Não houve nova dependência.
+- Em desktop Chromium, Tab no Dashboard alcançou o link de salto; Enter levou o
+  foco ao `main`. Tab/Shift+Tab nos diálogos circularam entre controles, Escape
+  fechou somente a camada superior e restaurou o foco. No mobile emulado, os
+  Bottom Sheets mantiveram o fundo inerte e devolveram o foco ao acionador ou
+  fallback adequado. Os E2E usam API simulada, sem backend real.
+
+### Pendências após 8.3
+
+- A revisão de contraste quantitativo dos indicadores de foco continua na 8.4;
+  não houve alteração da paleta nem dos tokens nesta etapa.
+- O atalho foi protegido em campos editáveis, mas ainda não há opção de
+  remapeamento/desativação. Não foi observada colisão nos fluxos cobertos.
+- Itens de mega menu sem destino real ainda são uma limitação funcional
+  documentada; não foram criadas rotas fictícias nesta etapa.
+- Os testes cobrem Chromium headless e emulação mobile, não leitores de tela,
+  navegadores adicionais ou aparelho físico. Sem axe-core, eles não comprovam
+  conformidade WCAG.

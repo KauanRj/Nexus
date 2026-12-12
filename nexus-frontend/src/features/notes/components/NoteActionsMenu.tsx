@@ -102,7 +102,6 @@ export default function NoteActionsMenu({ note, onUpdate, onDelete }: NoteAction
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               <textarea
-                autoFocus
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 aria-label="Conteúdo da anotação"

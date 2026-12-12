@@ -32,7 +32,6 @@ export default function ProjectForm({ open, editing, form, setForm, result, onCl
             <label htmlFor="project-name" className="mb-1.5 block text-xs font-medium text-muted">Nome</label>
             <input
               id="project-name"
-              autoFocus
               required
               maxLength={80}
               value={form.name}

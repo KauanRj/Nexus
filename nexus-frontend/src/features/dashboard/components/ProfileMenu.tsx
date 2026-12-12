@@ -80,7 +80,7 @@ function ProfileMenu(props: ProfileMenuProps) {
 
   if (variant === 'sheet') {
     return (
-      <BottomSheet open={open} onClose={onClose} labelledBy="mobile-profile-title" panelClassName="md:max-w-md">
+      <BottomSheet open={open} onClose={onClose} labelledBy="mobile-profile-title" panelId="mobile-profile-dialog" panelClassName="md:max-w-md">
         <h2 id="mobile-profile-title" className="sr-only">Menu do perfil</h2>
         <MenuContents {...props} mobile />
       </BottomSheet>
@@ -91,11 +91,12 @@ function ProfileMenu(props: ProfileMenuProps) {
     <AnimatePresence>
       {open && (
         <motion.div
+          id="desktop-profile-popover"
           initial={{ opacity: 0, y: -6, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -4, scale: 0.98 }}
           transition={{ duration: 0.16 }}
-          role="dialog"
+          role="group"
           aria-label="Menu do perfil"
           className="absolute right-0 top-full z-[70] mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl"
         >

@@ -23,6 +23,7 @@ import type { DashboardSearchResult } from '../search/dashboardSearch'
 import { dashboardQuickActions } from '../search/searchConfig'
 import { navigateToSearchResult, runDashboardQuickAction } from '../search/searchNavigation'
 import type { DataResult } from '../data/contracts'
+import useModalFocus from '../../../shared/hooks/useModalFocus'
 
 interface GlobalSearchProps {
   open: boolean
@@ -34,7 +35,6 @@ function GlobalSearchDialog({ onClose }: Pick<GlobalSearchProps, 'onClose'>) {
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
-  const previousFocus = useRef<HTMLElement | null>(null)
   const tasks = useTaskStore((state) => state.tasks)
   const habits = useHabitStore((state) => state.habits)
   const events = useAgendaStore((state) => state.events)
@@ -49,18 +49,7 @@ function GlobalSearchDialog({ onClose }: Pick<GlobalSearchProps, 'onClose'>) {
   const selectableCount = query.trim() ? results.length : dashboardQuickActions.length
   const groupedResults = useMemo(() => groupDashboardSearchResults(results), [results])
 
-  useEffect(() => {
-    previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const frame = window.requestAnimationFrame(() => inputRef.current?.focus())
-
-    return () => {
-      window.cancelAnimationFrame(frame)
-      document.body.style.overflow = previousOverflow
-      if (previousFocus.current?.isConnected) previousFocus.current.focus()
-    }
-  }, [])
+  useModalFocus(true, dialogRef, { onEscape: closePalette, initialFocusRef: inputRef })
 
   useEffect(() => {
     document.getElementById(`global-search-item-${activeIndex}`)?.scrollIntoView({ block: 'nearest' })
@@ -88,23 +77,7 @@ function GlobalSearchDialog({ onClose }: Pick<GlobalSearchProps, 'onClose'>) {
   }
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Tab' && dialogRef.current) {
-      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-      )).filter((element) => element.getClientRects().length > 0)
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last?.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first?.focus()
-      }
-    } else if (event.key === 'Escape') {
-      event.preventDefault()
-      closePalette()
-    } else if (event.key === 'ArrowDown' && selectableCount > 0) {
+    if (event.key === 'ArrowDown' && selectableCount > 0) {
       event.preventDefault()
       setActiveIndex((current) => (current + 1) % selectableCount)
     } else if (event.key === 'ArrowUp' && selectableCount > 0) {
@@ -126,7 +99,7 @@ function GlobalSearchDialog({ onClose }: Pick<GlobalSearchProps, 'onClose'>) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-      onMouseDown={(event) => {
+          onPointerDown={(event) => {
             if (event.target === event.currentTarget) closePalette()
           }}
             className="fixed inset-0 z-[100] flex items-stretch justify-center overflow-hidden bg-background md:items-start md:overflow-y-auto md:bg-black/60 md:px-4 md:pb-8 md:pt-[16vh] md:backdrop-blur-sm"
@@ -142,6 +115,7 @@ function GlobalSearchDialog({ onClose }: Pick<GlobalSearchProps, 'onClose'>) {
             aria-modal="true"
             aria-label="Buscar em tudo"
             ref={dialogRef}
+            tabIndex={-1}
             className="flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:h-auto md:max-h-[calc(100dvh-2rem)] md:max-w-2xl md:rounded-2xl md:border md:border-border md:bg-surface md:pt-0 md:pb-0 md:shadow-2xl"
           >
             <div id="global-search-field" className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2 transition-colors md:gap-3 md:px-5 md:py-4">

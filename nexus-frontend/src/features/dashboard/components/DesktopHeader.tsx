@@ -27,8 +27,9 @@ function DesktopHeader({
   onLogout,
 }: DesktopHeaderProps) {
   const profileRef = useRef<HTMLDivElement>(null)
+  const profileTriggerRef = useRef<HTMLButtonElement>(null)
   const closeProfile = useCallback(() => onCloseProfile(), [onCloseProfile])
-  useDismissibleLayer(profileOpen, profileRef, closeProfile)
+  useDismissibleLayer(profileOpen, profileRef, closeProfile, () => profileTriggerRef.current?.focus())
 
   return (
     <header className="hidden border-b border-border bg-surface md:sticky md:top-0 md:z-50 md:block">
@@ -42,11 +43,12 @@ function DesktopHeader({
 
         <div ref={profileRef} className="relative shrink-0">
           <button
+            ref={profileTriggerRef}
             type="button"
             title="Meu perfil"
             aria-label="Abrir menu do perfil"
-            aria-haspopup="dialog"
             aria-expanded={profileOpen}
+            aria-controls={profileOpen ? 'desktop-profile-popover' : undefined}
             onClick={onToggleProfile}
             className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-sm font-bold transition-all hover:border-primary/50 hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >

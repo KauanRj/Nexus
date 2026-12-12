@@ -52,7 +52,6 @@ function QuickNoteCapture() {
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain">
             <textarea
               id="quick-note-content"
-              autoFocus
               rows={6}
               value={content}
               onChange={(event) => setContent(event.target.value)}

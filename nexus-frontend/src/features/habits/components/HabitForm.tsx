@@ -26,7 +26,7 @@ export default function HabitForm({ open, habit, setHabit, result, onClose, onCa
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain">
           <div>
             <label htmlFor="new-habit-name" className="mb-1.5 block text-xs font-medium text-muted">Nome do hábito</label>
-            <input id="new-habit-name" type="text" placeholder="Ex: Ler 20 minutos..." value={habit.title} onChange={(event) => setHabit((current) => ({ ...current, title: event.target.value }))} maxLength={80} required autoFocus className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-subtle focus:border-border focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 md:h-10" />
+            <input id="new-habit-name" type="text" placeholder="Ex: Ler 20 minutos..." value={habit.title} onChange={(event) => setHabit((current) => ({ ...current, title: event.target.value }))} maxLength={80} required className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-subtle focus:border-border focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 md:h-10" />
           </div>
           <div>
             <label htmlFor="new-habit-time" className="mb-1.5 block text-xs font-medium text-muted">Horário</label>

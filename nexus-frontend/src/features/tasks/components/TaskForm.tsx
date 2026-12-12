@@ -34,7 +34,6 @@ export default function TaskForm({ open, task, setTask, result, onClose, onCance
               onChange={(event) => setTask((current) => ({ ...current, title: event.target.value }))}
               maxLength={100}
               required
-              autoFocus
               className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground placeholder:text-subtle focus:border-border focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 md:h-10"
             />
           </div>

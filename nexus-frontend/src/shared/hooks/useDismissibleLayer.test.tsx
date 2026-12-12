@@ -20,7 +20,7 @@ describe('useDismissibleLayer', () => {
     fireEvent.pointerDown(document.body)
     expect(onDismiss).toHaveBeenCalledOnce()
 
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(onDismiss).toHaveBeenCalledTimes(2)
   })
 
@@ -29,7 +29,7 @@ describe('useDismissibleLayer', () => {
     render(<DismissibleHarness enabled={false} onDismiss={onDismiss} />)
 
     fireEvent.pointerDown(document.body)
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(document, { key: 'Escape' })
 
     expect(onDismiss).not.toHaveBeenCalled()
   })
@@ -40,7 +40,7 @@ describe('useDismissibleLayer', () => {
     unmount()
 
     fireEvent.pointerDown(document.body)
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(document, { key: 'Escape' })
 
     expect(onDismiss).not.toHaveBeenCalled()
   })

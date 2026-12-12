@@ -104,6 +104,7 @@ export default function MobileLayout({ children, onSearch, onNotifications, onPr
                   transition={{ duration: 0.16, delay: index * 0.025 }}
                   onClick={() => {
                     setActionsOpen(false)
+                    fabRef.current?.focus()
                     onCreate(target)
                   }}
                   className="flex min-h-11 items-center gap-3 rounded-xl border border-border bg-surface px-3 text-left text-sm font-semibold text-foreground shadow-lg transition-colors hover:border-primary/30 hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
