@@ -100,3 +100,34 @@ test('mantém o reflow utilizável com ampliação e espaçamento de texto WCAG'
   expect(widths.document).toBeLessThanOrEqual(widths.viewport)
   expect(widths.root).toBeLessThanOrEqual(widths.viewport)
 })
+
+test('mantém navegação e Dashboard acessíveis com texto ampliado em 320 CSS px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await mockNexusApi(page)
+  await page.goto('/dashboard')
+  await expect(page).toHaveURL(/\/login$/)
+  await page.getByRole('textbox', { name: 'Endereço de email' }).fill(`reflow-${crypto.randomUUID()}@example.test`)
+  await page.getByRole('textbox', { name: 'Senha' }).fill(crypto.randomUUID())
+  await page.getByRole('button', { name: 'Entrar na minha conta' }).click()
+  await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible()
+
+  await page.addStyleTag({ content: `
+    html { font-size: 200% !important; }
+    *, *::before, *::after {
+      line-height: 1.5 !important;
+      letter-spacing: 0.12em !important;
+      word-spacing: 0.16em !important;
+    }
+    p { margin-bottom: 2em !important; }
+  ` })
+
+  await expect(page.getByRole('navigation', { name: 'Navegação mobile' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Abrir ações rápidas' })).toBeVisible()
+  const widths = await page.evaluate(() => ({
+    document: document.documentElement.scrollWidth,
+    viewport: document.documentElement.clientWidth,
+    root: document.querySelector('#root')?.scrollWidth ?? 0,
+  }))
+  expect(widths.document).toBeLessThanOrEqual(widths.viewport)
+  expect(widths.root).toBeLessThanOrEqual(widths.viewport)
+})
