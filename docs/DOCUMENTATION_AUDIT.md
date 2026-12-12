@@ -116,7 +116,7 @@ As configurações apresentadas como produção exigem segredo externo, CORS HTT
 
 Foi uma inspeção documental e estática do repositório local. Não executei comandos de configuração ou testes, não iniciei serviços nem acessei banco de dados. A checagem automática cobriu a existência de destinos relativos nos Markdown, mas não validade de âncoras, conteúdo de links externos, renderização, instruções em diferentes versões do Windows/macOS/Linux ou instalação limpa. A confirmação legal de licença e propriedade dos DOCX exige decisão humana.
 
-## Aditivo: resultado das etapas documentais 9.2–9.6
+## Aditivo: resultado das etapas documentais 9.2–9.7
 
 Este inventário foi produzido na etapa 9.1 e suas recomendações descrevem o
 estado daquele momento. Nas etapas seguintes foram criados o guia central
@@ -150,3 +150,65 @@ sem presumir mantenedores ou aprovações configuradas. Os seis ADRs existentes
 foram mantidos. A licença continua indefinida e depende de decisão do
 proprietário; o guia não concede direitos. A etapa 10 de validação final do
 projeto permanece pendente.
+
+## Consolidação final — etapa 9.7
+
+O inventário final usa `git ls-files` como fonte e parte dos 25 arquivos
+Markdown versionados antes desta etapa; com o novo `docs/PROJECT_STATUS.md`, o
+repositório passa a ter 26 documentos Markdown versionados. Saídas de
+`node_modules`, `target`, `dist`, `coverage`, relatórios e DOCX locais não
+versionados foram excluídos. Os assuntos têm fontes principais indexadas no
+README raiz; os documentos especializados permanecem nas pastas de backend e
+frontend.
+
+| Lacuna registrada em 9.1 | Estado após 9.7 | Evidência/limite |
+| --- | --- | --- |
+| README principal inexistente | **Resolvida** | `README.md` é o ponto de entrada, com escopo e links especializados. |
+| README frontend genérico e sem onboarding | **Resolvida** | README frontend revisado; `docs/DEVELOPMENT.md` é a fonte de instalação/configuração. |
+| Aviso do setup público poderia passar despercebido | **Documentalmente resolvida; risco técnico pendente** | READMEs, SECURITY e DEVELOPMENT destacam o bloqueio. O endpoint segue público e sem bootstrap seguro. |
+| Pré-requisito Node e suíte axe ausentes da documentação E2E | **Resolvida** | DEVELOPMENT, TESTING e E2E README registram Node, Chromium, mocks e axe. |
+| Ausência de guias centrais de desenvolvimento/testes | **Resolvida** | `docs/DEVELOPMENT.md` e `docs/TESTING.md` com referências nos módulos. |
+| DOCX locais duplicados/desatualizados | **Pendente** | Fora do inventário versionado e não alterados; decisão de arquivar, versionar ou retirar exige confirmação do proprietário. |
+| Falta de CONTRIBUTING e LICENSE | **Parcialmente resolvida** | `CONTRIBUTING.md` documenta fluxo recomendado, sem inventar aprovações/mantenedores. Licença continua indefinida. |
+| Métricas de etapas diferentes podiam parecer contraditórias | **Resolvida documentalmente** | Snapshots identificam etapa/data; README, TESTING e `PROJECT_STATUS.md` apontam 8.7 como origem dos indicadores consolidados. Métricas antigas permanecem históricas. |
+| Ausência de ADRs | **Resolvida** | Seis ADRs registrados retrospectivamente, com limites de evidência declarados no índice. |
+| Aviso PostgreSQL 19/Flyway | **Documentação resolvida; compatibilidade formal pendente** | A limitação está explícita em DEVELOPMENT, backend README, arquitetura e roadmap. PostgreSQL 19 não tem suporte formal confirmado. |
+| Ausência de roadmap e índice transversal | **Resolvida** | `docs/ROADMAP.md` e `docs/PROJECT_STATUS.md`, ligados pelo README. Sem prazos arbitrários. |
+| Processo/estratégia de versionamento ausentes | **Parcialmente resolvida** | `CONTRIBUTING.md` define Conventional Commits e propõe SemVer futuro. Não há versão oficial, tag, release ou processo de publicação aprovado. |
+
+### Verificações e limitações
+
+Foi feita comparação estática de versões e configurações com `package.json`,
+lockfile, `pom.xml`, Maven Wrapper, propriedades Spring, rotas dos controllers,
+scripts npm, testes e estruturas frontend/backend. Comandos, variáveis, perfis,
+portas, autenticação e separação `nexus_db`/`nexus_test_db` foram conferidos
+sem iniciar aplicações ou conectar a bancos. Os indicadores foram comparados
+com os registros da etapa 8.7 e não foram recalculados.
+
+Os diagramas Mermaid em README e arquitetura foram inspecionados estaticamente
+quanto à sintaxe visível, IDs e direção das relações. Não havia renderizador
+Mermaid disponível; a renderização visual não foi comprovada. O diagrama de
+recuperação foi ajustado para indicar recuperação local em vez de sugerir um
+arquivo separado. Links relativos e âncoras Markdown foram verificados
+estaticamente. A revisão detectou dois destinos explícitos do README backend
+para headings com acentos; foram adicionados IDs estáveis sem acentos para
+esses destinos. Sete URLs externas do repositório foram abertas: seis
+retornaram a página esperada; a página de diretório do Google Fonts para DM Sans
+retornou aviso transitório de carregamento do GitHub, embora o caminho do
+repositório estivesse acessível. Não foi possível validar o conteúdo desse
+diretório nessa tentativa.
+
+Um scan por padrões de credenciais foi executado sem imprimir correspondências.
+Não foi identificado segredo real nos documentos versionados revisados; isso
+não prova ausência de segredos em arquivos não documentais, backups, histórico
+externo ou sistemas. O roadmap e `PROJECT_STATUS.md` mantêm explicitamente
+pendentes a rotação da credencial histórica e a verificação de backups. Nenhum
+banco, serviço ou Trello foi acessado; nenhuma suíte de testes foi executada.
+
+**Parecer:** a consolidação documental das etapas 9.1–9.7 está concluída no
+escopo auditado: documentos principais estão indexados, lacunas de onboarding
+e estratégia foram tratadas e o estado técnico possui uma fonte resumida com
+proveniência. Permanecem decisões do proprietário sobre licença, DOCX e
+distribuição, além de bloqueadores técnicos de segurança/operação. Esta
+conclusão não significa prontidão de produção; a etapa 10 ainda deve validar o
+projeto integralmente.

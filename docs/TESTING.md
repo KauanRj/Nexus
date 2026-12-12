@@ -250,3 +250,5 @@ alterar expectativas apenas para melhorar percentuais.
 Fontes históricas e metodologia: [performance](PERFORMANCE_BASELINE.md) e
 [acessibilidade](ACCESSIBILITY_BASELINE.md). Segurança backend:
 [SECURITY.md](../nexus-backend/docs/SECURITY.md).
+O índice do estado e indicadores registrados está em
+[PROJECT_STATUS.md](PROJECT_STATUS.md).

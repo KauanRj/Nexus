@@ -465,6 +465,7 @@ instruções PowerShell acima.
 ## Fontes de verdade relacionadas
 
 - Visão e funcionalidades do produto: [README principal](../README.md).
+- Snapshot técnico e indicadores: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 - Direção planejada e limites do escopo: [ROADMAP.md](ROADMAP.md).
 - Fluxo de contribuição e commits: [CONTRIBUTING.md](../CONTRIBUTING.md).
 - Visão arquitetural conjunta: [ARCHITECTURE.md](ARCHITECTURE.md).

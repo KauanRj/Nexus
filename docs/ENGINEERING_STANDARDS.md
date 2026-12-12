@@ -204,6 +204,7 @@ escopo.
 
 - [Arquitetura geral e módulos](ARCHITECTURE.md)
 - [Roadmap e pendências](ROADMAP.md)
+- [Estado técnico atual](PROJECT_STATUS.md)
 - [Contribuição, branches e versionamento](../CONTRIBUTING.md)
 - [Guia de desenvolvimento](DEVELOPMENT.md)
 - [Testes e relatórios](TESTING.md)
