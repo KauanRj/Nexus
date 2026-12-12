@@ -62,8 +62,8 @@ declaração de conformidade WCAG.
 
 Biblioteca, inteligência artificial, PWA e publicação aparecem como ideias nos
 blueprints DOCX locais não versionados; os documentos não são fonte normativa
-do estado atual. Não há roadmap versionado nem cronograma de entrega para esses
-itens.
+do estado atual. A direção proposta e as dependências verificadas estão em
+[docs/ROADMAP.md](docs/ROADMAP.md); ele não estabelece cronograma nem datas.
 
 ## Tecnologias
 
@@ -307,6 +307,8 @@ não declaram conformidade integral com WCAG nem prontidão para produção.
 - [Guia de instalação, configuração e execução local](docs/DEVELOPMENT.md)
 - [Estratégia e comandos de teste](docs/TESTING.md)
 - [Padrões de engenharia e checklist](docs/ENGINEERING_STANDARDS.md)
+- [Roadmap e pendências](docs/ROADMAP.md)
+- [Guia de contribuição](CONTRIBUTING.md)
 - [Guia E2E Playwright](nexus-frontend/e2e/README.md)
 - [Índice de decisões arquiteturais (ADRs)](docs/adr/README.md)
 - [Auditoria e inventário documental](docs/DOCUMENTATION_AUDIT.md)

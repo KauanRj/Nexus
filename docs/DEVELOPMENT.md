@@ -465,6 +465,8 @@ instruções PowerShell acima.
 ## Fontes de verdade relacionadas
 
 - Visão e funcionalidades do produto: [README principal](../README.md).
+- Direção planejada e limites do escopo: [ROADMAP.md](ROADMAP.md).
+- Fluxo de contribuição e commits: [CONTRIBUTING.md](../CONTRIBUTING.md).
 - Visão arquitetural conjunta: [ARCHITECTURE.md](ARCHITECTURE.md).
 - Estratégia de testes e comandos: [TESTING.md](TESTING.md).
 - Padrões de desenvolvimento: [ENGINEERING_STANDARDS.md](ENGINEERING_STANDARDS.md).

@@ -116,7 +116,7 @@ As configurações apresentadas como produção exigem segredo externo, CORS HTT
 
 Foi uma inspeção documental e estática do repositório local. Não executei comandos de configuração ou testes, não iniciei serviços nem acessei banco de dados. A checagem automática cobriu a existência de destinos relativos nos Markdown, mas não validade de âncoras, conteúdo de links externos, renderização, instruções em diferentes versões do Windows/macOS/Linux ou instalação limpa. A confirmação legal de licença e propriedade dos DOCX exige decisão humana.
 
-## Aditivo: resultado das etapas documentais 9.2–9.5
+## Aditivo: resultado das etapas documentais 9.2–9.6
 
 Este inventário foi produzido na etapa 9.1 e suas recomendações descrevem o
 estado daquele momento. Nas etapas seguintes foram criados o guia central
@@ -143,3 +143,10 @@ para padrões de desenvolvimento, Definition of Done e checklist de novos
 módulos. O README E2E mantém apenas os detalhes próprios da execução
 Playwright; a data/contagens/cobertura da etapa 8.7 permanecem um snapshot
 histórico, não resultado desta atualização documental.
+
+Na etapa 9.6 foram criados [ROADMAP.md](ROADMAP.md), como direção estratégica
+sem prazos, e [CONTRIBUTING.md](../CONTRIBUTING.md), como guia de contribuição
+sem presumir mantenedores ou aprovações configuradas. Os seis ADRs existentes
+foram mantidos. A licença continua indefinida e depende de decisão do
+proprietário; o guia não concede direitos. A etapa 10 de validação final do
+projeto permanece pendente.

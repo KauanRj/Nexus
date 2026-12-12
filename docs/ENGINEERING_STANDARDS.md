@@ -203,6 +203,8 @@ escopo.
 ## Referências
 
 - [Arquitetura geral e módulos](ARCHITECTURE.md)
+- [Roadmap e pendências](ROADMAP.md)
+- [Contribuição, branches e versionamento](../CONTRIBUTING.md)
 - [Guia de desenvolvimento](DEVELOPMENT.md)
 - [Testes e relatórios](TESTING.md)
 - [Decisões arquiteturais](adr/README.md)

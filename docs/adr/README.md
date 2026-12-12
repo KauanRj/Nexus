@@ -16,4 +16,6 @@ deve ler a reconstrução como ata contemporânea da implementação.
 | [ADR-0006](0006-infraestrutura-compartilhada-de-acessibilidade.md) | Camadas compartilhadas de foco e overlays | Implementado; auditoria contínua |
 
 Para visão geral, dependências e fontes especializadas, consulte
-[arquitetura geral](../ARCHITECTURE.md).
+[arquitetura geral](../ARCHITECTURE.md), e para direção ainda planejada,
+[roadmap](../ROADMAP.md). ADRs registram decisões, não substituem a lista de
+atividades nem aprovam automaticamente o escopo futuro.

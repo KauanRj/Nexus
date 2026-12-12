@@ -341,6 +341,8 @@ contagens atuais garantidas.
 
 ## Fontes especializadas
 
+- [Roadmap e pendências](ROADMAP.md)
+- [Contribuição e versionamento](../CONTRIBUTING.md)
 - [Desenvolvimento local](DEVELOPMENT.md)
 - [Estratégia de testes](TESTING.md)
 - [Padrões de engenharia](ENGINEERING_STANDARDS.md)
