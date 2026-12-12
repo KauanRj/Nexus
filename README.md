@@ -308,6 +308,7 @@ não declaram conformidade integral com WCAG nem prontidão para produção.
 - [Padrões de engenharia e checklist](docs/ENGINEERING_STANDARDS.md)
 - [Roadmap e pendências](docs/ROADMAP.md)
 - [Estado técnico atual e indicadores](docs/PROJECT_STATUS.md)
+- [Validação final progressiva](docs/FINAL_VALIDATION.md)
 - [Guia de contribuição](CONTRIBUTING.md)
 - [Guia E2E Playwright](nexus-frontend/e2e/README.md)
 - [Índice de decisões arquiteturais (ADRs)](docs/adr/README.md)
