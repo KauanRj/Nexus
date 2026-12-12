@@ -696,3 +696,102 @@ sensível a escalonamento, inicialização JIT, BCrypt e I/O local. A concorrên
 do limitador exercita somente a seção crítica da implementação. Não foi
 possível inferir throughput sustentável, pool sizing, latência de rede ou
 comportamento sob carga real.
+
+## Etapa 7.6 — animações e recursos visuais
+
+### Auditoria e mudanças
+
+Foram encontrados imports de `motion/react` em 17 módulos entre login,
+Dashboard, listas e overlays. As entradas/saídas existentes usam sobretudo
+opacidade e `y`/`scale`; o arraste do Bottom Sheet e a animação de layout dos
+projetos são interações específicas, não animações globais em loop. Os
+`backdrop-filter` estão restritos a overlays visíveis enquanto um modal ou
+busca está aberto. As barras de progresso usam animação de largura e o gráfico
+semanal muda altura apenas quando os dados da semana mudam; não foram
+observados ciclos contínuos nem medido um custo de frame que justifique trocar
+essas animações por outras propriedades e arriscar regressão visual.
+
+`App.tsx` agora envolve a aplicação com `MotionConfig reducedMotion="user"`.
+Isso faz o Motion 15.0.2 respeitar a preferência do sistema, reduzindo
+animações de transformação/layout e preservando opacidade e feedback. O CSS já
+tinha uma regra `prefers-reduced-motion` para transições, animações CSS e
+rolagem suave; ela foi mantida. Um E2E confirma que, com a preferência ativa,
+FAB e Bottom Sheet continuam acessíveis e podem ser fechados por Escape.
+
+Foi experimentado `LazyMotion`/`m` com as features necessárias ao arraste e
+animação de layout. Com `domMax` síncrono, o maior chunk subiu para 490,87 kB;
+na tentativa assíncrona, o chunk principal ficou em 376,00 kB e surgiram
+chunks comuns adicionais, sem benefício de rota demonstrado, pois a árvore usa
+`AnimatePresence`, drag e layout. A experiência foi revertida. Não houve
+alteração de identidade visual, nem memoização/animação removida.
+
+### Bundle e recursos
+
+Comparação de builds de produção Vite 8.4.2, antes e depois do único wrapper
+MotionConfig. O build imediatamente anterior foi reconstruído nas mesmas
+condições; os números de bytes gzip são os estimados pelo Vite:
+
+| Medida | Antes | Depois | Variação |
+|---|---:|---:|---:|
+| JavaScript total bruto | 724,74 kB | 725,15 kB | +0,41 kB |
+| JavaScript total gzip | 228,68 kB | 228,78 kB | +0,10 kB |
+| Maior chunk bruto / gzip | 352,89 / 109,50 kB | 353,54 / 109,63 kB | +0,65 / +0,13 kB |
+| CSS bruto / gzip | 55,27 / 10,17 kB | 55,27 / 10,17 kB | sem mudança |
+
+Essa diferença pequena é compatível com a configuração global; o maior chunk
+continua abaixo do aviso de 500 kB. No Chromium headless com build de produção
+em `vite preview`, a tela de login requisitou 5 arquivos locais (HTML, CSS e
+chunks de entrada/Login/ícones) e uma requisição de Google Fonts. O fluxo
+autenticado simulado até o Dashboard requisitou 12 arquivos locais, incluindo
+FocusRuntime, stores, shell e Dashboard; fez também a requisição de fonte. Os
+endpoints de API foram interceptados. O favicon é um SVG local; os ícones de
+interface são importados individualmente de Lucide. `hero.png`, `vite.svg`,
+`react.svg` e `public/icons.svg` não são referenciados no código de produção e
+não foram requisitados nas rotas medidas.
+
+### Métricas do Chromium
+
+Três contextos novos para login e fluxo autenticado por viewport; DPR 1,
+Chromium headless, sem throttling de CPU/rede, endpoints API simulados e pedido
+de Google Fonts abortado para reproduzir o ambiente sem acesso externo. Mobile
+é viewport emulado de 390×844. FCP/LCP/CLS e tarefas longas foram coletados por
+`PerformanceObserver`; TBT é a soma de tarefas acima de 50 ms. P50:
+
+| Viewport/fluxo | FCP | LCP | CLS | TBT | Arquivos locais |
+|---|---:|---:|---:|---:|---:|
+| Desktop login | 184 ms | 672 ms | 0 | 1 ms | 5 |
+| Desktop login → Dashboard | 152 ms | 432 ms | 0 | 37 ms | 12 |
+| Mobile login | 164 ms | 564 ms | 0 | 0 ms | 5 |
+| Mobile login → Dashboard* | 164 ms | 316 ms | 0 | 0 ms | 12 |
+
+\* Uma amostra de fluxo mobile autenticado, não p50: houve timeout no primeiro
+ensaio agrupado de muitos contextos em um único teste; o fluxo foi repetido
+isoladamente e passou. Para os fluxos de login, os valores não mostram mudança
+grande em relação aos resultados do baseline 7.2 (desktop 180/624 ms; mobile
+140/548 ms), mas esta coleta usou outra rotina de instrumentação/estabilização
+e não deve ser tratada como comparação causal. O Dashboard é uma navegação SPA
+depois do login e mantém os observers da navegação inicial; seu LCP não é uma
+medição isolada de navegação direta ao Dashboard. Não se afirma ganho de FCP,
+LCP, TBT ou fluidez.
+
+### Fontes e licenças
+
+DM Sans e Manrope seguem importadas do Google Fonts porque este ambiente não
+contém arquivos WOFF2 oficiais e a tentativa de obter os arquivos/CSS da origem
+foi bloqueada. A pesquisa confirmou que a fonte oficial Google Fonts publica
+as duas famílias sob SIL Open Font License; veja [OFL de DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans)
+e [OFL de Manrope](https://github.com/google/fonts/blob/main/ofl/manrope/OFL.txt).
+Assim, redistribuição local é permitida desde que os arquivos oficiais e suas
+licenças sejam incluídos. Contudo, sem acesso aos binários/subsets de forma
+verificável, não foi seguro copiar arquivos de terceiros ou converter fontes
+de origem incerta. A dependência externa continua e pode falhar offline; o CSS
+usa fallback sans-serif e `display=swap` na URL atual. Localizar os WOFF2
+oficiais de Latin Extended e pesos efetivamente usados (400–700 para DM Sans;
+400–800 para Manrope), incluir as licenças e comparar o layout continua sendo
+uma pendência.
+
+`npm run lint`, `npm run typecheck`, `npm run test:e2e:typecheck`, build, Vitest
+(153 testes) e Playwright (17 testes) passaram. Os E2E utilizam endpoints HTTP
+simulados; o benchmark de recursos também usou `vite preview` de produção e
+não acessou backend. `git diff --check` passou. Não houve dependências
+adicionadas nem alterações no backend.
