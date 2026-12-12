@@ -30,8 +30,9 @@ O parecer, métricas, limitações e comparação com a auditoria 6.1 estão em
 
 ### Java 21, PowerShell e IntelliJ
 
-O projeto exige JDK 21 e Maven Wrapper 3.10.2. Configure `JAVA_HOME` para a raiz
-do JDK (a pasta que contém `bin`) e inclua `%JAVA_HOME%\bin` no `PATH` do usuário.
+O projeto exige JDK 21 e a distribuição Maven 3.10.2, iniciada pelo Maven
+Wrapper (wrapperVersion 3.3.4). Configure `JAVA_HOME` para a raiz do JDK (a
+pasta que contém `bin`) e inclua `%JAVA_HOME%\bin` no `PATH` do usuário.
 No PowerShell, a configuração temporária para a janela atual é:
 
 ```powershell
