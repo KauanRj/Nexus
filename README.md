@@ -299,7 +299,9 @@ não declaram conformidade integral com WCAG nem prontidão para produção.
 
 ## Documentação
 
+- [Arquitetura geral do NEXUS](docs/ARCHITECTURE.md)
 - [Guia de instalação, configuração e execução local](docs/DEVELOPMENT.md)
+- [Índice de decisões arquiteturais (ADRs)](docs/adr/README.md)
 - [Auditoria e inventário documental](docs/DOCUMENTATION_AUDIT.md)
 - [Arquitetura do backend](nexus-backend/docs/ARCHITECTURE.md)
 - [Contratos da API REST](nexus-backend/docs/API.md)

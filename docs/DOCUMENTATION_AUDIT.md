@@ -115,3 +115,24 @@ As configurações apresentadas como produção exigem segredo externo, CORS HTT
 ## Limitações desta auditoria
 
 Foi uma inspeção documental e estática do repositório local. Não executei comandos de configuração ou testes, não iniciei serviços nem acessei banco de dados. A checagem automática cobriu a existência de destinos relativos nos Markdown, mas não validade de âncoras, conteúdo de links externos, renderização, instruções em diferentes versões do Windows/macOS/Linux ou instalação limpa. A confirmação legal de licença e propriedade dos DOCX exige decisão humana.
+
+## Aditivo: resultado das etapas documentais 9.2–9.4
+
+Este inventário foi produzido na etapa 9.1 e suas recomendações descrevem o
+estado daquele momento. Nas etapas seguintes foram criados o guia central
+[DEVELOPMENT.md](DEVELOPMENT.md) e a visão arquitetural
+[ARCHITECTURE.md](ARCHITECTURE.md), com índice seletivo de
+[ADRs](adr/README.md). Os READMEs da raiz, frontend e backend agora apontam
+para essas fontes, mantendo comandos e detalhes próprios de cada módulo nos
+documentos locais. A lacuna de onboarding e a ausência de ADRs foram atendidas
+no escopo documental, sem declarar concluídas as integrações futuras descritas
+nos guias.
+
+Os documentos especializados continuam sendo fontes de verdade por assunto:
+`nexus-backend/docs/API.md` para contratos REST, `SECURITY.md` para política de
+segurança/sessão, `nexus-backend/docs/ARCHITECTURE.md` para camadas backend,
+`nexus-frontend/docs/architecture/frontend-modules.md` para organização
+frontend, `focus-runtime.md` para o temporizador, e os baselines em `docs/` para
+fotografias por etapa. Os três DOCX locais não foram alterados nem movidos; a
+decisão de versioná-los ou arquivá-los continua pendente. Licença e política
+formal de contribuição continuam sem decisão e não foram criadas.

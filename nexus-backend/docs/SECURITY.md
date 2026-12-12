@@ -1,5 +1,9 @@
 # Política de autenticação e sessão
 
+Esta página é a fonte operacional de verdade para segurança e sessão. A
+arquitetura conjunta e o fluxo resumido de autenticação estão em
+[docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
+
 ## Access tokens
 
 - O access token é JWT assinado com HS256 usando segredo Base64 de pelo menos

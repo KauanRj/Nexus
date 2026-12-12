@@ -1,5 +1,8 @@
 # Runtime global do Pomodoro
 
+Esta página é a referência operacional detalhada do timer. A visão geral e os
+limites do sistema estão em [docs/ARCHITECTURE.md](../../../docs/ARCHITECTURE.md).
+
 ## Ciclo de vida
 
 `FocusRuntime` fica dentro da rota protegida e acima de `DashboardLayout`. A instância, portanto, permanece montada enquanto a pessoa navega pelas páginas autenticadas; ocultar ou desmontar `FocusCard` não interrompe a sessão. O runtime hidrata o `FocusStore`, coordena a reconciliação temporal e limpa listeners, intervalos e a posse de coordenação ao sair da árvore autenticada. O card apenas lê seletores do store e dispara comandos.

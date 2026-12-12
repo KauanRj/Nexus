@@ -9,6 +9,11 @@ O guia principal de setup e configuração é o
 [guia de desenvolvimento](../docs/DEVELOPMENT.md); esta página resume o módulo
 frontend e seus comandos.
 
+A visão conjunta dos módulos está em
+[arquitetura geral](../docs/ARCHITECTURE.md); a estrutura interna do frontend
+está em [frontend-modules.md](docs/architecture/frontend-modules.md), e o
+comportamento temporal do foco em [focus-runtime.md](docs/architecture/focus-runtime.md).
+
 ## Pré-requisitos
 
 - Node.js **22.12 ou superior** e npm. `@axe-core/playwright` exige Node >=22.12.

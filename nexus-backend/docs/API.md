@@ -1,5 +1,9 @@
 # Contratos REST atuais do NEXUS
 
+Este documento é a fonte de verdade para rotas, DTOs, status e erros da API. A
+arquitetura geral e o fluxo entre frontend e backend estão em
+[docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
+
 Versão atual: `/api/v1`. JSON usa nomes `camelCase`; os nomes em português
 dos campos existentes são mantidos por compatibilidade. Respostas com corpo
 usam `application/json`, salvo erros, que usam `application/problem+json`.

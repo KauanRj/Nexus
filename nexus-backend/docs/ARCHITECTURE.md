@@ -1,5 +1,11 @@
 # Arquitetura do backend NEXUS
 
+Esta página é a referência detalhada das camadas e convenções internas do
+backend. A visão de todo o sistema, incluindo frontend, fluxo de autenticação e
+fronteiras entre os módulos, está em [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
+As seções de validação por etapa abaixo são snapshots históricos; não devem ser
+lidas como métricas atuais do projeto.
+
 ## Objetivo e estado atual
 
 O NEXUS deve permanecer um monólito modular Spring Boot. Cada domínio é parte

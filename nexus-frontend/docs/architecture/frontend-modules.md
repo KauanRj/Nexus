@@ -1,5 +1,11 @@
 # Frontend module architecture
 
+This page documents the frontend module boundaries and implementation
+conventions. The system-wide view is in
+[docs/ARCHITECTURE.md](../../../docs/ARCHITECTURE.md); current timer behavior is
+described in [focus-runtime.md](focus-runtime.md). Stage-specific test counts
+and line-count tables below are historical snapshots, not current totals.
+
 ## Structure before this reorganization
 
 Domain and Dashboard code shared one large feature folder. Domain stores, schemas, forms, and utilities lived under `features/dashboard`, alongside the Dashboard layout, widgets, preferences, and search. Shared infrastructure also had a few scattered locations (`src/services` and empty top-level `components`, `hooks`, `stores`, `types`, and `lib` directories).

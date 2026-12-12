@@ -8,8 +8,9 @@ início rápido. O [guia de desenvolvimento](../docs/DEVELOPMENT.md) é a fonte
 principal para pré-requisitos, variáveis e configuração local; este documento
 mantém referências e comandos específicos do backend.
 
-Consulte [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para as convenções
-arquiteturais dos módulos e a estratégia de integração futura com o frontend.
+A visão arquitetural conjunta está em
+[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md); este módulo mantém as
+convenções internas detalhadas em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Consulte também [docs/SECURITY.md](docs/SECURITY.md) para a política de
 autenticação, revogação de sessões, CORS, CSRF e rate limiting.
 O parecer, métricas, limitações e comparação com a auditoria 6.1 estão em
