@@ -4,8 +4,9 @@ Backend Spring Boot com PostgreSQL local, Spring Security, JWT e migrations Flyw
 O projeto usa Java 21 e pode ser executado pelo IntelliJ no Windows, sem Docker.
 
 Consulte primeiro o [README principal](../README.md) para a visão geral e o
-início rápido dos dois módulos. Este documento mantém as instruções específicas
-do backend.
+início rápido. O [guia de desenvolvimento](../docs/DEVELOPMENT.md) é a fonte
+principal para pré-requisitos, variáveis e configuração local; este documento
+mantém referências e comandos específicos do backend.
 
 Consulte [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para as convenções
 arquiteturais dos módulos e a estratégia de integração futura com o frontend.
@@ -101,10 +102,11 @@ Isso compila o backend sem iniciar a aplicação ou conectar ao PostgreSQL.
 Execute a suíte completa com `.\mvnw.cmd test` no PowerShell a partir de
 `nexus-backend`. Os testes unitários e de camada HTTP usam mocks e não conectam
 ao PostgreSQL. Os testes de integração de persistência usam o perfil `test`,
-Flyway e PostgreSQL local exclusivamente quando os três valores abaixo estão
-configurados no ambiente:
+Flyway e PostgreSQL local exclusivamente quando username e password de teste
+estão configurados. A URL tem fallback para `nexus_test_db`:
 
-- `NEXUS_TEST_DB_URL` — URL JDBC cujo banco final deve ser `nexus_test_db`.
+- `NEXUS_TEST_DB_URL` — URL JDBC opcional; quando definida, o banco final deve
+  ser `nexus_test_db`.
 - `NEXUS_TEST_DB_USERNAME` — usuário do banco de testes.
 - `NEXUS_TEST_DB_PASSWORD` — senha do banco de testes.
 

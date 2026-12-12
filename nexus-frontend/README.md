@@ -5,6 +5,10 @@ Este módulo entrega o Dashboard responsivo e a interface de autenticação; os
 widgets de produtividade mantêm os dados localmente enquanto os endpoints dos
 domínios ainda não existem no backend.
 
+O guia principal de setup e configuração é o
+[guia de desenvolvimento](../docs/DEVELOPMENT.md); esta página resume o módulo
+frontend e seus comandos.
+
 ## Pré-requisitos
 
 - Node.js **22.12 ou superior** e npm. `@axe-core/playwright` exige Node >=22.12.
@@ -63,6 +67,7 @@ não são sincronizados com ela.
 ## Documentação
 
 - [README principal e visão do projeto](../README.md)
+- [Instalação e execução local](../docs/DEVELOPMENT.md)
 - [Inventário documental](../docs/DOCUMENTATION_AUDIT.md)
 - [Arquitetura de módulos frontend](docs/architecture/frontend-modules.md)
 - [Runtime global do Pomodoro](docs/architecture/focus-runtime.md)

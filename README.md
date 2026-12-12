@@ -188,6 +188,9 @@ Set-Location Nexus
 
 ### Backend local
 
+Para os detalhes completos de pré-requisitos, criação local de roles/bancos e
+troubleshooting, consulte o [guia de desenvolvimento](docs/DEVELOPMENT.md).
+
 1. Crie o banco de desenvolvimento `nexus_db` no PostgreSQL local.
 2. Abra `nexus-backend` no IntelliJ e configure JDK 21 como Project SDK e Maven
    Runner.
@@ -230,10 +233,12 @@ variáveis backend, consulte o [README do backend](nexus-backend/README.md).
 ### Bancos e testes backend
 
 O banco `nexus_db` é para execução local da aplicação. A suíte de integração
-PostgreSQL usa **exclusivamente `nexus_test_db`** e exige `NEXUS_TEST_DB_URL`,
-`NEXUS_TEST_DB_USERNAME` e `NEXUS_TEST_DB_PASSWORD`. O inicializador de teste
-interrompe a execução antes de migrations se a URL não apontar para o banco de
-teste. Nunca configure essas variáveis com a URL do banco de desenvolvimento.
+PostgreSQL usa **exclusivamente `nexus_test_db`**; exige as credenciais
+`NEXUS_TEST_DB_USERNAME` e `NEXUS_TEST_DB_PASSWORD`, enquanto
+`NEXUS_TEST_DB_URL` é opcional e tem fallback seguro para esse banco. O
+inicializador interrompe a execução antes de migrations se a URL efetiva não
+apontar para o banco de teste. Nunca use credenciais de teste no banco de
+desenvolvimento.
 
 ## Qualidade e testes
 
@@ -294,6 +299,7 @@ não declaram conformidade integral com WCAG nem prontidão para produção.
 
 ## Documentação
 
+- [Guia de instalação, configuração e execução local](docs/DEVELOPMENT.md)
 - [Auditoria e inventário documental](docs/DOCUMENTATION_AUDIT.md)
 - [Arquitetura do backend](nexus-backend/docs/ARCHITECTURE.md)
 - [Contratos da API REST](nexus-backend/docs/API.md)
