@@ -53,12 +53,16 @@ está documentado devem ser definidas antes de serem tratadas como compromisso.
 - **Objetivo:** evoluir as anotações recentes do Dashboard para uma experiência
   completa de domínio.
 - **Estado atual:** captura rápida e CRUD recente existem no Dashboard; não há
-  página completa nem editor avançado.
+  página completa nem editor por blocos. Requisitos consolidados na
+  [AN.1](modules/notes/REQUIREMENTS.md); o proprietário aprovou a direção de
+  editor por blocos, três painéis desktop e telas mobile independentes.
 - **Dependências:** store, schema Zod, persistência validada, contratos de dados
   e `dashboardDataSource` existentes.
-- **Escopo já documentado:** biblioteca/página completa e editor avançado foram
-  explicitamente adiados; organização, navegação e capacidades além do CRUD
-  atual ainda precisam de requisitos.
+- **Escopo já documentado:** o plano do módulo organiza AN.1–AN.10; AN.1
+  consolidou os RF01–RF40, prioridades MVP/versão completa/expansões, critérios
+  de aceite e decisões pendentes. Layout detalhado, modelo de blocos/editor,
+  modelagem de dados e contratos continuam para as próximas etapas; AN.2 ainda
+  não foi iniciada.
 - **Backend:** endpoints de anotações não existem. Integração REST será
   necessária se houver sincronização por usuário/dispositivo, após contratos
   e propriedade de dados aprovados; persistência local pode continuar a ser
