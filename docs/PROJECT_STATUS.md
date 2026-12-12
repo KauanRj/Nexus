@@ -13,7 +13,8 @@
   subetapas 10.1 (ambiente), 10.2 (backend), 10.3 (frontend) e 10.4
   (autenticação com frontend, backend e PostgreSQL reais em ambiente de teste)
   foram registradas em [FINAL_VALIDATION.md](FINAL_VALIDATION.md). As etapas
-  10.5–10.7 permanecem pendentes.
+  10.5 (auditoria de segurança e integridade) está documentada; 10.6–10.7
+  permanecem pendentes.
 - Concluir a revisão técnica não conclui as funcionalidades planejadas nem
   certifica prontidão de produção ou conformidade WCAG.
 
@@ -112,8 +113,12 @@ ambiente local, não metas nem resultados de produção.
   nem detecção de reutilização por família.
 - Refresh concorrente entre abas pode rejeitar uma segunda renovação legítima;
   backend usa lock para serializar o mesmo token, sem coordenação global do
-  cliente.
-- Rate limiting é em memória, por processo; não coordena instâncias.
+  cliente. Logout concorrente com refresh não foi reproduzido; o caminho de
+  logout não utiliza o lock do refresh nem invalida sucessores e deve ser
+  avaliado antes de prometer garantias de sessão mais fortes.
+- Rate limiting é em memória, por processo; não coordena instâncias. O limite
+  de 10.000 buckets restringe memória, mas a evicção LRU sob grande variedade
+  de IPs pode retirar contadores ainda ativos.
 - Dados de produtividade não são isolados por conta e podem ser compartilhados
   no mesmo perfil local do navegador.
 - PostgreSQL 19 passou em testes locais registrados, mas fica acima da versão
@@ -136,6 +141,9 @@ As fontes normativas e evidências detalhadas estão em
 [ACCESSIBILITY_BASELINE.md](ACCESSIBILITY_BASELINE.md),
 [PERFORMANCE_BASELINE.md](PERFORMANCE_BASELINE.md),
 [ARCHITECTURE.md](ARCHITECTURE.md) e [ROADMAP.md](ROADMAP.md).
+
+O snapshot de segurança e integridade da etapa 10.5 está em
+[FINAL_VALIDATION.md](FINAL_VALIDATION.md#etapa-105--auditoria-final-de-segurança-e-integridade).
 
 ## Índice documental
 

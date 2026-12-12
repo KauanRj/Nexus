@@ -542,3 +542,108 @@ ambiente local. Não comprova o sistema completo, a integração de produtividad
 segurança operacional de produção ou prontidão de publicação. Permanecem os
 bloqueadores de publicação descritos em `PROJECT_STATUS.md`, e as etapas 10.5,
 10.6 e 10.7 continuam pendentes.
+
+## Etapa 10.5 — auditoria final de segurança e integridade
+
+**Data:** 12/12/2026
+
+**Commit de referência:** `cdd0869b7905562f3a5eb51dec7f9ac3ffab3e65`
+
+**Metodologia:** revisão estática de código, configurações, migrations e
+documentação; análise dirigida de advisories oficiais para algumas dependências;
+reutilização identificada das evidências das etapas 10.2 e 10.4. Nenhum banco,
+servidor, dado pessoal de navegador ou segredo foi acessado nesta subetapa.
+
+### Resultado por área
+
+- **Autenticação e autorização:** configuração de conta única, BCrypt fator 12,
+  JWT HS256 de 15 minutos, refresh de 30 dias armazenado somente como SHA-256,
+  rotação em transação, lock pessimista no refresh e verificação de conta ativa
+  por requisição continuam no código. Rotas privadas exigem usuário autenticado;
+  OpenAPI permanece desligado em produção.
+- **Cookies, CORS e CSRF:** inspeção confirmou refresh HttpOnly, SameSite Lax,
+  path limitado e cookie Secure exigido em produção; origens de produção devem
+  ser explícitas HTTPS. Login, refresh e logout continuam protegidos por CSRF.
+  Na integração real 10.4, o perfil de teste local usou HTTP e Secure=false;
+  headers CORS/credentials, CSRF 403 sem header e remoção do cookie no logout
+  foram observados. Isso não é teste de HTTPS ou ambiente de produção.
+- **Tokens/sessões:** validade residual de access JWT após logout (até 15 min),
+  ausência de famílias/revogação por reuse e corrida entre logout e refresh
+  seguem limitações. A corrida logout/refresh é plausível pela diferença entre
+  `findByToken` sem lock no logout e o lookup com lock no refresh, mas não foi
+  reproduzida. Não foi implementada alteração de autenticação.
+- **Abuso:** limites confirmados de 10 logins/min e 30 refresh/min, respostas
+  429 e Retry-After, armazenamento limitado a 10.000 buckets em mapa LRU por
+  processo. Evicção de bucket ativo sob alta cardinalidade, reinício, múltiplas
+  instâncias, proxies e IPs compartilhados limitam a garantia. Setup não está
+  incluído nesse rate limiter.
+- **Validação e persistência:** validação backend permanece independente dos
+  formulários frontend. Erros REST usam ProblemDetail sem detalhe interno. A
+  persistência local tem validação Zod, versão, recuperação, rollback e
+  compatibilidade legada; não fornece transação entre chaves nem isolamento de
+  produtividade por usuário.
+- **PostgreSQL:** evidência da etapa 10.2/10.4 registra três migrations Flyway
+  válidas, checksums consistentes, unicidade da conta e hash do refresh token,
+  FK e índice de expiração; refresh e setup têm transação. PostgreSQL 19 passou
+  localmente, mas excede a faixa formal Flyway conhecida até 18. Nenhuma
+  verificação de banco foi repetida nesta subetapa.
+- **Segredos:** `.gitignore` exclui `.env` e propriedades locais, mantendo
+  `.env.example`. A varredura heurística do estado versionado cobriu 244
+  arquivos de texto e não encontrou padrões de alta confiança de chaves
+  privadas, JWT compacto ou URL de banco com credenciais. Não imprime valores,
+  não cobre histórico integral, backups, cópias locais ou logs. Rotação da
+  credencial PostgreSQL historicamente exposta não está comprovada.
+- **Frontend:** access token fica em memória; requests incluem cookies e token
+  CSRF conforme o contrato. Não foram encontrados sinks HTML/JavaScript
+  potencialmente inseguros na busca estática indicada em
+  `nexus-backend/docs/SECURITY.md`; isso não equivale a análise dinâmica ou
+  garantia de ausência de XSS.
+
+### Auditoria de dependências
+
+Em 12/12/2026, `npm audit` foi tentado mas o endpoint de advisories do registry
+npm estava inacessível neste ambiente. Não foi obtido inventário completo de
+vulnerabilidades; Maven SCA também não foi executado. A inspeção do lockfile
+mostrou React Router 7.18.7 e Vite 8.4.2. Consulta seletiva às advisories
+oficiais verificou que os intervalos revisados do React Router são corrigidos
+antes de 7.18.7 e os intervalos listados para as advisories Vite consultadas não
+incluem 8.4.2. O uso no NEXUS é BrowserRouter declarativo e não há dependências
+React Server Components no lockfile. Essa avaliação dirigida não certifica o
+conjunto de dependências.
+
+### Riscos e classificação
+
+Os riscos SEC-01 a SEC-09, evidências, condições, mitigação atual e próximos
+passos estão catalogados em
+[`nexus-backend/docs/SECURITY.md`](../nexus-backend/docs/SECURITY.md#auditoria-consolidada-da-etapa-105).
+Permanecem bloqueadores P0: setup público sem bootstrap seguro, rotação da
+credencial antiga não comprovada e controles de backups não verificados. A
+licença segue indefinida conforme decisão do proprietário. Outros riscos
+incluem validade residual do JWT, coordenação de refresh, rate limit local,
+dados locais sem isolamento por usuário e suporte formal PostgreSQL/Flyway.
+
+### Verificações desta subetapa
+
+- `git status`, `git diff` e inspeção do último commit: working tree inicialmente
+  limpa na `main`, 38 commits locais à frente de `origin/main`; nenhuma operação
+  remota foi executada.
+- Inspeção estática dos controllers, services, security filters, repositories,
+  entidades, migrations, perfis, storage local, `.gitignore` e dependências.
+- `npm ls --depth=0` e `npm ls react-server-dom-*`: inventário local executado;
+  nenhum pacote React Server Components foi listado.
+- `npm audit`: bloqueado por indisponibilidade de rede do endpoint npm.
+- Verificação heurística de segredos no estado versionado: 244 arquivos de texto,
+  zero padrões de alta confiança detectados; resultado não abrange backups nem
+  comprova rotação histórica.
+- Nenhum teste automatizado foi executado nesta subetapa porque não houve
+  alteração de código. As evidências de testes reutilizadas são: etapa 10.2,
+  Maven/Java 21 e 72 testes backend com PostgreSQL de teste; etapa 10.4, 72
+  testes backend e 167 Vitest mais 34 Playwright simulados após integração real
+  temporária de autenticação. Não são novas execuções da etapa 10.5.
+
+**Parecer:** a auditoria 10.5 está documentada, mas a segurança operacional não
+está validada para publicação. Os três bloqueadores P0 permanecem abertos; há
+risco concorrente de sessão ainda não reproduzido e a auditoria automatizada de
+dependências ficou incompleta. A etapa 10.6 permanece pendente. Não declarar
+conformidade integral OWASP, ausência absoluta de vulnerabilidades ou prontidão
+de produção.
