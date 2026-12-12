@@ -98,7 +98,7 @@ function FocusCard({ order, visible, compactPair = false, detailsOpen = false, e
             type="button"
             onClick={() => { void switchMode(item.id) }}
             aria-pressed={mode === item.id}
-            className={`flex h-9 items-center justify-center whitespace-nowrap rounded-lg px-1.5 text-xs font-medium transition-colors ${
+            className={`flex h-11 items-center justify-center whitespace-nowrap rounded-lg px-1.5 text-xs font-medium transition-colors md:h-9 ${
               mode === item.id
                 ? 'bg-primary/10 text-primary'
                 : 'text-muted hover:bg-hover hover:text-foreground'
@@ -145,7 +145,7 @@ function FocusCard({ order, visible, compactPair = false, detailsOpen = false, e
             else void start()
           }}
           disabled={hydrationStatus !== 'hydrated' || timeLeft === 0}
-          className="flex min-h-10 items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-black transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 md:gap-2 md:px-5 md:py-3 md:text-sm"
+          className="flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-black transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 md:min-h-10 md:gap-2 md:px-5 md:py-3 md:text-sm"
         >
           {isRunning ? (
             <CirclePause size={18} />
@@ -160,13 +160,13 @@ function FocusCard({ order, visible, compactPair = false, detailsOpen = false, e
           type="button"
           onClick={() => { void restart() }}
           aria-label="Reiniciar temporizador"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-border text-muted transition-colors hover:border-border-hover hover:text-foreground md:h-11 md:w-11"
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-border text-muted transition-colors hover:border-border-hover"
         >
           <RotateCcw size={17} />
         </button>
       </div>
 
-      <button type="button" onClick={onToggleDetails} aria-expanded={detailsOpen} className="mt-2 flex min-h-9 w-full items-center justify-center gap-1 rounded-lg text-xs font-medium text-primary transition-colors hover:bg-primary/5 md:hidden">
+      <button type="button" onClick={onToggleDetails} aria-expanded={detailsOpen} className="mt-2 flex min-h-11 w-full items-center justify-center gap-1 rounded-lg text-xs font-medium text-primary transition-colors hover:bg-primary/5 md:hidden">
         {detailsOpen ? 'Ocultar detalhes' : 'Ver detalhes'}
         <ChevronDown size={14} className={`transition-transform ${detailsOpen ? 'rotate-180' : ''}`} />
       </button>

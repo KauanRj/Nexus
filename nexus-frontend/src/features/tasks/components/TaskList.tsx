@@ -13,7 +13,7 @@ export default function TaskList({ tasks, onToggle, onDelete }: TaskListProps) {
       {tasks.map((task) => (
         <li key={task.id} data-search-id={`task:${task.id}`}>
           <div className="flex w-full items-center gap-2 rounded-xl bg-background/60 p-2.5 text-left transition-colors hover:bg-surface-hover md:gap-3 md:p-3">
-            <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 md:gap-3">
+            <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 md:min-h-0 md:gap-3">
               <input
                 type="checkbox"
                 checked={task.completed}
@@ -36,7 +36,7 @@ export default function TaskList({ tasks, onToggle, onDelete }: TaskListProps) {
               type="button"
               aria-label={`Excluir tarefa: ${task.title}`}
               onClick={() => onDelete(task.id)}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-subtle transition-colors hover:bg-red-500/10 hover:text-red-400 md:h-9 md:w-9"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-subtle transition-colors hover:bg-red-500/10 hover:text-red-400 md:h-9 md:w-9"
             >
               <Trash2 size={15} />
             </button>

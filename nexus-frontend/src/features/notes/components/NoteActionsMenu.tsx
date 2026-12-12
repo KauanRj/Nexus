@@ -60,7 +60,7 @@ export default function NoteActionsMenu({ note, onUpdate, onDelete, onOperationS
         aria-label="Abrir ações da anotação"
         aria-haspopup="true"
         aria-expanded={menuOpen}
-        className="flex h-10 w-10 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-active hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-active hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:h-10 md:w-10"
       >
         <Ellipsis size={19} aria-hidden="true" />
       </button>
@@ -76,15 +76,15 @@ export default function NoteActionsMenu({ note, onUpdate, onDelete, onOperationS
             aria-label="Ações da anotação"
             className="absolute right-0 top-full z-30 mt-1 w-44 overflow-hidden rounded-xl border border-border bg-surface p-1.5 shadow-xl"
           >
-            <button type="button" onClick={() => openDialog('view')} className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-hover">
+            <button type="button" onClick={() => openDialog('view')} className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-hover md:min-h-10">
               <Eye size={15} aria-hidden="true" />
               Visualizar
             </button>
-            <button type="button" onClick={() => openDialog('edit')} className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-hover">
+            <button type="button" onClick={() => openDialog('edit')} className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-hover md:min-h-10">
               <Pencil size={15} aria-hidden="true" />
               Editar
             </button>
-            <button type="button" onClick={() => openDialog('delete')} className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-xs font-medium text-danger transition-colors hover:bg-danger/10">
+            <button type="button" onClick={() => openDialog('delete')} className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-xs font-medium text-danger transition-colors hover:bg-danger/10 md:min-h-10">
               <Trash2 size={15} aria-hidden="true" />
               Excluir
             </button>

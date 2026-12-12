@@ -43,7 +43,7 @@ function MenuContents({ user, isLoading, hasError, isLoggingOut, onLogout, onClo
           )}
         </div>
         {mobile && (
-          <button type="button" onClick={onClose} aria-label="Fechar menu do perfil" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <button type="button" onClick={onClose} aria-label="Fechar menu do perfil" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             <X size={18} aria-hidden="true" />
           </button>
         )}

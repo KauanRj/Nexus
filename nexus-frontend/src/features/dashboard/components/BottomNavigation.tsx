@@ -73,13 +73,13 @@ export default function BottomNavigation({ onCreate, hidden = false }: BottomNav
         {primaryItems.map(({ id, label, icon: Icon, target }) => {
           const selected = active === id && !moreOpen
           return (
-            <button key={id} type="button" onClick={() => chooseDestination(id, target)} aria-current={selected ? 'location' : undefined} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'text-primary' : 'text-muted hover:text-foreground'}`}>
+            <button key={id} type="button" onClick={() => chooseDestination(id, target)} aria-current={selected ? 'location' : undefined} className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'text-primary' : 'text-muted hover:text-foreground'}`}>
               <Icon size={20} strokeWidth={selected ? 2.4 : 1.9} />
               <span className="truncate">{label}</span>
             </button>
           )
         })}
-        <button type="button" onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-controls={moreOpen ? 'mobile-more-actions' : undefined} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${moreOpen ? 'text-primary' : 'text-muted hover:text-foreground'}`}>
+        <button type="button" onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-controls={moreOpen ? 'mobile-more-actions' : undefined} className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${moreOpen ? 'text-primary' : 'text-muted hover:text-foreground'}`}>
           {moreOpen ? <ChevronUp size={20} /> : <Ellipsis size={20} />}
           <span>Mais</span>
         </button>

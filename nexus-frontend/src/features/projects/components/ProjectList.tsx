@@ -52,8 +52,8 @@ export default function ProjectList({ projects, onEdit, onDelete }: ProjectListP
                 {project.dueDate && <p className="mt-1.5 flex items-center gap-1 text-[10px] text-muted"><CalendarDays size={11} /> Prazo {formatProjectDueDate(project.dueDate)}</p>}
               </div>
               <div className="flex shrink-0 items-center gap-0.5">
-                <button type="button" onClick={() => onEdit(project)} aria-label={`Editar projeto ${project.name}`} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-primary"><Pencil size={14} /></button>
-                <button type="button" onClick={() => onDelete(project)} aria-label={`Excluir projeto ${project.name}`} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-400"><Trash2 size={14} /></button>
+                <button type="button" onClick={() => onEdit(project)} aria-label={`Editar projeto ${project.name}`} className="flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-primary md:h-9 md:w-9"><Pencil size={14} /></button>
+                <button type="button" onClick={() => onDelete(project)} aria-label={`Excluir projeto ${project.name}`} className="flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-400 md:h-9 md:w-9"><Trash2 size={14} /></button>
               </div>
             </div>
           </motion.li>

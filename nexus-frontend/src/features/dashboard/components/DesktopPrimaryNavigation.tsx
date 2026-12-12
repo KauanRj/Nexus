@@ -25,7 +25,7 @@ export default function DesktopPrimaryNavigation() {
   }
 
   return (
-    <nav ref={rootRef} aria-label="Navegação principal" className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-visible px-1 py-2 sm:overflow-visible sm:px-2">
+    <nav ref={rootRef} aria-label="Navegação principal" className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-visible px-1 py-2 xl:overflow-visible xl:px-2">
       {navigationCategories.map(({ label, icon: Icon }) => {
         const isActive = activeMenu === label
         const menuId = `desktop-primary-menu-${label.toLowerCase()}`
@@ -55,7 +55,7 @@ export default function DesktopPrimaryNavigation() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.98 }}
                   transition={{ duration: 0.18 }}
-                  className="fixed left-3 right-3 top-[68px] z-[60] max-h-[calc(100dvh-84px)] overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-2xl sm:absolute sm:left-0 sm:right-auto sm:top-full sm:mt-3 sm:max-h-[calc(100vh-90px)] sm:w-[340px] sm:max-w-[calc(100vw-32px)] sm:p-5"
+                  className="fixed left-3 right-3 top-[68px] z-[60] max-h-[calc(100dvh-84px)] overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-2xl xl:absolute xl:left-0 xl:right-auto xl:top-full xl:mt-3 xl:max-h-[calc(100vh-90px)] xl:w-[340px] xl:max-w-[calc(100vw-32px)] xl:p-5"
                 >
                   {navigationMenuGroups[label].map((group) => (
                     <div key={group.title} className="mb-5 last:mb-0">

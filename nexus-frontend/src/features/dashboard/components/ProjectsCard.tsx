@@ -88,8 +88,8 @@ function ProjectDeleteConfirmation({
           </div>
         </div>
         <div className="flex justify-end gap-2">
-          <button ref={cancelRef} type="button" onClick={onCancel} className="h-9 rounded-lg px-3 text-xs font-semibold text-muted hover:bg-surface-hover">Cancelar</button>
-          <button type="button" onClick={onConfirm} className="h-9 rounded-lg bg-danger-action px-3 text-xs font-semibold text-white transition-colors hover:bg-red-700">Excluir projeto</button>
+          <button ref={cancelRef} type="button" onClick={onCancel} className="min-h-11 rounded-lg px-3 text-xs font-semibold text-muted hover:bg-surface-hover md:min-h-9">Cancelar</button>
+          <button type="button" onClick={onConfirm} className="min-h-11 rounded-lg bg-danger-action px-3 text-xs font-semibold text-white transition-colors hover:bg-red-700 md:min-h-9">Excluir projeto</button>
         </div>
       </motion.div>
     </motion.div>
@@ -188,7 +188,7 @@ function ProjectsCard({ order, visible, compactPair = false }: { order: number; 
           ref={createProjectButtonRef}
           type="button"
           onClick={openCreateForm}
-          className="flex h-9 shrink-0 items-center gap-1 rounded-lg bg-primary px-2.5 text-[11px] font-semibold text-background transition-colors hover:bg-primary-hover md:gap-1.5 md:px-3 md:text-xs"
+          className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-primary px-2.5 text-[11px] font-semibold text-background transition-colors hover:bg-primary-hover md:min-h-9 md:gap-1.5 md:px-3 md:text-xs"
         >
           <Plus size={14} />
           <span className="md:hidden">Novo</span><span className="hidden md:inline">Novo projeto</span>

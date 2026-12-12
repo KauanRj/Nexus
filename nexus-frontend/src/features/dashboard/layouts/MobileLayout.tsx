@@ -107,7 +107,7 @@ export default function MobileLayout({ children, onSearch, onNotifications, onPr
                     fabRef.current?.focus()
                     onCreate(target)
                   }}
-                  className="flex min-h-11 items-center gap-3 rounded-xl border border-border bg-surface px-3 text-left text-sm font-semibold text-foreground shadow-lg transition-colors hover:border-primary/30 hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="flex min-h-12 items-center gap-3 rounded-xl border border-border bg-surface px-3 text-left text-sm font-semibold text-foreground shadow-lg transition-colors hover:border-primary/30 hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
                     <Icon size={17} />

@@ -104,7 +104,7 @@ export default function DashboardPage() {
           onClick={openPreferences}
           aria-haspopup="dialog"
           aria-label="Personalizar Dashboard"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-foreground transition-all hover:border-primary/30 hover:bg-surface-hover md:h-10 md:w-auto md:gap-2 md:px-4 md:text-sm"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-foreground transition-all hover:border-primary/30 hover:bg-surface-hover md:h-10 md:w-auto md:gap-2 md:px-4 md:text-sm"
         >
           <Settings2 size={17} className="text-primary" />
           <span className="hidden md:inline">Personalizar</span>

@@ -66,7 +66,7 @@ function BottomSheetPanel({ onClose, labelledBy, panelId, panelClassName = 'md:m
         <div
           aria-hidden="true"
           onPointerDown={(event) => dragControls.start(event)}
-          className="flex h-8 shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing md:hidden"
+          className="flex h-11 shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing md:hidden"
         >
           <span className="h-1.5 w-10 rounded-full bg-subtle/50" />
         </div>

@@ -123,7 +123,7 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
         <button
           type="button"
           onClick={() => { setMutationResult(null); setShowForm(true) }}
-          className="hidden h-9 items-center gap-1.5 rounded-lg bg-primary px-2.5 text-[11px] font-semibold text-background transition-colors hover:bg-primary-hover md:flex md:gap-2 md:px-3 md:text-xs"
+          className="hidden min-h-11 items-center gap-1.5 rounded-lg bg-primary px-2.5 text-[11px] font-semibold text-background transition-colors hover:bg-primary-hover md:flex md:min-h-9 md:gap-2 md:px-3 md:text-xs"
         >
           <Plus size={15} />
           <span className="md:hidden">Novo</span><span className="hidden md:inline">Novo hábito</span>
@@ -179,12 +179,12 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
           {bestStreak} {bestStreak === 1 ? 'dia' : 'dias'}
         </span>
       </div>
-      <button type="button" onClick={onToggleDetails} aria-expanded={detailsOpen} className="mt-3 flex min-h-9 items-center justify-center gap-1 rounded-lg text-xs font-medium text-primary transition-colors hover:bg-primary/5 md:hidden">
+      <button type="button" onClick={onToggleDetails} aria-expanded={detailsOpen} className="mt-3 flex min-h-11 items-center justify-center gap-1 rounded-lg text-xs font-medium text-primary transition-colors hover:bg-primary/5 md:hidden">
         {detailsOpen ? 'Ocultar detalhes' : 'Ver detalhes'}
         <ChevronDown size={14} className={`transition-transform ${detailsOpen ? 'rotate-180' : ''}`} />
       </button>
       {detailsOpen && (
-        <button type="button" onClick={() => { setMutationResult(null); setShowForm(true) }} className="mt-1 flex min-h-9 items-center justify-center gap-1 rounded-lg text-xs font-medium text-muted hover:bg-surface-hover md:hidden">
+        <button type="button" onClick={() => { setMutationResult(null); setShowForm(true) }} className="mt-1 flex min-h-11 items-center justify-center gap-1 rounded-lg text-xs font-medium text-muted hover:bg-surface-hover md:hidden">
           <Plus size={14} /> Novo hábito
         </button>
       )}
@@ -278,7 +278,7 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
                       onClick={() => toggleHabit(habit.id)}
                       aria-label={`${completedToday ? 'Desmarcar' : 'Concluir'} hábito: ${habit.title}`}
                       aria-pressed={completedToday}
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-all md:h-9 md:w-9 ${
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition-all md:h-9 md:w-9 ${
                         completedToday
                           ? 'border-primary bg-primary text-background'
                           : 'border-control text-muted hover:border-primary hover:text-primary'
@@ -292,7 +292,7 @@ function HabitsCard({ order, visible, compactPair = false, detailsOpen = false, 
                   type="button"
                   onClick={() => { void handleDeleteHabit(habit.id) }}
                   aria-label={`Excluir hábito: ${habit.title}`}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-400 md:h-9 md:w-9"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-400 md:h-9 md:w-9"
                 >
                   <Trash2 size={16} />
                 </button>

@@ -80,7 +80,7 @@ function TasksCard({ order, visible, compactPair = false }: { order: number; vis
                 setTaskResult(null)
                 setShowTaskForm(true)
               }}
-              className="flex min-h-9 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-primary transition-colors hover:bg-surface-hover hover:text-accent md:gap-1.5 md:text-xs"
+              className="flex min-h-11 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-primary transition-colors hover:bg-surface-hover hover:text-accent md:min-h-9 md:gap-1.5 md:text-xs"
             >
               <Plus size={14} />
               <span className="md:hidden">Nova</span><span className="hidden md:inline">Nova tarefa</span>

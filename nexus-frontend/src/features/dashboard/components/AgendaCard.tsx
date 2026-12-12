@@ -78,7 +78,7 @@ function AgendaCard({ order, visible, compactPair = false }: { order: number; vi
         <button
           type="button"
           onClick={() => { setMutationResult(null); setIsCreating(true) }}
-          className="flex min-h-9 items-center gap-1.5 rounded-xl border border-[#262626] px-2.5 py-2 text-xs text-[#A3A3A3] transition hover:border-[#10B981]/40 hover:text-[#6EE7B7] md:gap-2 md:px-3 md:text-sm"
+          className="flex min-h-11 items-center gap-1.5 rounded-xl border border-[#262626] px-2.5 py-2 text-xs text-[#A3A3A3] transition hover:border-[#10B981]/40 hover:text-[#6EE7B7] md:min-h-9 md:gap-2 md:px-3 md:text-sm"
         >
           <Plus size={15} />
           <span className="md:hidden">Novo</span><span className="hidden md:inline">Novo evento</span>
@@ -148,7 +148,7 @@ function AgendaCard({ order, visible, compactPair = false }: { order: number; vi
                 type="button"
                 onClick={() => { void deleteEvent(event.id) }}
                 aria-label={`Excluir evento ${event.title}`}
-                className="rounded-lg p-2 text-subtle transition hover:bg-red-500/10 hover:text-red-400"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-subtle transition hover:bg-red-500/10 hover:text-red-400 md:h-9 md:w-9"
               >
                 <Trash2 size={15} />
               </button>
