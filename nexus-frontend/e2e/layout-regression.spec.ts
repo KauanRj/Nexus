@@ -85,6 +85,21 @@ test('mantém ações de confirmação da personalização acessíveis em viewpo
   }
 })
 
+test('mantém FAB e Bottom Sheet funcionais com movimento reduzido', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await loginThroughUi(page)
+
+  await page.getByRole('button', { name: 'Abrir ações rápidas' }).click()
+  await page.getByRole('button', { name: 'Nova anotação' }).click()
+
+  const dialog = page.getByRole('dialog', { name: 'Captura rápida' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('textbox', { name: 'Conteúdo da anotação' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})
+
 test.describe('shell mobile com emulação de toque', () => {
   test.use({ isMobile: true, hasTouch: true, deviceScaleFactor: 1, viewport: { width: 360, height: 844 } })
 
