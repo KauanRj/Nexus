@@ -448,3 +448,68 @@ todas as telas e estados, teste em aparelho físico, validação com leitor de
 tela e inspeção de cores em modos de alto contraste/sistema. A paleta principal
 Dark Emerald e as fontes permanecem como antes; não se conclui conformidade
 WCAG apenas pelos rácios e testes do Chromium.
+
+## Etapa 8.5 — formulários, validações e feedback
+
+### Correções realizadas
+
+- O formulário de evento agora apresenta labels visíveis e associadas para
+  título, descrição, data e horário. Título, data e horário são identificados
+  como obrigatórios no texto e por `required`; descrição é explicitamente
+  opcional. A instrução informa os campos necessários. O botão de envio não é
+  desabilitado enquanto os campos estão vazios, permitindo que a validação
+  nativa identifique e focalize o primeiro campo inválido. As regras de criação
+  e persistência não foram alteradas.
+- A captura rápida ganhou label visível para o textarea, instrução acessível e
+  `required`. O formulário mantém o rascunho e permanece aberto em erro de
+  armazenamento; só limpa, fecha e anuncia sucesso depois de uma gravação bem
+  sucedida. Enter continua disponível para quebras de linha e Ctrl+Enter envia.
+- O editor de anotação tem label associado, campo obrigatório e `aria-invalid`
+  ligado ao estado vazio, com a explicação associada pelo `aria-describedby`.
+  Os formulários de tarefa e hábito marcam visualmente os campos obrigatórios;
+  projeto identifica a descrição e prazo opcionais. Os formulários mantêm os
+  dados quando as operações retornam falha.
+- O login mantém os labels, autocomplete, validação Zod/RHF e bloqueio de envio
+  duplicado durante carregamento. Agora trata 429 com uma orientação em
+  português para aguardar e o cliente HTTP também reconhece `detail` de Problem
+  Details quando `message` não está presente. Não houve mudança de autenticação
+  nem de contrato do servidor.
+- O FocusRuntime autenticado expõe uma região `role="status"`/`aria-live="polite"`
+  e anuncia uma vez “Sessão de foco concluída”, “Pausa curta concluída” ou
+  “Pausa longa concluída”. O runtime anuncia enquanto é o coordenador, mesmo
+  com o widget oculto. A região não acompanha o contador; os ticks do Pomodoro
+  não são anunciados. A mensagem não é persistida. Histórico, deadline,
+  coordenação entre abas e motor temporal não foram alterados.
+- As mensagens de falha de persistência existentes continuam em regiões de
+  alerta. Uma região compartilhada `OperationStatus` anuncia, sem alterar o
+  layout, criação/edição/exclusão de tarefas, hábitos, eventos, anotações e
+  projetos, além de conclusão/reabertura de tarefas e registro/desfazer de
+  hábitos. Ela só recebe mensagem quando o `DataResult` confirma sucesso;
+  falhas limpam o status de sucesso e mantêm o alerta e o rascunho existentes.
+
+### Testes e evidências
+
+- Vitest: **167 testes aprovados** em 35 arquivos. As verificações cobrem labels
+  e obrigatoriedade dos campos de evento, o campo obrigatório da captura
+  rápida, `aria-invalid` no editor de anotações, leitura de `detail` de Problem
+  Details e anúncio de conclusão sem repetição por tick.
+- Playwright Chromium: **25 testes aprovados**. As APIs foram simuladas. Os
+  testes adicionais confirmam a orientação 429, o foco real no primeiro campo
+  vazio do evento e o anúncio do Pomodoro com o widget oculto. Não são testes de
+  integração com o backend.
+- ESLint, typecheck da aplicação, typecheck E2E, build e `git diff --check`
+  passaram. O backend não foi alterado e Maven não foi executado.
+- Cobertura Vitest: **88,55% linhas**, **86,07% statements**, **80,84% branches**
+  e **84,77% funções** (167 testes, 35 arquivos). A cobertura de linhas passou
+  de 88,08% para 88,55% com os testes de feedback acessível dos componentes.
+- Build de produção: maior chunk JavaScript **353,60 kB** (353,54 kB antes,
+  +0,06 kB); CSS **55,95 kB**. Não foram adicionadas dependências.
+
+### Critérios e limitações
+
+As correções se relacionam principalmente a WCAG 2.2 AA **3.3.1 Error
+Identification**, **3.3.2 Labels or Instructions**, **3.3.3 Error Suggestion**,
+**4.1.3 Status Messages** e **2.4.3 Focus Order**. A validação foi feita em
+Chromium e Vitest. Não foram utilizados leitores de tela nem dispositivos
+físicos, e os cenários HTTP 429 usam respostas simuladas. Os resultados não
+demonstram conformidade integral com WCAG.
