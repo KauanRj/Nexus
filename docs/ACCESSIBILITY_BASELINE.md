@@ -431,7 +431,7 @@ validação visual ocorreu nas páginas renderizadas durante os testes.
 - Vitest: **165 testes aprovados**, preservando a suíte anterior; nenhuma regra
   de negócio foi alterada.
 - Typecheck da aplicação, typecheck E2E, ESLint e build passaram. Build Vite:
-  maior chunk JavaScript **353,54 kB** (sem mudança); CSS **55,91 kB**, contra
+  maior chunk JavaScript **353,54 kB** (sem mudança); CSS **55,87 kB**, contra
   56,55 kB no build registrado na etapa 8.3. Não houve dependências adicionadas.
 - Cobertura V8 após a execução: **88,08% linhas**, **85,62% statements**,
   **81,62% branches** e **84,30% funções** (165 testes, 35 arquivos). O total
