@@ -2,7 +2,8 @@
 
 **Etapa:** AN.2 — especificação de design e UX.
 **Estado:** proposta documentada; nenhum componente ou rota foi implementado.
-As decisões de editor, modelo de conteúdo, autosave e API pertencem à AN.3–AN.5.
+O editor indicado em AN.3 permanece como proposta sujeita à aprovação. Modelo de
+conteúdo, autosave e API ainda serão detalhados nas próximas etapas.
 
 Referências: [requisitos da AN.1](REQUIREMENTS.md), [arquitetura frontend e
 backend](../../ARCHITECTURE.md), [padrões de engenharia](../../ENGINEERING_STANDARDS.md),

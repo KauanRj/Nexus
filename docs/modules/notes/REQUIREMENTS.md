@@ -9,7 +9,9 @@ recolhíveis no desktop e telas independentes no mobile.
 integração do Dashboard e backend `auth`/`user`. Este documento não escolhe
 biblioteca de editor, modelo persistido, contrato REST nem layout definitivo.
 Uma proposta responsiva está registrada em [UX_DESIGN.md](UX_DESIGN.md) (AN.2)
-e ainda depende de validação por protótipo.
+e ainda depende de validação por protótipo. A arquitetura e avaliação do editor
+estão propostas em [ARCHITECTURE.md](ARCHITECTURE.md) e
+[EDITOR_EVALUATION.md](EDITOR_EVALUATION.md) (AN.3), sem adoção aprovada.
 
 ## Objetivo e escopo
 

@@ -62,8 +62,11 @@ está documentado devem ser definidas antes de serem tratadas como compromisso.
   consolidou RF01–RF40, prioridades, critérios de aceite e decisões pendentes.
   A proposta de layout e fluxos está especificada em
   [AN.2](modules/notes/UX_DESIGN.md), sujeita à validação por protótipo. Modelo
-  de blocos/editor e estratégia técnica permanecem para AN.3; modelagem de
-  dados e contratos seguem para AN.4–AN.5.
+  arquitetura e avaliação do editor estão propostas em
+  [AN.3](modules/notes/ARCHITECTURE.md) e
+  [avaliação das bibliotecas](modules/notes/EDITOR_EVALUATION.md); a biblioteca
+  não foi aprovada nem instalada. Modelagem de dados e contratos seguem para
+  AN.4–AN.5.
 - **Backend:** endpoints de anotações não existem. Integração REST será
   necessária se houver sincronização por usuário/dispositivo, após contratos
   e propriedade de dados aprovados; persistência local pode continuar a ser
