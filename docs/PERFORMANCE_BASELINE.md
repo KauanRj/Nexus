@@ -795,3 +795,163 @@ uma pendência.
 simulados; o benchmark de recursos também usou `vite preview` de produção e
 não acessou backend. `git diff --check` passou. Não houve dependências
 adicionadas nem alterações no backend.
+
+## Etapa 7.7 — validação final e consolidação
+
+### Resultado da revisão integrada
+
+Foram revalidados em conjunto o carregamento por rota, o fallback de chunks,
+as fronteiras memoizadas dos widgets, a montagem condicional da busca global,
+o FocusRuntime, a persistência local e as otimizações de consultas do backend.
+Não foi necessário alterar código de produção. As medições de renderização e
+persistência abaixo são os benchmarks instrumentados e mantidos na etapa 7.3/
+7.4; as suítes completas desta etapa confirmaram os fluxos e as regressões
+associadas.
+
+- `React.memo` e props estáveis mantêm widgets não relacionados fora dos
+  commits provocados pela personalização; o perfil controlado da etapa 7.3
+  observou zero invocações diretas dos sete cards ao abrir Personalizar.
+- A Command Palette é montada apenas enquanto aberta. Uma alteração de coleção
+  com a busca fechada não provoca inscrição/commit nela; ao abrir, resultados
+  refletem os stores atuais. O E2E de busca e a suíte Vitest passaram.
+- Ticks do Pomodoro atualizam o consumidor de tempo `FocusCard`; os demais
+  widgets e `FocusRuntime` não são invocados por esses ticks. Cards ocultos
+  continuam montados para preservar rascunhos/estado local. Personalização,
+  ocultação/restauração e continuidade entre abas passaram nos testes atuais.
+- O benchmark controlado de 7.4 reduziu, para 20 ticks e históricos de 100,
+  1.000 e 10.000 sessões, as leituras/parses/validações de sessões de
+  `60/40/2.000`, `60/40/20.000` e `60/40/200.000` para `20/20/0` em cada
+  volume; a validação do timer por tick caiu de duas para uma. Tentar alterar
+  uma tarefa inexistente passou de duas gravações para zero. As operações
+  críticas ainda relêem o armazenamento sob lock; recuperação, rollback,
+  arquivo de dados inválidos, fila pendente, deduplicação, Web Locks e fallback
+  por lease foram preservados.
+- Não houve novo benchmark SQL nesta etapa. A validação 7.5 registrou duas
+  operações SQL no login (antes três), duas no cadastro inicial (antes três),
+  quatro na rotação de refresh e uma no perfil. A decisão de manter consulta do
+  usuário em toda requisição autenticada protege a revogação por conta
+  desativada; o refresh segue transacional e bloqueado. O Maven `verify`
+  repetido confirmou os testes HTTP e PostgreSQL sem regressões.
+
+Os números de perfil React e banco são medições locais das etapas anteriores,
+não foram reproduzidos como amostras de produção. Os testes atuais confirmam
+comportamento, mas não implicam ganho de fluidez ou latência adicional.
+
+### Bundle final e recursos por rota
+
+Build padrão de produção com Vite 8.4.2. O limite de aviso padrão permaneceu
+inalterado. O tamanho gzip abaixo é a estimativa do build Vite, não a
+transferência do servidor `vite preview` local, que não aplicou compressão HTTP.
+
+| Medida | Baseline 7.1 | Final 7.7 | Variação |
+|---|---:|---:|---:|
+| JavaScript total bruto | 717,95 kB | 725,15 kB | +7,20 kB (+1,0%) |
+| JavaScript total gzip estimado | 220,04 kB | 228,78 kB | +8,74 kB (+4,0%) |
+| Maior chunk bruto | 663,94 kB | 353,54 kB | -310,40 kB (-46,8%) |
+| Maior chunk gzip estimado | 202,01 kB | 109,63 kB | -92,38 kB (-45,7%) |
+| CSS bruto / gzip estimado | 55,16 / 10,15 kB | 55,27 / 10,17 kB | +0,11 / +0,02 kB |
+
+O total compilado cresceu levemente pelo overhead e compartilhamento da divisão
+em chunks. A melhoria comprovada é a redução do maior chunk e da quantidade de
+JavaScript solicitado em cada rota inicial; o total gzip de todos os chunks
+não diminuiu. A divisão de rota é a maior oportunidade consolidada, sem
+divisão manual arbitrária de bibliotecas.
+
+O carregamento foi observado no Chromium headless, com build de produção e
+`vite preview`, contextos novos, DPR 1, sem throttling, viewport desktop
+1366×768 e mobile emulado 390×844 com toque. Foram coletadas três amostras por
+combinação de rota/viewport. `/login` foi aberto diretamente sem sessão
+(refresh simulado como 401); `/dashboard` foi aberto diretamente com sessão e
+perfil simulados. As chamadas `/api/v1/**` foram interceptadas e não chegaram
+ao backend. A requisição Google Fonts foi observada e abortada porque a rede
+externa deste ambiente não permite a fonte. FCP, LCP, CLS e tarefas longas
+vieram de `PerformanceObserver`; TBT é a soma de tarefas longas acima de 50 ms.
+Tabela apresenta medianas; milissegundos:
+
+| Viewport / rota de entrada | FCP | LCP | CLS | TBT | Requisições totais | JS requisitado |
+|---|---:|---:|---:|---:|---:|---:|
+| Desktop `/login` | 164 | 644 | 0,000 | 7 | 9 | 4 arquivos |
+| Desktop `/dashboard` autenticado direto | 164 | 720 | 0,000 | 59 | 16 | 10 arquivos |
+| Mobile `/login` | 172 | 584 | 0,000 | 0 | 9 | 4 arquivos |
+| Mobile `/dashboard` autenticado direto | 140 | 184 | 0,000 | 16 | 16 | 10 arquivos |
+
+Os chunks de JS solicitados somaram aproximadamente 501,97 kB bruto / 163,93
+kB gzip estimado no Login e 621,28 kB bruto / 193,51 kB gzip estimado no
+Dashboard. Ambos carregaram o CSS e o documento. Login recebeu o chunk base,
+LoginPage, ícones compartilhados e `sparkles`; não recebeu DashboardPage,
+DashboardLayout nem FocusRuntime. Dashboard carregou adicionalmente layout,
+widget tree, persistência, stores de foco e runtime. As contagens de requisição
+incluem chamadas simuladas da API e a tentativa externa de fonte; elas não são
+contagens de arquivos locais apenas.
+
+O baseline original usou três amostras, mas sua rotina não é idêntica à atual.
+Os valores desta etapa também variaram: por exemplo, LCP desktop de Login teve
+amostras de 616 a 1.096 ms e LCP desktop do Dashboard de 700 a 792 ms. TBT é
+especialmente variável em execução headless compartilhada. Não se atribui
+melhora causal de FCP, LCP, CLS ou TBT ao code splitting nem se compara o LCP de
+navegação SPA ao LCP de entrada direta. O resultado local demonstra ausência
+de layout shift nos contextos medidos e confirma a separação de recursos; não
+é previsão para dispositivos ou rede de produção.
+
+### Backend, cobertura e avisos
+
+Com OpenJDK 21.0.2, Maven Wrapper e Enforcer passaram. A URL efetiva foi
+verificada antes da execução e o perfil de teste e os logs de Hibernate/Flyway
+confirmaram `nexus_test_db`; `nexus_db` não foi acessado. `mvnw.cmd -ntp
+verify` passou com **72 testes** (23 HTTP/security, sete integrações
+PostgreSQL, e testes unitários), sem falhas, erros ou ignorados. O JAR foi
+empacotado. JaCoCo final: **96,3% de linhas (551/572), 94,7% de instruções
+(2.025/2.138) e 77,2% de branches (115/149)**.
+
+Avisos observados: feeds de metadados Maven responderam HTTP 401 sem bloquear a
+resolução; Flyway informa que PostgreSQL 19 está acima da versão 18 verificada;
+Spring registra o `AuthenticationProvider` explicitamente configurado; a
+concorrência de integração gera avisos SQL esperados ao testar restrições
+únicas. Nenhum falhou no build. A compatibilidade oficial do Flyway com
+PostgreSQL 19 continua pendente de confirmação. A cobertura alta não substitui
+revisão de produção ou validação de implantação.
+
+Frontend, em execução sequencial:
+
+- `npm run lint`, `npm run typecheck` e `npm run test:e2e:typecheck`: passaram.
+- `npm run test`: **153 testes em 29 arquivos aprovados**.
+- `npm run test:coverage`: **153 aprovados**, cobertura V8: **85,58% linhas,
+  83,68% statements, 78,46% branches e 83,00% funções**.
+- `npm run test:e2e`: **17 aprovados** em Chromium.
+- `npm run build`: passou, com os tamanhos de artefato acima.
+- Os E2E usam respostas API simuladas; somente a suíte Maven conectou ao
+  PostgreSQL de teste.
+
+A cobertura frontend bruta atual é reportada para que futuras mudanças possam
+compará-la; ela não é uma comparação direta de uma mesma lista de arquivos com
+todos os relatórios históricos, pois a instrumentação e os módulos cobertos
+mudaram ao longo das etapas.
+
+### Visual, decisões mantidas e pendências
+
+O E2E de movimento reduzido passou e confirmou funcionamento do FAB/Bottom
+Sheet com `prefers-reduced-motion`. Busca global, mega menus, personalização,
+modais, Bottom Sheets, navegação mobile, fluxos de formulário e layouts em
+larguras móveis passaram nos testes existentes. As animações existentes foram
+preservadas; o experimento `LazyMotion` foi descartado porque aumentou o maior
+chunk ou dividiu dependências sem vantagem demonstrada para as rotas. Não há
+medição de frame time que sustente uma afirmação de ganho de fluidez.
+
+DM Sans e Manrope permanecem externas via Google Fonts. Os binários WOFF2
+oficiais não estavam acessíveis para validação neste ambiente, então não foram
+copiados nem hospedados localmente. Uma requisição externa por sessão e o
+fallback de fonte permanecem; a hospedagem local com licença, pesos e subsets
+verificados é uma pendência. O pacote `@tanstack/react-query` continua fora dos
+chunks porque não é importado; foi mantido para uma futura integração API já
+planejada. Favicon SVG e ícones individuais Lucide são os recursos locais
+usados; recursos públicos não referenciados não foram carregados.
+
+Não houve mudanças de backend, contratos, persistência, dependências,
+migrations ou regras de negócio durante a consolidação. Limitações restantes:
+sem Lighthouse, aparelho físico, throttling, rede de produção ou perfil React
+de produção; benchmark SQL não repetido nesta rodada; fonte local ainda
+pendente; rate limiter permanece em memória e o pool segue defaults Spring.
+Recomenda-se manter a divisão natural por rota, adquirir e validar as fontes
+oficiais quando a rede permitir e estabelecer orçamento de performance após
+uma rodada reproduzível em CI/dispositivo de referência. Não iniciar a etapa
+8 nesta consolidação.
