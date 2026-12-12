@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { useFocusStore } from './focusStore'
 import { FOCUS_SESSIONS_STORAGE_KEY, FOCUS_TIMER_STORAGE_KEY } from './focusPersistence'
@@ -28,6 +28,25 @@ function readLease(): Lease | null {
 
 /** Keeps one time coordinator alive for the authenticated route tree. */
 export function FocusRuntime() {
+  const completionAnnouncement = useFocusStore((state) => state.completionAnnouncement)
+  const lastAnnouncementId = useRef<string | null>(null)
+  const [announcementText, setAnnouncementText] = useState('')
+
+  useEffect(() => {
+    if (!completionAnnouncement || completionAnnouncement.id === lastAnnouncementId.current) return
+    lastAnnouncementId.current = completionAnnouncement.id
+    setAnnouncementText(completionAnnouncement.mode === 'focus'
+      ? 'Sessão de foco concluída.'
+      : completionAnnouncement.mode === 'shortBreak'
+        ? 'Pausa curta concluída.'
+        : 'Pausa longa concluída.')
+  }, [completionAnnouncement])
+
+  useEffect(() => () => {
+    const current = useFocusStore.getState().completionAnnouncement
+    if (current?.id === lastAnnouncementId.current) useFocusStore.setState({ completionAnnouncement: null })
+  }, [])
+
   useEffect(() => {
     let disposed = false
     let leader = false
@@ -48,6 +67,19 @@ export function FocusRuntime() {
       leader = next
       if (next) void useFocusStore.getState().synchronize()
     }
+
+    const unsubscribeFromCompletions = useFocusStore.subscribe((state, previousState) => {
+      const expiredDeadline = previousState.status === 'running'
+        && previousState.deadlineAt !== null
+        && previousState.deadlineAt <= Date.now()
+        && (state.status !== 'running' || state.deadlineAt !== previousState.deadlineAt)
+      if (!leader || !expiredDeadline) return
+
+      useFocusStore.setState({ completionAnnouncement: {
+        id: crypto.randomUUID(),
+        mode: previousState.mode,
+      } })
+    })
 
     const onTick = () => {
       if (leader) void useFocusStore.getState().synchronize()
@@ -129,6 +161,7 @@ export function FocusRuntime() {
 
     return () => {
       disposed = true
+      unsubscribeFromCompletions()
       if (tick !== null) clearInterval(tick)
       if (retry !== null) clearInterval(retry)
       stopLock?.()
@@ -142,5 +175,8 @@ export function FocusRuntime() {
     }
   }, [])
 
-  return <Outlet />
+  return <>
+    <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcementText}</p>
+    <Outlet />
+  </>
 }

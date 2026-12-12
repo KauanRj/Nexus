@@ -18,10 +18,16 @@ import type { FocusSessionRecord } from './schemas/focusSchemas'
 
 export type { FocusMode, FocusSessionCompletion, FocusTimerStatus } from './focusTimer'
 
+export interface FocusCompletionAnnouncement {
+  id: string
+  mode: FocusMode
+}
+
 interface FocusStoreState extends FocusTimerSnapshot {
   sessions: FocusSessionRecord[]
   hydrationStatus: 'not-hydrated' | 'hydrating' | 'hydrated' | 'failed'
   persistenceError: string | null
+  completionAnnouncement: FocusCompletionAnnouncement | null
   hydrate: () => Promise<void>
   start: () => Promise<void>
   pause: () => Promise<void>
@@ -156,6 +162,7 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
   sessions: [],
   hydrationStatus: 'not-hydrated',
   persistenceError: null,
+  completionAnnouncement: null,
 
   hydrate: () => {
     if (get().hydrationStatus === 'hydrated') return Promise.resolve()

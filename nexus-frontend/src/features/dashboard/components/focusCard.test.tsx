@@ -40,6 +40,7 @@ beforeEach(async () => {
     sessions: [],
     hydrationStatus: 'not-hydrated',
     persistenceError: null,
+    completionAnnouncement: null,
   })
 })
 
@@ -62,6 +63,7 @@ describe('FocusCard integrado ao FocusStore', () => {
     expect(progress).toHaveAttribute('aria-valuenow', '0')
     expect(progress).toHaveAttribute('aria-valuetext', '25:00 restantes de 25:00')
     expect(progress).not.toHaveAttribute('aria-live')
+    expect(screen.getByRole('status')).toHaveTextContent('')
     expect(screen.getByRole('button', { name: 'Foco' })).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -157,6 +159,9 @@ describe('FocusCard integrado ao FocusStore', () => {
     expect(useFocusStore.getState().sessions).toHaveLength(1)
     expect(useFocusStore.getState().sessions[0]?.completedAt).toBe(new Date(deadline).toISOString())
     expect(localStorage.getItem('nexus_focus_sessions')).not.toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('Sessão de foco concluída.')
+    await act(async () => { await vi.advanceTimersByTimeAsync(10_000) })
+    expect(screen.getAllByRole('status').filter((status) => status.textContent?.includes('Sessão de foco concluída.'))).toHaveLength(1)
   })
 
   it('mantém apenas um tick do runtime sob React StrictMode', async () => {

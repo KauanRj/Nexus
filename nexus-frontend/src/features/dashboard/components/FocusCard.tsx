@@ -172,7 +172,7 @@ function FocusCard({ order, visible, compactPair = false, detailsOpen = false, e
       </button>
 
       {persistenceMessage && (
-        <p role="alert" aria-live="polite" className="mt-3 text-center text-xs text-muted">
+        <p role="alert" className="mt-3 text-center text-xs text-muted">
           {persistenceMessage}
         </p>
       )}
