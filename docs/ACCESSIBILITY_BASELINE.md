@@ -513,3 +513,100 @@ Identification**, **3.3.2 Labels or Instructions**, **3.3.3 Error Suggestion**,
 Chromium e Vitest. Não foram utilizados leitores de tela nem dispositivos
 físicos, e os cenários HTTP 429 usam respostas simuladas. Os resultados não
 demonstram conformidade integral com WCAG.
+
+## Etapa 8.6 — acessibilidade mobile e tecnologias assistivas
+
+### Escopo e metodologia
+
+O shell e os principais fluxos interativos foram exercitados em Chromium com
+emulação de viewport e, em testes selecionados, emulação de toque. As larguras
+testadas foram **320 × 568**, **360 × 800**, **390 × 844**, **768 × 1024** e
+**1366 × 768** CSS px; também foi verificada orientação horizontal em **568 ×
+320**. Os E2E autenticam por respostas de API simuladas e não acessam o backend
+ou bancos. As medições de `scrollWidth`, `clientWidth`, caixas dos controles e
+`visualViewport.scale` são observações do Chromium, não medições em aparelhos
+físicos.
+
+A ampliação de texto foi simulada aplicando 200% ao tamanho-base da fonte e os
+valores do critério 1.4.12 por CSS em 320 CSS px. Isso não equivale ao zoom real
+do navegador a 400%; o teste confirma reflow sem rolagem horizontal para o
+estado representativo, não para todas as páginas/estados. A meta viewport
+continua permitindo zoom. Teclados virtuais reais não foram testados.
+
+### Problemas identificados e correções
+
+- Ações de widgets, excluir/editar projeto, excluir evento e tarefa, menu de
+  anotações, fechamento de perfil, atalhos do cabeçalho, botões da navegação,
+  controles do Pomodoro, FAB, formulários e personalização tinham alvos entre
+  aproximadamente **32 e 42 px** em diferentes pontos; o alvo acionável do
+  checkbox de tarefa media **20 px** de altura. No mobile, os controles
+  envolvidos agora oferecem pelo menos **44 × 44 CSS px** em repouso; o rótulo
+  inteiro do checkbox fornece o alvo de toque, mantendo o indicador gráfico
+  compacto. Os botões transformados na entrada do menu de ações rápidas usam
+  48 px de altura para continuar acima de 44 px enquanto a escala da animação
+  termina. Regras `md:` preservam os tamanhos visuais desktop anteriores.
+- A navegação superior desktop excedia a viewport em **768 px**: o documento
+  chegava a **1007 px**, causado pelos botões de categorias sem quebra dentro
+  do cabeçalho. A faixa agora permite rolagem horizontal interna até `xl`; o
+  mega menu permanece ancorado à viewport nesses tamanhos e volta ao
+  posicionamento junto ao acionador em telas extra largas. A página não recebe
+  largura extra.
+- A orientação horizontal curta e o Dashboard após ampliação de texto foram
+  adicionados à regressão automatizada. Ações por arraste mantêm alternativas
+  já existentes por botões (mover widgets para cima/baixo); o arraste para
+  fechar Bottom Sheets continua opcional, com botão, Escape e clique externo
+  como alternativas.
+
+### Resultados por viewport e tecnologias assistivas
+
+Nos testes em 320 × 568, 360 × 800, 390 × 844, 768 × 1024 e 1366 × 768, o
+`documentElement`, `body`, `#root` e o shell relevante não apresentaram
+`scrollWidth` maior que a largura da viewport. Cabeçalho/navegação mobile, FAB,
+rodapé da personalização e ações do Bottom Sheet permaneceram acessíveis nos
+fluxos exercitados. Em 768 px, a área de navegação desktop é internamente
+rolável e não causa overflow da página. A emulação com toque mediu alvos de
+navegação, cabeçalho, FAB, ação rápida, botões do formulário e exclusão de
+tarefa; todos mediram pelo menos **44 px** por dimensão aplicável. A área
+clicável do checkbox foi medida pelo rótulo associado. O mega menu de
+Produtividade também foi aberto no breakpoint de 768 px e seu item permaneceu
+inteiramente dentro da viewport.
+
+O teste de movimento reduzido já existente continua passando: FAB, Bottom
+Sheet e fechamento por Escape funcionam com `prefers-reduced-motion: reduce`.
+Os papéis, nomes e relações dos principais fluxos foram consultados por roles
+acessíveis no Playwright; os testes de teclado das etapas 8.2/8.3 continuam
+passando. Isso não substitui a inspeção manual com leitor de tela. NVDA,
+TalkBack e VoiceOver não estavam disponíveis para execução neste ambiente, e
+nenhum resultado foi simulado.
+
+### Testes, resultados e WCAG
+
+- Foram adicionados **3 testes Playwright**: alvos de toque e criação de tarefa
+  em 320 px; orientação horizontal; reflow do Dashboard com texto ampliado e
+  espaçamento. Os testes de viewport também agora incluem 360 × 800 e 768 ×
+  1024. Playwright Chromium: **28 aprovados** (25 anteriores + 3), todos com
+  respostas HTTP simuladas.
+- Vitest: **167 aprovados** em 35 arquivos. Cobertura V8: **88,55% linhas**,
+  **86,07% statements**, **80,84% branches** e **84,77% funções**. Nenhuma
+  regra de domínio foi alterada.
+- ESLint, typecheck da aplicação, typecheck E2E e build passaram. O build
+  manteve o chunk JavaScript maior em **353,60 kB** e CSS em **55,86 kB**.
+  `git diff --check` passou.
+- Critérios relacionados: WCAG 2.2 **1.3.4 Orientation**, **1.4.4 Resize
+  Text**, **1.4.10 Reflow**, **1.4.12 Text Spacing**, **2.5.8 Target Size
+  (Minimum)**, **2.5.7 Dragging Movements**, **2.5.1 Pointer Gestures** e
+  **4.1.2 Name, Role, Value**. O tamanho de 44 px é adotado como objetivo de
+  usabilidade acima do mínimo AA de 24 px, sujeito às exceções do critério.
+
+### Roteiro físico pendente
+
+Antes de declarar conformidade, validar em dispositivos físicos: iOS Safari
+com VoiceOver (zoom de texto, orientação, teclado e safe areas); Android Chrome
+com TalkBack e teclado virtual; Windows com NVDA/Firefox e NVDA/Chrome. Em cada
+combinação, percorrer Login, navegação inferior, busca, FAB, criação/validação
+de tarefa, Bottom Sheets, confirmação de exclusão, foco e personalização;
+confirmar ordem/anúncios, foco visível, rolagem com teclado aberto, ampliação
+real até 200%, zoom do navegador até 400% quando aplicável e ausência de
+conteúdo encoberto. Chromium emulado não comprova comportamento de teclados,
+gestos, leitores de tela ou safe areas reais. Esta etapa não declara
+conformidade integral com WCAG.
