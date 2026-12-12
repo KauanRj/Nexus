@@ -10,9 +10,10 @@
 - Etapas 1–8 e subetapas documentais 9.1–9.7: concluídas em seus escopos
   registrados.
 - Etapa 10 — validação final consolidada do projeto: **em andamento**; as
-  subetapas 10.1 (ambiente), 10.2 (backend) e 10.3 (frontend) foram registradas
-  em [FINAL_VALIDATION.md](FINAL_VALIDATION.md). As etapas 10.4–10.7 permanecem
-  pendentes.
+  subetapas 10.1 (ambiente), 10.2 (backend), 10.3 (frontend) e 10.4
+  (autenticação com frontend, backend e PostgreSQL reais em ambiente de teste)
+  foram registradas em [FINAL_VALIDATION.md](FINAL_VALIDATION.md). As etapas
+  10.5–10.7 permanecem pendentes.
 - Concluir a revisão técnica não conclui as funcionalidades planejadas nem
   certifica prontidão de produção ou conformidade WCAG.
 
@@ -66,14 +67,16 @@ produtividade implementadas.
 
 ## Indicadores de qualidade registrados
 
-Valores abaixo vêm da validação completa da etapa **8.7**, documentada em
-12/12/2026. Não foram medidos novamente para este documento.
+Cada linha indica a execução ou baseline de origem. Métricas de cobertura e
+bundle são snapshots históricos quando isso estiver explicitado; não foram
+recalculadas além das verificações descritas na etapa 10.4 de
+[FINAL_VALIDATION.md](FINAL_VALIDATION.md).
 
 | Área | Indicador registrado |
 | --- | --- |
-| Backend | 72 testes aprovados; JaCoCo: 96,3% linhas, 94,7% instruções, 77,2% branches. |
-| Frontend unitário/componentes | 167 Vitest; V8: 88,55% linhas, 86,07% statements, 80,84% branches, 84,77% funções. |
-| E2E | 34 Playwright em Chromium; as APIs são simuladas, não é integração Spring/PostgreSQL. |
+| Backend | Na validação da etapa 10.4: 72 testes aprovados; JaCoCo gerado. Percentuais de referência permanecem 96,3% linhas, 94,7% instruções, 77,2% branches (baseline anterior, não recalculada nesta etapa). |
+| Frontend unitário/componentes | Na etapa 10.4: 167 Vitest aprovados; percentuais de referência permanecem 88,55% linhas, 86,07% statements, 80,84% branches, 84,77% funções (cobertura não repetida nesta etapa). |
+| E2E | 34 Playwright em Chromium aprovados na etapa 10.4; APIs simuladas. Um roteiro temporário adicional verificou auth real contra Spring/PostgreSQL de teste; não é suíte permanente nem conta no total de Playwright. |
 | Acessibilidade automatizada | Seis testes axe dentro dos 34 E2E, cobrindo 14 estados: nenhuma violação detectada nos estados executados e nenhuma regra desativada. Não prova conformidade WCAG integral. |
 | Layout/a11y responsiva | Seis viewports Chromium documentados: 320×568, 360×800, 390×844, 568×320, 768×1024 e 1366×768. São emulações, não dispositivos físicos. |
 | Bundle de produção | Etapa 8.7: maior chunk JavaScript 353,60 kB (gzip estimado 109,65 kB); CSS 55,86 kB (gzip estimado 10,25 kB). |
@@ -115,8 +118,10 @@ ambiente local, não metas nem resultados de produção.
   no mesmo perfil local do navegador.
 - PostgreSQL 19 passou em testes locais registrados, mas fica acima da versão
   18 até a qual a compatibilidade do Flyway em uso foi verificada formalmente.
-- E2E Playwright usa respostas API simuladas. Testes E2E com backend real e
-  ambiente isolado permanecem futuros.
+- Playwright permanente usa respostas API simuladas. A etapa 10.4 realizou
+  roteiro temporário de autenticação real contra `nexus_test_db`; uma suíte
+  permanente real depende de banco descartável separado e lifecycle seguro da
+  conta única.
 - NVDA, TalkBack, VoiceOver, zoom real, teclados virtuais e validação em
   dispositivos físicos não foram executados; axe avalia somente estados
   selecionados.

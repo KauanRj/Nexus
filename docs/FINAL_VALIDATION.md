@@ -440,3 +440,105 @@ A subetapa 10.3 está concluída para a validação automatizada local registrad
 Isso não declara o produto pronto para produção. As etapas 10.4 (integração
 real), 10.5 (segurança/integridade), 10.6 (validação funcional) e 10.7
 (encerramento) continuam pendentes.
+
+## Etapa 10.4 — integração real frontend, backend e PostgreSQL
+
+**Data:** 12/12/2026
+
+**Commit de referência:** `1761e9a1eb2fda43949b8c71026c7215e7594d81`
+**Escopo:** autenticação real em navegador Chromium local, Spring Boot e
+PostgreSQL de testes. Esta etapa não conectou produtividade ao backend.
+
+### Isolamento e serviços
+
+- Antes da inicialização, a conexão de inspeção confirmou banco
+  `nexus_test_db`, host loopback, porta 5432, PostgreSQL 19.0, schema Flyway na
+  versão 3, três migrations válidas, zero usuários e zero refresh tokens.
+  `nexus_db` não foi consultado. As variáveis `NEXUS_DB_*` foram removidas do
+  ambiente do processo.
+- Backend executado com OpenJDK 21.0.2, Maven Wrapper/Maven 3.10.2, perfil
+  `test`, em `127.0.0.1:18080`. JWT de teste aleatório e efêmero foi definido
+  apenas no processo. O Swagger permaneceu desabilitado.
+- Frontend Vite 8.4.2 executado em `127.0.0.1:5173`, com a URL da API real
+  apontada para a porta 18080. O navegador abriu `localhost:5173`, origem
+  autorizada pelo perfil de teste. Nenhuma resposta API foi interceptada ou
+  simulada no roteiro real.
+- Uma conta sintética foi criada pelo endpoint de setup. Antes de removê-la,
+  uma consulta limitada ao seu UUID/email confirmou apenas o formato BCrypt da
+  senha, sem recuperar nem exibir o hash. A conta foi removida por UUID e email
+  exatos; a verificação final retornou zero usuários e zero refresh tokens em
+  `nexus_test_db`. Não houve limpeza geral nem alteração de migrations.
+- Os dois servidores iniciados nesta etapa foram encerrados. A suíte backend
+  posterior voltou a validar apenas `nexus_test_db`.
+
+### Cenários realmente exercitados
+
+Um roteiro temporário de Playwright com Chromium headless e contexto isolado
+exercitou a UI e os serviços reais. O roteiro não foi adicionado à suíte
+permanente porque o setup admite uma única conta e não há banco descartável
+independente configurado; isso evita que E2E permanente concorra com outros
+testes ou retenha dados de conta. Resultados:
+
+| Cenário | Resultado observado |
+| --- | --- |
+| Acesso direto sem autenticação a `/dashboard` | Redirecionamento para `/login`; `GET /api/v1/users/me` respondeu 401. |
+| `GET /api/v1/auth/csrf` | 200 JSON; emitiu cookie `XSRF-TOKEN` não HttpOnly e header `X-CSRF-TOKEN`; token não foi registrado. |
+| Setup inicial | 201 JSON; formulário não foi usado para bootstrap, pois o produto não oferece essa tela. |
+| Segunda tentativa de setup | 409; a restrição de conta única foi respeitada. |
+| Login inválido pela tela | 401 e feedback de erro visível, sem autenticação. |
+| Login válido pela tela | 200, refresh cookie recebido e Dashboard aberto; `GET /api/v1/users/me` respondeu 200. |
+| CORS no navegador | Resposta real incluiu `Access-Control-Allow-Origin: http://localhost:5173` e `Access-Control-Allow-Credentials: true`. |
+| Cookie de refresh | `HttpOnly`, `SameSite=Lax`, `Path=/api/v1/auth`; `Secure=false` no perfil HTTP de teste. |
+| Reload/restauração | A aplicação restaurou perfil e Dashboard pelo refresh cookie; refresh respondeu 200 e rotacionou o cookie. |
+| Replay do refresh anterior | 401 com corpo vazio, confirmando invalidação do token rotacionado. |
+| Operação sem CSRF | `POST /api/v1/auth/logout` sem o header respondeu 403. |
+| Logout pela interface | 204, cookie removido e redirecionamento para login. O replay do refresh revogado respondeu 401 com corpo vazio. |
+| Rota protegida após logout | Novo acesso direto a `/dashboard` retornou à tela de login. |
+| Widgets de produtividade | O widget Agenda foi exibido na sessão autenticada; seus dados continuam locais e nenhuma API de produtividade foi chamada. |
+
+Não foi provocado HTTP 429 para evitar consumir o limite em memória do processo
+sem necessidade. O access token emitido antes do logout não foi tratado como
+revogado imediatamente; permanece a limitação documentada de validade até
+expirar.
+
+O header de CSRF é enviado pela aplicação após consultar o endpoint; o cookie
+CSRF é legível pelo navegador, enquanto o refresh permanece HttpOnly. CORS e
+credenciais foram verificados nos headers de rede do Chromium. `Secure=false`
+foi observado somente no perfil de teste HTTP local e não representa a
+configuração HTTPS requerida para produção.
+
+### Suítes de regressão após o roteiro real
+
+- `mvnw.cmd -ntp verify`, Java 21.0.2: **72 testes**, 72 aprovados, 0 falhas,
+  0 erros, 0 ignorados; JaCoCo gerado e JAR empacotado. Flyway validou três
+  migrations e schema versão 3 sem aplicar migration. A cobertura permanece
+  comparável ao último snapshot backend registrado; não foi feita nova
+  consolidação numérica dos percentuais nesta subetapa.
+- Frontend: ESLint, typecheck de aplicação, typecheck E2E e build de produção
+  passaram. Bundle do build: chunk máximo 353,60 kB (109,65 kB gzip estimado),
+  CSS 55,86 kB (10,25 kB gzip estimado).
+- Vitest: **167/167**, em 35 arquivos.
+- Playwright existente: **34/34**, incluindo seis checks axe, sem retries ou
+  falhas reportadas. Essa suíte usa APIs simuladas e não deve ser confundida
+  com o roteiro real acima.
+- Avisos conhecidos durante a execução: Flyway ainda só declara verificação
+  formal até PostgreSQL 18; houve avisos de metadados 401 de repositórios
+  Maven auxiliares, warning de AuthenticationProvider explícito, aviso do
+  agente dinâmico Mockito/OpenJDK e avisos de preload no runner Playwright.
+  Nenhum impediu as verificações. O aviso de preload também ocorreu em testes
+  aprovados e não foi investigado nesta etapa.
+
+### Limitações e parecer
+
+Não existe uma suíte permanente E2E de API real: para criá-la com segurança é
+necessário provisionar um banco descartável separado, controlar a conta única
+e garantir limpeza isolada. Setup, login e demais cenários foram exercitados
+uma vez no perfil de teste local, sem dados pessoais. A integração de tarefas,
+hábitos, agenda, anotações, projetos e foco com PostgreSQL não existe; os dados
+continuam locais e não isolados por usuário.
+
+Esta subetapa está concluída para o fluxo de autenticação real verificado no
+ambiente local. Não comprova o sistema completo, a integração de produtividade,
+segurança operacional de produção ou prontidão de publicação. Permanecem os
+bloqueadores de publicação descritos em `PROJECT_STATUS.md`, e as etapas 10.5,
+10.6 e 10.7 continuam pendentes.
