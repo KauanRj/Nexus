@@ -52,7 +52,8 @@ complementar AN.6.1 em 13/12/2026 e estado versionado. Os resultados e limites e
 - Hábitos: criar, registrar dias e excluir; não há página completa.
 - Agenda: criar e excluir eventos; não há edição completa nem página própria.
 - Notas: shell visual somente leitura dos dados locais, refinado na AN.6.1, e
-  protótipo BlockNote em `/notes/prototype`, isolado e sem persistência (AN.7).
+  protótipo BlockNote em `/notes/prototype`, isolado e sem persistência (AN.7);
+  AN.7.1 refinou rolagem, toolbar, acesso à demonstração e realce mobile.
   Não há integração da API no frontend nem edição remota persistente.
 - Projetos: CRUD e progresso no Dashboard; não há página completa nem módulo de
   metas implementado.
@@ -228,3 +229,38 @@ bytes gzip estimados; chunk principal 359,57 kB, página Notes 35,48 kB, chunk
 lazy do editor 1.012,11 kB, CSS global 61,33 kB e CSS do editor 68,68 kB. Vite
 emite alerta para o chunk do editor acima de 500 kB. Essa é uma limitação
 material, não um ganho ou medição de latência.
+
+## Refinamento AN.7.1
+
+A AN.7.1 corrigiu o crescimento intrínseco da linha do grid que impedia a
+rolagem interna do editor, manteve lista e toolbar acessíveis em viewports
+curtas, integrou a superfície e tipografia do BlockNote ao tema e adicionou
+atalho claro “Experimentar editor” para a demonstração temporária. A ação de
+criar notas reais permanece indisponível; conteúdo sintético não é salvo. A
+navegação mobile agora define explicitamente a cor do item ativo e o E2E valida
+cor computada no link, ícone e texto em `/notes` e subrotas.
+
+Os E2E direcionados cobriram oito viewports e documento longo, acesso à
+demonstração, toolbar/comandos e axe nos estados alterados. Após uma violação
+axe inicial, a região rolável recebeu nome e foco de teclado. A suíte serial
+final passou com 42/42 Playwright e oito testes axe; Vitest passou com 181/181,
+cobertura 88,58% de linhas, 86,10% statements, 80,48% branches e 84,77% funções.
+ESLint, typechecks, build de produção e E2E typecheck passaram. Métricas e
+status individual das observações estão em
+[EDITOR_IMPLEMENTATION.md](modules/notes/EDITOR_IMPLEMENTATION.md). As capturas
+Chromium são emuladas; teclado virtual físico, dispositivos reais e tecnologias
+assistivas permanecem pendentes. O chunk lazy do editor segue acima do aviso
+Vite. BlockNote continua protótipo, sujeito a decisão do proprietário e
+comparação com Tiptap. AN.8 não foi iniciada.
+
+Depois da alteração visual final no estilo desabilitado de “Nova anotação”, os
+seis E2E da feature Notes e o cenário axe correspondente foram repetidos e
+passaram; a suíte inteira de 42 não foi repetida após esse ajuste visual.
+
+Build final AN.7.1: 4.981.947 bytes JS brutos (1.592.472 gzip estimados),
+chunk editor 1.026,42 kB/317,01 kB gzip, CSS 134.011 bytes/23.567 gzip. Nas
+medições locais com rede e CPU emuladas, o editor transferiu 314,1 kB JS e
+12,8 kB CSS na primeira abertura (mediana interativa 2,59 s); Dashboard e
+listagem não requisitaram o chunk do editor e a reabertura não transferiu
+assets novos. Os resultados detalhados e suas limitações constam em
+[EDITOR_IMPLEMENTATION.md](modules/notes/EDITOR_IMPLEMENTATION.md).

@@ -76,7 +76,11 @@ está documentado devem ser definidas antes de serem tratadas como compromisso.
   [API_CONTRACT.md](modules/notes/API_CONTRACT.md). A página visual AN.6 foi
   refinada na AN.6.1 (navegação global e indicador de foco). O protótipo do
   editor foi validado na AN.7; persistência, autosave e integração remota seguem
-  pendentes para AN.8.
+  pendentes para AN.8. O refinamento AN.7.1 corrigiu a hierarquia de rolagem,
+  o acesso à demonstração, o estado visual da navegação mobile e a densidade do
+  editor. A adoção definitiva do BlockNote permanece pendente devido ao custo
+  medido do chunk e à aprovação do proprietário; veja a evidência em
+  [EDITOR_IMPLEMENTATION.md](modules/notes/EDITOR_IMPLEMENTATION.md).
 - **Backend/frontend:** endpoints autenticados existem após AN.5. A interface
   AN.6/AN.6.1 permanece somente leitura sobre o store legado e não consome a
   API backend. Integração

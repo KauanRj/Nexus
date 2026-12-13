@@ -3,10 +3,12 @@
 **Etapa:** AN.3 — avaliação técnica e decisão de candidato para prototipação.
 **Consulta de versões e documentação:** 12 de dezembro de 2026.
 **Estado:** BlockNote foi aprovado para prototipação e prototipado na AN.7
-(0.57.1, MPL-2.0). A avaliação prática e as limitações estão em
+(0.57.1, MPL-2.0); AN.7.1 refinou rolagem, toolbar e responsividade. A avaliação
+prática, medições e limitações estão em
 [EDITOR_IMPLEMENTATION.md](EDITOR_IMPLEMENTATION.md). A adoção definitiva ainda
-depende da revisão do custo do bundle, das licenças transitivas e da validação
-em dispositivos/tecnologias assistivas; Tiptap permanece como alternativa.
+depende da decisão do proprietário, revisão do custo do bundle, licenças
+transitivas e validação em dispositivos/tecnologias assistivas; Tiptap permanece
+como alternativa para comparação.
 
 ## Resumo executivo
 
@@ -15,9 +17,9 @@ do conjunto exato de pacotes, à compatibilidade real com React 19.3.1/TypeScrip
 6.0.3 e à validação do seu CSS, portais, acessibilidade e bundle no NEXUS.
 **Tiptap** é a alternativa recomendada caso o proprietário prefira uma base
 MIT, headless e mais controlável, aceitando construir e manter mais interface e
-comportamento de bloco. A seleção definitiva e a instalação dependem de
-aprovação explícita do proprietário para instalação e adoção definitiva. A
-aprovação existente limita-se ao protótipo.
+comportamento de bloco. A instalação para prototipação ocorreu após aprovação
+do proprietário. A seleção definitiva e a adoção em produto continuam pendentes;
+a aprovação existente limita-se ao protótipo.
 
 A pontuação é uma ferramenta de comparação, não benchmark nem certificação.
 Os critérios de experiência, performance, acessibilidade e compatibilidade

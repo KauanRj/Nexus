@@ -1,10 +1,7 @@
 # Design e experiência do módulo de Anotações
 
 **Etapa:** AN.2 — design/UX; interface inicial entregue em AN.6 e refinada em AN.6.1.
-**Estado:** rota, shell responsivo e indicador global de foco foram implementados sem editor definitivo.
-Notas legadas são somente leitura. A API backend AN.5 ainda não está integrada à
-interface e não há autosave remoto. BlockNote segue como candidato aprovado para
-prototipação na AN.7, sem instalação ou adoção definitiva.
+**Estado:** rota, shell responsivo, indicador global de foco e protótipo BlockNote estão implementados. Notas legadas são somente leitura. A API backend AN.5 ainda não está integrada à interface e não há autosave remoto. BlockNote está instalado para prototipação; a adoção definitiva permanece pendente de avaliação e aprovação.
 
 O refinamento AN.6.1 preserva o espaço desktop da biblioteca, remove o
 overflow da faixa de filtros, reduz o adensamento visual dos cards, usa um CTA
@@ -12,6 +9,13 @@ textual para criação indisponível e concentra o estado de leitura no cabeçal
 da anotação. O shell também mantém visível o indicador compacto da sessão
 Pomodoro em telas mobile enquanto se lê uma anotação; o contador não é uma
 região live.
+
+O refinamento AN.7.1 integra visualmente o editor à superfície principal, limita
+a altura da linha de conteúdo para habilitar rolagem independente até o último
+bloco, mantém a toolbar do bloco no topo e oferece “Experimentar editor” na
+listagem desktop/mobile. O documento da demonstração é sintético e transitório;
+“Nova anotação” continua indisponível e nenhuma confirmação de salvamento é
+apresentada. Veja [implementação e evidências do editor](EDITOR_IMPLEMENTATION.md).
 
 Referências: [requisitos da AN.1](REQUIREMENTS.md), [arquitetura frontend e
 backend](../../ARCHITECTURE.md), [padrões de engenharia](../../ENGINEERING_STANDARDS.md),
