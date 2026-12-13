@@ -8,6 +8,11 @@ import com.nexus_backend.notes.model.Note;
 import com.nexus_backend.notes.model.NoteFolder;
 import com.nexus_backend.notes.model.NoteTag;
 import com.nexus_backend.notes.model.NoteTagLink;
+import com.nexus_backend.notes.dto.NoteDtos.CreateNoteRequest;
+import com.nexus_backend.notes.dto.NoteDtos.UpdateContentRequest;
+import com.nexus_backend.notes.dto.NoteDtos.UpdateNoteRequest;
+import com.nexus_backend.notes.service.NotesService;
+import com.nexus_backend.notes.service.NoteOrganizationService;
 import com.nexus_backend.notes.repository.NoteFolderRepository;
 import com.nexus_backend.notes.repository.NoteRepository;
 import com.nexus_backend.notes.repository.NoteTagLinkRepository;
@@ -81,6 +86,10 @@ class PostgresPersistenceIntegrationTest {
     private RefreshTokenRepository refreshTokenRepository;
     @Autowired
     private AuthService authService;
+    @Autowired
+    private NotesService notesService;
+    @Autowired
+    private NoteOrganizationService noteOrganizationService;
     @Autowired
     private PasswordEncoder passwordEncoder;
     @Autowired
@@ -230,6 +239,78 @@ class PostgresPersistenceIntegrationTest {
         note.setDocumento(Map.of("formatVersion", 1));
 
         assertThrows(DataIntegrityViolationException.class, () -> noteRepository.saveAndFlush(note));
+    }
+
+    @Test
+    void servicesDeNotasDevemAplicarCicloDeVidaETornarMutacoesIdempotentes() {
+        Usuario owner = usuarioRepository.saveAndFlush(usuario("servicos-notes@nexus.test"));
+        var created = notesService.criar(owner.getId(), new CreateNoteRequest("Rascunho", 1,
+                Map.of("blocks", List.of(Map.of("id", "p1", "type", "paragraph", "content", "texto"))), null, null));
+        long initialVersion = created.version();
+        var unchanged = notesService.atualizarConteudo(owner.getId(), created.id(), initialVersion,
+                new UpdateContentRequest(1, created.document()));
+        assertEquals(initialVersion, unchanged.version());
+        assertEquals(created.updatedAt(), unchanged.updatedAt());
+
+        var archived = notesService.arquivar(owner.getId(), created.id(), initialVersion);
+        assertNotNull(archived.archivedAt());
+        var trashed = notesService.lixeira(owner.getId(), created.id(), archived.version());
+        assertNotNull(trashed.deletedAt());
+        assertEquals(0, notesService.listar(owner.getId(), null, null, null, null, null,
+                "active", 0, 20, "updatedAt", "desc").totalItems());
+        var restored = notesService.restaurar(owner.getId(), created.id(), trashed.version());
+        assertNull(restored.deletedAt());
+        assertNotNull(restored.archivedAt());
+        assertThrows(com.nexus_backend.notes.exception.NoteStateConflictException.class,
+                () -> notesService.excluirPermanentemente(owner.getId(), created.id(), restored.version()));
+        notesService.lixeira(owner.getId(), created.id(), restored.version());
+        long trashVersion = notesService.obter(owner.getId(), created.id()).version();
+        notesService.excluirPermanentemente(owner.getId(), created.id(), trashVersion);
+        assertTrue(noteRepository.findByIdAndUsuario_Id(created.id(), owner.getId()).isEmpty());
+    }
+
+    @Test
+    void listagemDoServicoFiltraEstadoEPesquisaSemCarregarDocumentoInteiroNaProjecao() {
+        Usuario owner = usuarioRepository.saveAndFlush(usuario("listagem-notes@nexus.test"));
+        notesService.criar(owner.getId(), new CreateNoteRequest("Projeto Alpha", 1,
+                Map.of("blocks", List.of(Map.of("id", "p1", "type", "paragraph", "content", "conteúdo local"))), null, null));
+        var found = notesService.listar(owner.getId(), "conteúdo", null, null, null, null,
+                "active", 0, 10, "updatedAt", "desc");
+        var empty = notesService.listar(UUID.randomUUID(), null, null, null, null, null,
+                "active", 0, 10, "updatedAt", "desc");
+        assertEquals(1, found.totalItems());
+        assertTrue(found.items().getFirst().preview().contains("conteúdo"));
+        assertEquals(0, empty.totalItems());
+    }
+
+    @Test
+    void excluirPastaDesvinculaNotasEIncrementaVersaoNaMesmaOperacao() {
+        Usuario owner = usuarioRepository.saveAndFlush(usuario("folder-service@nexus.test"));
+        var folder = noteOrganizationService.createFolder(owner.getId(), "Pessoal");
+        var created = notesService.criar(owner.getId(), new CreateNoteRequest("Com pasta", 1,
+                Map.of("blocks", List.of()), folder.id(), null));
+        noteOrganizationService.deleteFolder(owner.getId(), folder.id());
+        Note after = noteRepository.findByIdAndUsuario_Id(created.id(), owner.getId()).orElseThrow();
+        assertNull(after.getPastaId());
+        assertTrue(after.getVersao() > created.version());
+        assertTrue(noteFolderRepository.findByIdAndUsuario_Id(folder.id(), owner.getId()).isEmpty());
+    }
+
+    @Test
+    void atualizarTagsEExcluirTagAtualizamVersaoSemApagarNota() {
+        Usuario owner = usuarioRepository.saveAndFlush(usuario("tags-service@nexus.test"));
+        var created = notesService.criar(owner.getId(), new CreateNoteRequest("Com tag", 1, Map.of("blocks", List.of()), null, null));
+        var tag = noteOrganizationService.createTag(owner.getId(), "Trabalho");
+        var linked = notesService.atualizarTags(owner.getId(), created.id(), created.version(), List.of(tag.id(),tag.id()));
+        assertEquals(1, linked.tagIds().size());
+        assertTrue(linked.version() > created.version());
+        var same = notesService.atualizarTags(owner.getId(), created.id(), linked.version(), List.of(tag.id()));
+        assertEquals(linked.version(), same.version());
+        noteOrganizationService.deleteTag(owner.getId(),tag.id());
+        var after = notesService.obter(owner.getId(),created.id());
+        assertTrue(after.tagIds().isEmpty());
+        assertTrue(after.version() > same.version());
+        assertTrue(noteRepository.findByIdAndUsuario_Id(created.id(),owner.getId()).isPresent());
     }
 
     private Note note(Usuario usuario, String titulo) {
