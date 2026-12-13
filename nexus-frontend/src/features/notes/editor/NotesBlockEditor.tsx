@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FormattingToolbar, FormattingToolbarController, BasicTextStyleButton, BlockTypeSelect, SuggestionMenuController, useCreateBlockNote, type DefaultReactSuggestionItem, type SuggestionMenuProps } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/ariakit'
 import { insertOrUpdateBlockForSlashMenu } from '@blocknote/core'
+import { pt as portugueseDictionary } from '@blocknote/core/locales'
 import { SuggestionMenu as SuggestionMenuExtension } from '@blocknote/core/extensions'
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Code2, Heading1, Heading2, Heading3, Info, List, ListOrdered, ListTodo, Minus, Pilcrow, Plus, Quote, Redo2, Trash2, Undo2 } from 'lucide-react'
 import BottomSheet from '../../../shared/components/BottomSheet'
 import { noteEditorSchema } from './noteEditorSchema'
 import { fromBlockNoteDocument, toBlockNoteDocument, type EditorBlock } from './noteDocumentAdapter'
@@ -12,33 +13,37 @@ import './notesBlockEditor.css'
 import '@blocknote/ariakit/style.css'
 
 const commands = [
-  { title: 'Texto', aliases: ['parágrafo', 'paragrafo', 'paragraph'], group: 'Texto', block: { type: 'paragraph' } },
-  { title: 'Título 1', aliases: ['h1', 'título', 'titulo'], group: 'Títulos', block: { type: 'heading', props: { level: 1 } } },
-  { title: 'Título 2', aliases: ['h2', 'subtítulo', 'subtitulo'], group: 'Títulos', block: { type: 'heading', props: { level: 2 } } },
-  { title: 'Título 3', aliases: ['h3'], group: 'Títulos', block: { type: 'heading', props: { level: 3 } } },
-  { title: 'Lista com marcadores', aliases: ['lista', 'marcadores', 'bullet'], group: 'Listas', block: { type: 'bulletListItem' } },
-  { title: 'Lista numerada', aliases: ['numerada', 'números', 'numeros'], group: 'Listas', block: { type: 'numberedListItem' } },
-  { title: 'Checklist', aliases: ['tarefa', 'caixa', 'check'], group: 'Listas', block: { type: 'checkListItem' } },
-  { title: 'Código', aliases: ['código', 'codigo', 'code'], group: 'Blocos', block: { type: 'codeBlock' } },
-  { title: 'Citação', aliases: ['citação', 'citacao', 'quote'], group: 'Blocos', block: { type: 'quote' } },
-  { title: 'Aviso', aliases: ['callout', 'destaque', 'aviso'], group: 'Blocos', block: { type: 'callout' } },
-  { title: 'Divisor', aliases: ['linha', 'separador', 'divider'], group: 'Blocos', block: { type: 'divider' } },
+  { title: 'Texto', aliases: ['parágrafo', 'paragrafo', 'paragraph'], group: 'Texto', description: 'Parágrafo comum', icon: Pilcrow, block: { type: 'paragraph' } },
+  { title: 'Título 1', aliases: ['h1', 'título', 'titulo'], group: 'Títulos', description: 'Título principal', icon: Heading1, block: { type: 'heading', props: { level: 1 } } },
+  { title: 'Título 2', aliases: ['h2', 'subtítulo', 'subtitulo'], group: 'Títulos', description: 'Título secundário', icon: Heading2, block: { type: 'heading', props: { level: 2 } } },
+  { title: 'Título 3', aliases: ['h3'], group: 'Títulos', description: 'Título de seção', icon: Heading3, block: { type: 'heading', props: { level: 3 } } },
+  { title: 'Lista com marcadores', aliases: ['lista', 'marcadores', 'bullet'], group: 'Listas', description: 'Itens sem numeração', icon: List, block: { type: 'bulletListItem' } },
+  { title: 'Lista numerada', aliases: ['numerada', 'números', 'numeros'], group: 'Listas', description: 'Itens em sequência', icon: ListOrdered, block: { type: 'numberedListItem' } },
+  { title: 'Checklist', aliases: ['tarefa', 'caixa', 'check'], group: 'Listas', description: 'Itens que podem ser marcados', icon: ListTodo, block: { type: 'checkListItem' } },
+  { title: 'Código', aliases: ['código', 'codigo', 'code'], group: 'Blocos', description: 'Trecho de código literal', icon: Code2, block: { type: 'codeBlock' } },
+  { title: 'Citação', aliases: ['citação', 'citacao', 'quote'], group: 'Blocos', description: 'Citação em destaque', icon: Quote, block: { type: 'quote' } },
+  { title: 'Aviso', aliases: ['callout', 'destaque', 'aviso'], group: 'Blocos', description: 'Nota destacada', icon: Info, block: { type: 'callout' } },
+  { title: 'Divisor', aliases: ['linha', 'separador', 'divider'], group: 'Blocos', description: 'Separador visual', icon: Minus, block: { type: 'divider' } },
 ] as const
 
 function PortugueseCommandsMenu({ items, selectedIndex, onItemClick }: SuggestionMenuProps<DefaultReactSuggestionItem>) {
   if (items.length === 0) return <div className="notes-command-empty" role="status">Nenhum comando encontrado</div>
   return <div className="notes-command-menu" role="listbox" aria-label="Comandos de bloco">
-    {items.map((item, index) => <button key={`${item.group}-${item.title}`} id={`bn-suggestion-menu-item-${index}`} type="button" role="option" aria-selected={selectedIndex === index} className="notes-command-item" onMouseDown={(event) => event.preventDefault()} onClick={() => onItemClick ? onItemClick(item) : item.onItemClick()}>
-      <span className="notes-command-title">{item.title}</span><span className="notes-command-description">{item.subtext}</span>
-    </button>)}
+    {items.map((item, index) => {
+      const command = commands.find((candidate) => candidate.title === item.title)
+      const Icon = command?.icon ?? Pilcrow
+      return <button key={`${item.group}-${item.title}`} id={`bn-suggestion-menu-item-${index}`} type="button" role="option" aria-selected={selectedIndex === index} className="notes-command-item" onMouseDown={(event) => event.preventDefault()} onClick={() => onItemClick ? onItemClick(item) : item.onItemClick()}>
+      <Icon size={17} aria-hidden="true" className="shrink-0 text-accent" /><span className="min-w-0"><span className="notes-command-title">{item.title}</span><span className="notes-command-description">{command?.description ?? item.subtext}</span></span>
+    </button>
+    })}
   </div>
 }
 
 export function NotesBlockEditor({ document, onChange }: { document: NoteDocument; onChange: (document: NoteDocument) => void }) {
   const initialContent = useMemo(() => toBlockNoteDocument(document), [document])
-  const editor = useCreateBlockNote({ schema: noteEditorSchema, initialContent: initialContent as never, domAttributes: { editor: { 'aria-label': 'Conteúdo da anotação demonstrativa' } } })
+  const editor = useCreateBlockNote({ schema: noteEditorSchema, initialContent: initialContent as never, dictionary: { ...portugueseDictionary, placeholders: { ...portugueseDictionary.placeholders, default: "Digite um texto ou pressione / para inserir um bloco…" } }, domAttributes: { editor: { 'aria-label': 'Conteúdo da anotação demonstrativa' } } })
   const editorRoot = useRef<HTMLDivElement>(null)
-  const insertBlockButtonRef = useRef<HTMLButtonElement>(null)
+  const [selectedBlockType, setSelectedBlockType] = useState<string>(() => editor.getTextCursorPosition().block.type)
   useEffect(() => {
     const contentEditable = editorRoot.current?.querySelector<HTMLElement>('[contenteditable="true"]')
     if (!contentEditable) return
@@ -85,9 +90,28 @@ export function NotesBlockEditor({ document, onChange }: { document: NoteDocumen
     editor.insertBlocks([block as never], cursor.block.id, 'after')
     closeMobileCommands()
   }, [closeMobileCommands, editor])
+  const updateSelectedBlock = useCallback(() => setSelectedBlockType(editor.getTextCursorPosition().block.type), [editor])
+  const currentBlock = editor.getTextCursorPosition().block as unknown as EditorBlock
 
   return <div ref={editorRoot} className="notes-block-editor" aria-label="Editor de documento demonstrativo">
-    <BlockNoteView editor={editor} theme="dark" onChange={publishChange} slashMenu={false} formattingToolbar={false} linkToolbar={false} sideMenu={false} filePanel={false} tableHandles={false} emojiPicker={false} comments={false}>
+    <div className="notes-editor-tools" role="toolbar" aria-label="Ferramentas do editor">
+      <span className="notes-editor-tools-label">{selectedBlockType === 'codeBlock' ? 'Bloco de código' : 'Bloco selecionado'}</span>
+      <div className="notes-editor-tool-group" role="group" aria-label="Ações do bloco selecionado">
+        <button type="button" aria-label="Desfazer" title="Desfazer" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.undo()}><Undo2 size={17} aria-hidden="true" /></button>
+        <button type="button" aria-label="Refazer" title="Refazer" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.redo()}><Redo2 size={17} aria-hidden="true" /></button>
+        <span className="notes-editor-tool-separator" aria-hidden="true" />
+        <button type="button" aria-label="Mover bloco para cima" title="Mover bloco para cima" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.moveBlocksUp(editor.getTextCursorPosition().block.id)}><ArrowUp size={17} aria-hidden="true" /></button>
+        <button type="button" aria-label="Mover bloco para baixo" title="Mover bloco para baixo" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.moveBlocksDown(editor.getTextCursorPosition().block.id)}><ArrowDown size={17} aria-hidden="true" /></button>
+        <button type="button" aria-label="Excluir bloco selecionado" title="Excluir bloco selecionado" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.removeBlocks([editor.getTextCursorPosition().block.id])}><Trash2 size={17} aria-hidden="true" /></button>
+        <button type="button" aria-label="Inserir bloco" title="Inserir bloco" onMouseDown={(event) => event.preventDefault()} onClick={openBlockMenu}><Plus size={17} aria-hidden="true" /><span className="notes-editor-insert-label">Inserir bloco</span></button>
+        <button type="button" aria-label="Copiar código do bloco selecionado" title="Copiar código do bloco selecionado" onMouseDown={(event) => event.preventDefault()} onClick={() => {
+          if (currentBlock.type !== 'codeBlock' || typeof currentBlock.content !== 'string') { setFeedback('Posicione o cursor em um bloco de código para copiar.'); return }
+          void navigator.clipboard.writeText(currentBlock.content).then(() => setFeedback('Código copiado.')).catch(() => setFeedback('A área de transferência não está disponível neste navegador.'))
+        }}><Code2 size={17} aria-hidden="true" /><span className="notes-editor-copy-label">Copiar código</span></button>
+      </div>
+      <span role="status" aria-live="polite" className="notes-editor-feedback">{feedback}</span>
+    </div>
+    <BlockNoteView editor={editor} theme="dark" onChange={publishChange} onSelectionChange={updateSelectedBlock} slashMenu={false} formattingToolbar={false} linkToolbar={false} sideMenu={false} filePanel={false} tableHandles={false} emojiPicker={false} comments={false}>
       <FormattingToolbarController formattingToolbar={() => <FormattingToolbar>
         <BlockTypeSelect key="block-type" />
         <BasicTextStyleButton key="bold" basicTextStyle="bold" />
@@ -104,18 +128,6 @@ export function NotesBlockEditor({ document, onChange }: { document: NoteDocumen
       </FormattingToolbar>} />
       <SuggestionMenuController triggerCharacter="/" getItems={slashItems} suggestionMenuComponent={PortugueseCommandsMenu} />
     </BlockNoteView>
-    <div className="notes-editor-utilities">
-      <span role="status" aria-live="polite">{feedback}</span>
-      <button ref={insertBlockButtonRef} type="button" onMouseDown={(event) => event.preventDefault()} onClick={openBlockMenu}><Plus size={15} aria-hidden="true" />Inserir bloco</button>
-      <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.moveBlocksUp(editor.getTextCursorPosition().block.id)}><ArrowUp size={15} aria-hidden="true" />Mover acima</button>
-      <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.moveBlocksDown(editor.getTextCursorPosition().block.id)}><ArrowDown size={15} aria-hidden="true" />Mover abaixo</button>
-      <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.removeBlocks([editor.getTextCursorPosition().block.id])}><Trash2 size={15} aria-hidden="true" />Excluir bloco</button>
-      <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => {
-        const selected = editor.getTextCursorPosition().block as unknown as EditorBlock
-        if (selected.type !== 'codeBlock' || typeof selected.content !== 'string') { setFeedback('Posicione o cursor em um bloco de código para copiar.'); return }
-        void navigator.clipboard.writeText(selected.content).then(() => setFeedback('Código copiado.')).catch(() => setFeedback('A área de transferência não está disponível neste navegador.'))
-      }}>Copiar código selecionado</button>
-    </div>
     <BottomSheet open={mobileCommandsOpen} onClose={closeMobileCommands} onCloseComplete={() => editor.focus()} labelledBy="notes-mobile-block-commands-title" panelClassName="notes-mobile-command-sheet md:max-w-xl">
         <div className="min-h-0 overflow-y-auto p-4">
           <h2 id="notes-mobile-block-commands-title" className="mb-3 font-heading text-lg font-bold">Inserir bloco</h2>

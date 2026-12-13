@@ -80,16 +80,17 @@ export default function BottomNavigation({ onCreate, hidden = false }: BottomNav
             : id === 'home'
               ? inDashboard
               : inDashboard && active === id && !moreOpen
-          const classes = `flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'text-primary' : 'text-muted hover:text-foreground'}`
+          const classes = `flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'bg-primary/10' : 'text-muted hover:bg-surface-hover hover:text-foreground'}`
+          const activeColor = selected ? 'var(--color-primary)' : undefined
           if (id === 'notes' || id === 'home') return (
-            <Link key={id} to={id === 'notes' ? '/notes' : '/dashboard'} aria-current={selected ? 'page' : undefined} className={classes}>
-              <Icon size={20} strokeWidth={selected ? 2.4 : 1.9} />
+            <Link key={id} to={id === 'notes' ? '/notes' : '/dashboard'} aria-current={selected ? 'page' : undefined} className={classes} style={{ color: activeColor }}>
+              <Icon size={20} strokeWidth={selected ? 2.4 : 1.9} aria-hidden="true" />
               <span className="truncate">{label}</span>
             </Link>
           )
           return (
-            <button key={id} type="button" onClick={() => chooseDestination(id, target)} aria-current={selected ? 'location' : undefined} className={classes}>
-              <Icon size={20} strokeWidth={selected ? 2.4 : 1.9} />
+            <button key={id} type="button" onClick={() => chooseDestination(id, target)} aria-current={selected ? 'location' : undefined} className={classes} style={{ color: activeColor }}>
+              <Icon size={20} strokeWidth={selected ? 2.4 : 1.9} aria-hidden="true" />
               <span className="truncate">{label}</span>
             </button>
           )

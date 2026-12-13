@@ -18,6 +18,7 @@ interface MobileLayoutProps {
   searchOpen?: boolean
   hideBottomNavigation?: boolean
   hideGlobalCreate?: boolean
+  fullHeightContent?: boolean
 }
 
 const quickActions: { target: DashboardCreateTarget; label: string; icon: typeof StickyNote }[] = [
@@ -28,7 +29,7 @@ const quickActions: { target: DashboardCreateTarget; label: string; icon: typeof
   { target: 'project', label: 'Novo projeto', icon: FolderKanban },
 ]
 
-export default function MobileLayout({ children, onSearch, onNotifications, onProfile, profileName, profileOpen, onCreate, searchOpen = false, hideBottomNavigation = false, hideGlobalCreate = false }: MobileLayoutProps) {
+export default function MobileLayout({ children, onSearch, onNotifications, onProfile, profileName, profileOpen, onCreate, searchOpen = false, hideBottomNavigation = false, hideGlobalCreate = false, fullHeightContent = false }: MobileLayoutProps) {
   const [actionsOpen, setActionsOpen] = useState(false)
   const fabRef = useRef<HTMLButtonElement>(null)
   const firstActionRef = useRef<HTMLButtonElement>(null)
@@ -58,7 +59,7 @@ export default function MobileLayout({ children, onSearch, onNotifications, onPr
   }, [actionsOpen])
 
   return (
-    <div className="fixed inset-x-0 top-0 z-10 flex h-[100dvh] w-full min-w-0 flex-col overflow-y-clip bg-background md:static md:z-auto md:block md:h-auto md:overflow-visible">
+    <div className={`fixed inset-x-0 top-0 z-10 flex h-[100dvh] w-full min-w-0 flex-col overflow-y-clip bg-background md:static md:z-auto md:overflow-visible ${fullHeightContent ? 'md:flex md:h-[calc(100dvh-72px)] md:flex-col' : 'md:block md:h-auto'}`}>
       <header className="relative z-20 w-full min-w-0 shrink-0 pt-[env(safe-area-inset-top)] md:hidden">
         <MobileHeader
           onSearch={handleSearch}
@@ -69,7 +70,7 @@ export default function MobileLayout({ children, onSearch, onNotifications, onPr
         />
       </header>
       <FocusSessionIndicator variant="mobile" />
-      <div id="mobile-dashboard-scroll" className={`mobile-dashboard-scroll min-h-0 min-w-0 w-full flex-1 overflow-y-auto overscroll-y-contain ${hideBottomNavigation ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[calc(5rem+env(safe-area-inset-bottom))]'} md:overflow-visible md:pb-0`}>
+      <div id="mobile-dashboard-scroll" className={`mobile-dashboard-scroll min-h-0 min-w-0 w-full flex-1 overscroll-y-contain ${fullHeightContent ? 'flex flex-col overflow-hidden pb-0' : `overflow-y-auto ${hideBottomNavigation ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[calc(5rem+env(safe-area-inset-bottom))]'}`} md:overflow-visible md:pb-0`}>
         {children}
       </div>
       <AnimatePresence>

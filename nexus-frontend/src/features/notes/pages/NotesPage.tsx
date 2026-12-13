@@ -117,7 +117,7 @@ export default function NotesPage() {
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><StickyNote size={18} /></span>
           <span className="truncate font-heading text-base font-bold">Anotações</span>
         </Link>
-        <button type="button" disabled aria-describedby={helpId} title={unavailableMessage} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-background opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed">
+        <button type="button" disabled aria-describedby={helpId} title={unavailableMessage} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-muted opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed">
           <Plus size={17} aria-hidden="true" />Nova anotação
         </button>
       </div>
@@ -150,8 +150,8 @@ export default function NotesPage() {
   const selectedCollectionTitle = view === 'recent' ? 'Recentes' : view === 'favorites' ? 'Favoritas' : view === 'pinned' ? 'Fixadas' : 'Todas as notas'
 
   const listPanel = (
-    <section aria-label="Lista de anotações" className="flex min-h-0 min-w-0 flex-col border-r border-border bg-background">
-      <div className="space-y-3 border-b border-border p-4">
+    <section aria-label="Lista de anotações" className="flex h-full min-h-0 min-w-0 flex-col border-r border-border bg-background">
+      <div className="sticky top-0 z-10 space-y-3 border-b border-border bg-background p-3 md:p-4">
         <div className="flex min-h-11 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <button type="button" onClick={() => setOrganizationOpen(true)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary xl:hidden" aria-label="Abrir organização"><PanelLeft size={18} /></button>
@@ -182,8 +182,9 @@ export default function NotesPage() {
             </select>
           </label>
         </div>
+        <button ref={prototypeButton} type="button" onClick={openPrototype} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-foreground hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Sparkles size={16} aria-hidden="true" />Experimentar editor <span className="text-xs font-normal text-muted">(demonstração temporária)</span></button>
       </div>
-      <div className="notes-scroll-area min-h-0 flex-1 overflow-y-auto p-2.5">
+      <div role="region" aria-label="Resultados das anotações" tabIndex={0} className="notes-scroll-area min-h-0 flex-1 overflow-y-auto p-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
         {view === 'favorites' || view === 'pinned' ? (
           <div className="flex min-h-64 flex-col items-center justify-center px-5 text-center"><Star size={21} className="mb-3 text-muted" /><h3 className="font-semibold text-foreground">Coleção indisponível</h3><p className="mt-2 max-w-xs text-sm leading-5 text-muted">As anotações locais ainda não armazenam estados de favoritas ou fixadas. Nenhum registro foi presumido.</p></div>
         ) : notes.length === 0 ? (
@@ -191,7 +192,6 @@ export default function NotesPage() {
             <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-surface text-muted"><BookOpen size={21} /></span>
             <h3 className="font-semibold text-foreground">Sua biblioteca está vazia</h3>
             <p className="mt-2 max-w-xs text-sm leading-5 text-muted">As anotações salvas neste dispositivo aparecerão aqui. A criação remota será conectada em uma etapa futura.</p>
-            <button ref={prototypeButton} type="button" onClick={openPrototype} className="mt-4 flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Experimentar editor (demonstração não salva)</button>
           </div>
         ) : sortedNotes.length === 0 ? (
           <div className="flex min-h-48 flex-col items-center justify-center px-5 text-center"><Search size={20} className="mb-3 text-muted" /><h3 className="font-semibold">Nenhum resultado</h3><p className="mt-1 text-sm text-muted">Tente outro termo de pesquisa.</p></div>
@@ -206,7 +206,7 @@ export default function NotesPage() {
   )
 
   const editorPanel = (
-    <section aria-label="Área da anotação" className={`relative flex min-h-0 min-w-0 flex-col bg-background ${focusMode ? 'xl:col-span-3' : ''}`}>
+    <section aria-label="Área da anotação" className={`relative flex h-full min-h-0 min-w-0 flex-col bg-background ${focusMode ? 'xl:col-span-3' : ''}`}>
       {prototypeOpen ? <>
         <div className="flex min-h-[68px] flex-col items-stretch justify-center gap-2 border-b border-border px-4 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="min-w-0"><h2 ref={editorHeading} tabIndex={-1} className="font-heading text-lg font-bold outline-none focus-visible:ring-2 focus-visible:ring-primary">Documento demonstrativo</h2><p className="text-xs text-muted">Conteúdo sintético; nenhuma nota real é alterada.</p></div>
@@ -215,7 +215,7 @@ export default function NotesPage() {
             <button type="button" onClick={closePrototype} className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm text-foreground hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><X size={16} />Encerrar demonstração</button>
           </div>
         </div>
-        <div className="notes-scroll-area min-h-0 flex-1 overflow-y-auto">
+        <div className="notes-scroll-area min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
           <Suspense fallback={<div role="status" className="p-6 text-sm text-muted">Carregando editor…</div>}>
             <NotesBlockEditor document={prototypeDocument} onChange={(next) => { const safe = noteDocumentSchema.parse(next); setPrototypeDocument(safe); setPrototypeDirty(true) }} />
           </Suspense>
@@ -264,7 +264,6 @@ export default function NotesPage() {
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-surface text-primary"><StickyNote size={24} /></span>
           <h2 className="mt-4 font-heading text-lg font-bold">Selecione uma anotação</h2>
           <p className="mt-2 max-w-sm text-sm leading-6 text-muted">Escolha uma nota local para visualizá-la em segurança ou experimente o editor com conteúdo sintético.</p>
-          <button ref={prototypeButton} type="button" onClick={openPrototype} className="mt-4 flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Experimentar editor (demonstração não salva)</button>
         </div>
       )}
       <BottomSheet open={actionsOpen} onClose={() => setActionsOpen(false)} labelledBy="notes-actions-title" panelId="notes-actions-sheet" panelClassName="md:max-w-md">
@@ -283,7 +282,7 @@ export default function NotesPage() {
   const Icon = view === 'folders' ? FolderOpen : view === 'tags' ? Tags : view === 'archive' ? Archive : X
 
   if (isMobileOnlyScreen) return <>
-    <section className="min-h-[calc(100dvh-8rem)] px-1 pb-[calc(5rem+env(safe-area-inset-bottom))] md:hidden" aria-labelledby="notes-mobile-screen-title">
+    <section className="h-full min-h-0 overflow-y-auto px-1 pb-[calc(1rem+env(safe-area-inset-bottom))] md:hidden" aria-labelledby="notes-mobile-screen-title">
       <div className="flex min-h-14 items-center gap-3 border-b border-border py-2"><button type="button" onClick={() => navigate('/notes')} aria-label="Voltar às anotações" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><ArrowLeft size={18} /></button><Icon size={19} className="text-primary" /><h1 id="notes-mobile-screen-title" className="font-heading text-lg font-bold">{title}</h1></div>
       <div className="flex min-h-72 flex-col items-center justify-center px-5 text-center"><Icon size={26} className="text-muted" /><h2 className="mt-4 font-semibold">{view === 'folders' || view === 'tags' ? `Nenhuma ${view === 'folders' ? 'pasta' : 'tag'} disponível` : `Nenhuma anotação ${view === 'archive' ? 'arquivada' : 'na lixeira'} disponível`}</h2><p className="mt-2 max-w-sm text-sm leading-6 text-muted">O formato das anotações locais não contém {view === 'folders' ? 'pastas' : view === 'tags' ? 'tags' : 'estados de arquivo ou lixeira'}. Esses dados não são simulados nesta interface.</p></div>
     </section>
@@ -298,9 +297,9 @@ export default function NotesPage() {
   </>
 
   return (
-    <section aria-labelledby="notes-page-title" className="min-w-0">
+    <section aria-labelledby="notes-page-title" className="h-full min-h-0 min-w-0">
       <h1 id="notes-page-title" className="sr-only">Anotações</h1>
-      <div className={`grid min-h-[calc(100dvh-9rem)] min-w-0 overflow-hidden rounded-xl border border-border bg-background md:h-full md:min-h-0 md:rounded-none md:border-0 ${focusMode ? 'md:grid-cols-1 xl:grid-cols-1' : 'md:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.2fr)]'} ${focusMode ? '' : leftCollapsed && listCollapsed ? 'xl:grid-cols-1' : leftCollapsed ? 'xl:grid-cols-[minmax(280px,320px)_minmax(0,1fr)]' : listCollapsed ? 'xl:grid-cols-[240px_minmax(0,1fr)]' : 'xl:grid-cols-[240px_minmax(280px,320px)_minmax(0,1fr)]'}`}>
+      <div className={`grid h-full min-h-0 min-w-0 grid-rows-[minmax(0,1fr)] overflow-hidden bg-background ${focusMode ? 'md:grid-cols-1 xl:grid-cols-1' : 'md:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.2fr)]'} ${focusMode ? '' : leftCollapsed && listCollapsed ? 'xl:grid-cols-1' : leftCollapsed ? 'xl:grid-cols-[minmax(280px,320px)_minmax(0,1fr)]' : listCollapsed ? 'xl:grid-cols-[240px_minmax(0,1fr)]' : 'xl:grid-cols-[240px_minmax(280px,320px)_minmax(0,1fr)]'}`}>
         {!focusMode && <div className={`hidden min-h-0 xl:flex ${leftCollapsed ? 'xl:hidden' : ''}`}>{orgPanel('notes-sidebar-help')}</div>}
         {!focusMode && <div className={`min-h-0 min-w-0 ${listCollapsed ? 'hidden' : ''} ${isEditorRoute ? 'hidden md:block' : 'block'}`}>{listPanel}</div>}
         <div className={`${isEditorRoute ? 'block' : 'hidden md:block'} ${focusMode ? 'md:col-span-full xl:col-span-1' : ''} min-h-0 min-w-0`}>{editorPanel}</div>
@@ -308,7 +307,6 @@ export default function NotesPage() {
       <BottomSheet open={organizationOpen} onClose={() => setOrganizationOpen(false)} labelledBy="notes-organization-title" panelId="notes-organization-sheet" panelClassName="md:max-w-sm">
         <div className="h-[min(70dvh,36rem)]"><h2 id="notes-organization-title" className="sr-only">Organização das anotações</h2>{orgPanel('notes-sheet-help')}</div>
       </BottomSheet>
-      {!isEditorRoute && <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom)+12px)] right-4 z-20 md:hidden"><button type="button" disabled title={unavailableMessage} aria-label="Nova anotação indisponível até a integração remota" className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-background opacity-50 shadow-lg disabled:cursor-not-allowed"><Plus size={23} /></button></div>}
     </section>
   )
 }

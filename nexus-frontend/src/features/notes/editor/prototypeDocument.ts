@@ -22,5 +22,19 @@ export const PROTOTYPE_DOCUMENT: NoteDocument = {
 }
 
 export function getPrototypeDocument(): NoteDocument {
-  return structuredClone(PROTOTYPE_DOCUMENT)
+  const document = structuredClone(PROTOTYPE_DOCUMENT)
+  document.blocks.push({
+    id: 'demo-long-heading',
+    type: 'heading',
+    content: 'Título demonstrativo extenso para validar a quebra de linha e o reflow em telas pequenas sem cortar o conteúdo',
+    properties: { level: 2 },
+  })
+  for (let index = 1; index <= 32; index += 1) {
+    document.blocks.push({
+      id: `demo-long-paragraph-${index}`,
+      type: 'paragraph',
+      content: `Bloco sintético ${index}: texto de demonstração para validar a rolagem contínua, o acesso às ferramentas e a preservação do fluxo de leitura em alturas reduzidas. Palavra longa para reflow: interoperabilidadeininterrupta.`,
+    })
+  }
+  return document
 }
