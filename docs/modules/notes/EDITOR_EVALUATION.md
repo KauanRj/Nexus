@@ -1,8 +1,9 @@
 # Avaliação de bibliotecas para edição por blocos
 
-**Etapa:** AN.3 — avaliação técnica, não decisão de adoção.
+**Etapa:** AN.3 — avaliação técnica e decisão de candidato para prototipação.
 **Consulta de versões e documentação:** 12 de dezembro de 2026.
-**Estado:** recomendação sujeita à aprovação do proprietário; nenhuma
+**Estado:** BlockNote foi aprovado pelo proprietário como candidato principal
+para prototipação, com Tiptap como alternativa. Não é adoção definitiva; nenhuma
 biblioteca foi instalada ou testada no NEXUS.
 
 ## Resumo executivo
@@ -13,7 +14,8 @@ do conjunto exato de pacotes, à compatibilidade real com React 19.3.1/TypeScrip
 **Tiptap** é a alternativa recomendada caso o proprietário prefira uma base
 MIT, headless e mais controlável, aceitando construir e manter mais interface e
 comportamento de bloco. A seleção definitiva e a instalação dependem de
-aprovação explícita do proprietário.
+aprovação explícita do proprietário para instalação e adoção definitiva. A
+aprovação existente limita-se ao protótipo.
 
 A pontuação é uma ferramenta de comparação, não benchmark nem certificação.
 Os critérios de experiência, performance, acessibilidade e compatibilidade
@@ -29,10 +31,11 @@ está declarado, mas não há uso de `QueryClientProvider`, `useQuery` ou
 compartilhada de foco/BottomSheet já existem.
 
 O NEXUS não possui uma abstração própria de editor rico. O registro de nota
-atual contém `id`, `content`, `createdAt` e `updatedAt` opcional; os dados
-ficam na chave local versionada `nexus_notes`. Não há título, pastas, tags,
-blocos ou operação backend para notas. O backend atual só possui `auth`, `user`
-e `shared`; não existem entidades ou endpoints de notas.
+frontend atual contém `id`, `content`, `createdAt` e `updatedAt` opcional; os
+dados ficam na chave local versionada `nexus_notes`. AN.4 acrescentou entidades
+de persistência para título, pastas, tags, blocos JSONB e lifecycle no backend,
+mas ainda não há serviços ou endpoints REST de notas. A biblioteca de edição
+segue não instalada.
 
 ## Versões observadas e fontes
 
@@ -247,15 +250,16 @@ representado.
 
 ## Decisões que exigem aprovação
 
-1. Aprovar ou rejeitar BlockNote para um protótipo técnico antes de instalação.
+1. BlockNote aprovado como candidato principal para prototipação; instalar
+   somente após plano de protótipo revisado, sem considerar isso adoção definitiva.
 2. Aprovar a alternativa Tiptap ou outra após resultados do protótipo.
 3. Confirmar interpretação/obrigações MPL-2.0 e pacotes adicionais; a licença
    do próprio NEXUS segue indefinida.
-4. Definir formato canônico e política de conversão na arquitetura e depois na
-   modelagem AN.4.
+4. O envelope JSONB canônico versão 1 foi definido na AN.4; schema completo dos
+   blocos e política de conversão precisam ser alinhados na AN.5/AN.7.
 5. Aprovar extensões e recursos que afetem licenças, bundle ou envio de conteúdo
    a serviço externo.
 
-Até essas decisões, não adicionar pacote, não alterar lockfile e não afirmar
-compatibilidade executada. Os próximos passos técnicos são AN.4–AN.5 somente
-depois de fechar as decisões de formato e API que dependem desta avaliação.
+Até aprovação da adoção definitiva, não adicionar pacote nem alterar lockfile e
+não afirmar compatibilidade executada. Próximos passos técnicos: contratos da
+API na AN.5 e validar o protótipo antes de integrar o editor.

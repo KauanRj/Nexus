@@ -1,17 +1,20 @@
 # Requisitos do módulo de Anotações
 
-**Estado:** requisitos consolidados na AN.1; implementação não iniciada.
+**Estado:** requisitos consolidados na AN.1; modelagem relacional, migration,
+entidades e repositórios implementados na AN.4. API e interface permanecem não
+implementadas.
 
 **Direção aprovada:** editor por blocos inspirado no Notion, com três painéis
 recolhíveis no desktop e telas independentes no mobile.
 
-**Fonte técnica do estado existente:** código em `nexus-frontend/src/features/notes`,
-integração do Dashboard e backend `auth`/`user`. Este documento não escolhe
-biblioteca de editor, modelo persistido, contrato REST nem layout definitivo.
+**Fonte técnica:** código em `nexus-frontend/src/features/notes`, integração do
+Dashboard e backend `auth`/`user`. O modelo persistido está documentado em
+[DATA_MODEL.md](DATA_MODEL.md); os contratos REST ainda não foram definidos.
 Uma proposta responsiva está registrada em [UX_DESIGN.md](UX_DESIGN.md) (AN.2)
 e ainda depende de validação por protótipo. A arquitetura e avaliação do editor
-estão propostas em [ARCHITECTURE.md](ARCHITECTURE.md) e
-[EDITOR_EVALUATION.md](EDITOR_EVALUATION.md) (AN.3), sem adoção aprovada.
+estão descritas em [ARCHITECTURE.md](ARCHITECTURE.md) e
+[EDITOR_EVALUATION.md](EDITOR_EVALUATION.md) (AN.3). BlockNote foi aprovado
+como candidato para prototipação, sem instalação ou adoção definitiva.
 
 ## Objetivo e escopo
 
@@ -108,12 +111,12 @@ no servidor, não um ID de owner aceito do formulário.
 | RF07 | P2 / completa | Favoritar/desfavoritar. A ação alterna estado persistido, mantém conteúdo e aparece corretamente após recarga. |
 | RF08 | P2 / completa | Fixar/desafixar. A ação é independente de favorito; notas fixadas têm prioridade na ordenação aplicável, sem perder ordenação secundária definida. |
 | RF09 | P2 / completa | Arquivar/desarquivar. A nota sai da lista ativa e pode ser encontrada/restaurada da área de arquivadas sem ser confundida com lixeira. |
-| RF10 | P1 / MVP | Salvar automaticamente. Alterações passam pelos estados Salvo, Alterações pendentes, Salvando, Falha, Sem conexão e Conflito; sucesso só aparece após confirmação persistida e rascunho permanece em falha. O intervalo e mecanismo são definidos na AN.3. |
+| RF10 | P1 / MVP | Salvar automaticamente. Alterações passam pelos estados Salvo, Alterações pendentes, Salvando, Falha, Sem conexão e Conflito; sucesso só aparece após confirmação persistida e rascunho permanece em falha. AN.3 propôs debounce inicial de 750 ms; implementação e política de recuperação permanecem para as fases seguintes. |
 | RF11 | P1 / MVP | Pesquisar título e conteúdo. Resultados correspondem a ambos os campos sem distinção de caixa/acentos conforme convenção existente de busca; notas fora da lista ativa só aparecem quando o escopo escolhido incluir essa coleção. |
 | RF12 | P2 / completa | Filtrar e ordenar. Cada filtro/ordem tem nome, estado vazio e critério determinístico documentados; combinação e persistência de preferências serão definidas antes de implementar. |
 | RF13 | P1 / MVP | Criar pasta. Pasta recebe identidade e proprietário; pode existir sem notas. |
 | RF14 | P1 / MVP | Renomear pasta. O nome atualizado aparece em listas e editor sem alterar as notas associadas. |
-| RF15 | P1 / MVP | Excluir pasta. A operação não exclui suas notas; antes da execução, notas associadas são mantidas e tratadas segundo a política de “sem pasta” a decidir. |
+| RF15 | P1 / MVP | Excluir pasta. A operação não exclui suas notas; AN.4 definiu desvincular `pasta_id` na mesma transação antes de remover a pasta, preservando as notas sem pasta. |
 | RF16 | P1 / MVP | Mover nota entre pastas. A pasta de destino é validada por proprietário; conteúdo e identidade da nota permanecem. |
 | RF17 | P2 / completa | Criar tag. A tag recebe identidade e proprietário e pode ser associada a mais de uma nota. |
 | RF18 | P2 / completa | Associar múltiplas tags. Uma nota aceita várias tags; associação repetida não duplica relação. |
@@ -183,10 +186,10 @@ comportamento:
 | RN04 | Uma nota pode possuir múltiplas tags; regras de unicidade de nomes de pasta/tag ainda precisam ser decididas. |
 | RN05 | Favoritar e fixar são estados independentes; notas fixadas têm prioridade de listagem. Regras de desempate precisam ser definidas. |
 | RN06 | Arquivamento não equivale a exclusão; lixeira é estado recuperável; exclusão permanente é irreversível após confirmação. |
-| RN07 | Excluir uma pasta não exclui automaticamente as notas: notas devem permanecer e ficar sem pasta, salvo decisão de transição UX sem perda. |
+| RN07 | Excluir uma pasta não exclui automaticamente as notas: a operação transacional desvincula as notas (`pasta_id = NULL`) antes de remover a pasta. |
 | RN08 | Excluir uma tag não exclui automaticamente notas ou conteúdo; apenas remove a associação. |
-| RN09 | `createdAt` é imutável. `updatedAt` só muda quando ocorre alteração efetiva de conteúdo ou propriedade editável. Timestamps e timezone exatos serão definidos na AN.4/AN.5. |
-| RN10 | Uma nota pode iniciar vazia. Sua apresentação sem título usa o rótulo “Sem título”; se título é campo persistido separado ou derivado do conteúdo, decidir na AN.3/AN.4. |
+| RN09 | `createdAt` é imutável. `updatedAt` só muda quando ocorre alteração efetiva de conteúdo ou propriedade editável. AN.4 usa `TIMESTAMP`/`LocalDateTime`, conforme o padrão atual; formato e timezone no contrato serão definidos na AN.5. |
+| RN10 | Uma nota pode iniciar vazia. O título é campo persistido separado, inicialmente vazio; a interface usa o rótulo “Sem título” sem gravá-lo como conteúdo. |
 | RN11 | Rascunho/conteúdo não confirmado deve ser preservado em falha; nenhum fluxo de erro deve limpar conteúdo silenciosamente. |
 | RN12 | Sucesso de criar/editar/mover/importar/excluir só é confirmado depois de persistência bem-sucedida. Erro deve permanecer acionável e não duplicar registros ao tentar novamente. |
 | RN13 | Importação não cria duplicações em repetição; estratégia de identificação, colisões de UUID legado e merge exigem critério aprovado antes de importar. |
@@ -212,7 +215,7 @@ aceitar os fluxos aplicáveis:
 | Responsividade/acessibilidade | RNF01–RNF02, RNF06 | Desktop três painéis e telas mobile independentes operam com teclado, toque, reflow, movimento reduzido e foco/feedback; validação em navegador e assistiva é registrada separadamente. |
 
 Contrato de API, status, regras de paginação, conteúdo de blocos e esquema do
-editor terão casos de contrato próprios nas AN.4–AN.5. Testes com API simulada
+editor terão casos de contrato próprios na AN.5 em diante. Testes com API simulada
 não substituem os testes de autorização e PostgreSQL real em `nexus_test_db`.
 
 ## Experiência e direção visual
@@ -299,10 +302,10 @@ Esta sequência é o plano do módulo; não é cronograma ou compromisso de entr
 
 | Etapa | Entrega de planejamento/implementação |
 | --- | --- |
-| AN.1 | Consolidar requisitos (este documento). |
-| AN.2 | Design, fluxos desktop/mobile, estados e especificação visual. |
-| AN.3 | Arquitetura frontend/backend, editor e política de autosave/conflitos. |
-| AN.4 | Modelagem PostgreSQL e migration incremental. |
+| AN.1 | Concluída — requisitos, regras e critérios (este documento). |
+| AN.2 | Concluída — design, fluxos desktop/mobile, estados e especificação visual. |
+| AN.3 | Concluída — arquitetura proposta, avaliação de editores e estratégia conceitual. BlockNote aprovado apenas como candidato a protótipo. |
+| AN.4 | Concluída — modelagem PostgreSQL, migrations V4/V5, entidades, repositórios e testes; ver [DATA_MODEL.md](DATA_MODEL.md). |
 | AN.5 | API REST, DTOs, autorização, validação e documentação OpenAPI. |
 | AN.6 | Página, navegação e integrações frontend. |
 | AN.7 | Editor por blocos, comandos, formatação e ferramentas da fase. |
@@ -310,5 +313,5 @@ Esta sequência é o plano do módulo; não é cronograma ou compromisso de entr
 | AN.9 | Testes, segurança, performance e acessibilidade. |
 | AN.10 | Validação final, documentação de resultados e aceite do módulo. |
 
-Conclusão de AN.1 apenas fixa requisitos e pendências. Não autoriza nem
-representa implementação das etapas subsequentes.
+AN.1–AN.4 estão concluídas dentro de seus escopos. AN.5–AN.10 permanecem
+pendentes; conclusão das etapas anteriores não implementa a API nem a interface.
