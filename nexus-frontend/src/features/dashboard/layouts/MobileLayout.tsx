@@ -5,6 +5,7 @@ import { CalendarDays, CheckSquare, Flame, FolderKanban, Plus, StickyNote, X } f
 import MobileHeader from '../components/MobileHeader'
 import BottomNavigation from '../components/BottomNavigation'
 import type { DashboardCreateTarget } from '../stores/dashboardCommandStore'
+import FocusSessionIndicator from '../../focus/FocusSessionIndicator'
 
 interface MobileLayoutProps {
   children: ReactNode
@@ -67,6 +68,7 @@ export default function MobileLayout({ children, onSearch, onNotifications, onPr
           profileOpen={profileOpen}
         />
       </header>
+      <FocusSessionIndicator variant="mobile" />
       <div id="mobile-dashboard-scroll" className={`mobile-dashboard-scroll min-h-0 min-w-0 w-full flex-1 overflow-y-auto overscroll-y-contain ${hideBottomNavigation ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[calc(5rem+env(safe-area-inset-bottom))]'} md:overflow-visible md:pb-0`}>
         {children}
       </div>

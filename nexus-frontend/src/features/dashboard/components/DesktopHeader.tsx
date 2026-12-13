@@ -1,9 +1,11 @@
 import { memo, useCallback, useRef } from 'react'
 import { GitBranch, UserRound } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import type { AuthenticatedUser } from '../../auth/services/authService'
 import DesktopPrimaryNavigation from './DesktopPrimaryNavigation'
 import ProfileMenu from './ProfileMenu'
 import useDismissibleLayer from '../../../shared/hooks/useDismissibleLayer'
+import FocusSessionIndicator from '../../focus/FocusSessionIndicator'
 
 interface DesktopHeaderProps {
   profile: AuthenticatedUser | null
@@ -35,11 +37,14 @@ function DesktopHeader({
     <header className="hidden border-b border-border bg-surface md:sticky md:top-0 md:z-50 md:block">
       <div className="flex min-h-[72px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
         <div className="flex shrink-0 items-center gap-3">
-          <GitBranch size={25} className="text-primary" />
-          <span className="font-heading text-xl font-bold tracking-tight">Nexus</span>
+          <Link to="/dashboard" aria-label="NEXUS, Dashboard" className="flex min-h-11 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <GitBranch size={25} className="text-primary" />
+            <span className="font-heading text-xl font-bold tracking-tight">Nexus</span>
+          </Link>
         </div>
 
         <DesktopPrimaryNavigation />
+        <FocusSessionIndicator variant="desktop" />
 
         <div ref={profileRef} className="relative shrink-0">
           <button
