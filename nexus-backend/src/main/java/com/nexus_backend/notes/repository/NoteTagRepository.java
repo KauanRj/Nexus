@@ -11,4 +11,5 @@ public interface NoteTagRepository extends JpaRepository<NoteTag, UUID> {
     Optional<NoteTag> findByIdAndUsuario_Id(UUID id, UUID usuarioId);
     List<NoteTag> findAllByUsuario_IdOrderByNomeAscIdAsc(UUID usuarioId);
     boolean existsByUsuario_IdAndNomeIgnoreCase(UUID usuarioId, String nome);
+    List<NoteTag> findAllByUsuario_IdAndIdIn(UUID usuarioId, java.util.Collection<UUID> ids);
 }

@@ -117,6 +117,7 @@ public class Note {
     public void setArquivadaEm(LocalDateTime arquivadaEm) { this.arquivadaEm = arquivadaEm; }
     public LocalDateTime getExcluidaEm() { return excluidaEm; }
     public void setExcluidaEm(LocalDateTime excluidaEm) { this.excluidaEm = excluidaEm; }
+    public void marcarAlteracao() { this.atualizadoEm = LocalDateTime.now(); }
     public String getOrigemLocalId() { return origemLocalId; }
     public void setOrigemLocalId(String origemLocalId) { this.origemLocalId = origemLocalId; }
     public LocalDateTime getCriadoEm() { return criadoEm; }

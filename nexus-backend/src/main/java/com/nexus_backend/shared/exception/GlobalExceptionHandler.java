@@ -11,6 +11,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.List;
 import java.util.Map;
@@ -89,6 +91,18 @@ public class GlobalExceptionHandler {
         return resposta(HttpStatus.CONFLICT, ApiErrorCode.DATA_CONFLICT,
                 "Não foi possível concluir a operação devido a um conflito de dados.",
                 request, Map.of());
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ProblemDetail> tratarConcorrencia(Exception exception, HttpServletRequest request) {
+        return resposta(HttpStatus.PRECONDITION_FAILED, ApiErrorCode.PRECONDITION_FAILED,
+                "A anotação foi alterada por outra operação. Recarregue os dados antes de tentar novamente.", request, Map.of());
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ProblemDetail> tratarParametroInvalido(MethodArgumentTypeMismatchException exception, HttpServletRequest request) {
+        return resposta(HttpStatus.BAD_REQUEST, ApiErrorCode.VALIDATION_ERROR,
+                "Um parâmetro da requisição possui formato inválido.", request, Map.of());
     }
 
     @ExceptionHandler(Exception.class)
