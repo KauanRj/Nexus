@@ -12,6 +12,7 @@ import { RouteLoadingState } from './shared/components/RouteLoadingState'
 const LoginPage = lazy(() => import('./features/auth/pages/LoginPage'))
 const DashboardPage = lazy(() => import('./features/dashboard/pages/DashboardPage'))
 const DashboardLayout = lazy(() => import('./features/dashboard/layouts/DashboardLayout'))
+const NotesPage = lazy(() => import('./features/notes/pages/NotesPage'))
 const FocusRuntime = lazy(() =>
   import('./features/focus/FocusRuntime').then((module) => ({ default: module.FocusRuntime })),
 )
@@ -34,6 +35,7 @@ function App() {
                   <Route element={<FocusRuntime />}>
                     <Route element={<DashboardLayout />}>
                       <Route path="/dashboard" element={<DashboardPage />} />
+                      <Route path="/notes/*" element={<NotesPage />} />
                     </Route>
                   </Route>
                 </Route>

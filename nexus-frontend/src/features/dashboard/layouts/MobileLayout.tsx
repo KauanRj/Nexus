@@ -15,6 +15,8 @@ interface MobileLayoutProps {
   profileOpen: boolean
   onCreate: (target: DashboardCreateTarget) => void
   searchOpen?: boolean
+  hideBottomNavigation?: boolean
+  hideGlobalCreate?: boolean
 }
 
 const quickActions: { target: DashboardCreateTarget; label: string; icon: typeof StickyNote }[] = [
@@ -25,7 +27,7 @@ const quickActions: { target: DashboardCreateTarget; label: string; icon: typeof
   { target: 'project', label: 'Novo projeto', icon: FolderKanban },
 ]
 
-export default function MobileLayout({ children, onSearch, onNotifications, onProfile, profileName, profileOpen, onCreate, searchOpen = false }: MobileLayoutProps) {
+export default function MobileLayout({ children, onSearch, onNotifications, onProfile, profileName, profileOpen, onCreate, searchOpen = false, hideBottomNavigation = false, hideGlobalCreate = false }: MobileLayoutProps) {
   const [actionsOpen, setActionsOpen] = useState(false)
   const fabRef = useRef<HTMLButtonElement>(null)
   const firstActionRef = useRef<HTMLButtonElement>(null)
@@ -65,7 +67,7 @@ export default function MobileLayout({ children, onSearch, onNotifications, onPr
           profileOpen={profileOpen}
         />
       </header>
-      <div id="mobile-dashboard-scroll" className="mobile-dashboard-scroll min-h-0 min-w-0 w-full flex-1 overflow-y-auto overscroll-y-contain pb-[calc(5rem+env(safe-area-inset-bottom))] md:overflow-visible md:pb-0">
+      <div id="mobile-dashboard-scroll" className={`mobile-dashboard-scroll min-h-0 min-w-0 w-full flex-1 overflow-y-auto overscroll-y-contain ${hideBottomNavigation ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[calc(5rem+env(safe-area-inset-bottom))]'} md:overflow-visible md:pb-0`}>
         {children}
       </div>
       <AnimatePresence>
@@ -81,7 +83,7 @@ export default function MobileLayout({ children, onSearch, onNotifications, onPr
         )}
       </AnimatePresence>
 
-      <div className={`absolute bottom-[calc(4rem+env(safe-area-inset-bottom)+20px)] right-5 z-[40] flex max-w-[calc(100%-40px)] flex-col items-end gap-3 md:hidden ${searchOpen ? 'hidden' : ''}`}>
+      {!hideGlobalCreate && <div className={`absolute bottom-[calc(4rem+env(safe-area-inset-bottom)+20px)] right-5 z-[40] flex max-w-[calc(100%-40px)] flex-col items-end gap-3 md:hidden ${searchOpen ? 'hidden' : ''}`}>
         <AnimatePresence>
           {actionsOpen && (
             <motion.div
@@ -142,8 +144,8 @@ export default function MobileLayout({ children, onSearch, onNotifications, onPr
             </motion.span>
           </AnimatePresence>
         </button>
-      </div>
-      <BottomNavigation onCreate={onCreate} hidden={searchOpen} />
+      </div>}
+      <BottomNavigation onCreate={onCreate} hidden={searchOpen || hideBottomNavigation} />
     </div>
   )
 }

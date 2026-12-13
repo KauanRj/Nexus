@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { CalendarDays, CheckSquare, ChevronUp, Ellipsis, Flame, FolderKanban, Home, StickyNote, Target } from 'lucide-react'
 import type { DashboardCreateTarget } from '../stores/dashboardCommandStore'
 
@@ -39,6 +40,8 @@ function scrollTo(target: string | null) {
 export default function BottomNavigation({ onCreate, hidden = false }: BottomNavigationProps) {
   const [active, setActive] = useState<MobileDestination>('home')
   const [moreOpen, setMoreOpen] = useState(false)
+  const location = useLocation()
+  const inNotes = location.pathname.startsWith('/notes')
 
   function chooseDestination(id: Exclude<MobileDestination, 'more'>, target: string | null) {
     setActive(id)
@@ -71,9 +74,16 @@ export default function BottomNavigation({ onCreate, hidden = false }: BottomNav
 
       <nav aria-label="Navegação mobile" className="grid h-16 w-full min-w-0 grid-cols-5 items-center px-4">
         {primaryItems.map(({ id, label, icon: Icon, target }) => {
-          const selected = active === id && !moreOpen
+          const selected = id === 'notes' ? inNotes : active === id && !moreOpen
+          const classes = `flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'text-primary' : 'text-muted hover:text-foreground'}`
+          if (id === 'notes') return (
+            <Link key={id} to="/notes" aria-current={selected ? 'page' : undefined} className={classes}>
+              <Icon size={20} strokeWidth={selected ? 2.4 : 1.9} />
+              <span className="truncate">{label}</span>
+            </Link>
+          )
           return (
-            <button key={id} type="button" onClick={() => chooseDestination(id, target)} aria-current={selected ? 'location' : undefined} className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'text-primary' : 'text-muted hover:text-foreground'}`}>
+            <button key={id} type="button" onClick={() => chooseDestination(id, target)} aria-current={selected ? 'location' : undefined} className={classes}>
               <Icon size={20} strokeWidth={selected ? 2.4 : 1.9} />
               <span className="truncate">{label}</span>
             </button>
