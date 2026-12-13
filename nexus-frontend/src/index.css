@@ -109,6 +109,29 @@ body {
   display: none;
 }
 
+.notes-scroll-area {
+  scrollbar-width: thin;
+  scrollbar-color: #3d4743 transparent;
+}
+
+.notes-scroll-area::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.notes-scroll-area::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.notes-scroll-area::-webkit-scrollbar-thumb {
+  background: #3d4743;
+  border-radius: 999px;
+}
+
+.notes-scroll-area::-webkit-scrollbar-thumb:hover {
+  background: #59665f;
+}
+
 /*
   Importante:
   Não aplicar margin: 0 e padding: 0 globalmente.

@@ -60,11 +60,11 @@ export default function DashboardLayout() {
         hideBottomNavigation={isNotesEditorRoute}
         hideGlobalCreate={isNotesRoute}
       >
-        <div className="mx-auto w-full min-w-0 max-w-[1440px] px-4 md:px-6">
+        <div className={`mx-auto w-full min-w-0 ${isNotesRoute ? 'max-w-none px-3 md:px-6' : 'max-w-[1440px] px-4 md:px-6'}`}>
           {!isNotesRoute && <DashboardGreetingBar onSearch={openSearch} onQuickCapture={openQuickCapture} />}
           <GlobalSearch open={globalSearchOpen} onClose={closeSearch} />
           <QuickNoteCapture />
-          <main id="dashboard-main" tabIndex={-1} className="min-w-0 py-4 outline-none md:py-7">
+          <main id="dashboard-main" tabIndex={-1} className={`${isNotesRoute ? 'h-[calc(100dvh-8rem)] min-w-0 overflow-hidden py-1 outline-none md:h-[calc(100dvh-72px)] md:py-0' : 'min-w-0 py-4 outline-none md:py-7'}`}>
             <Outlet />
           </main>
         </div>

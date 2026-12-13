@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import NotesPage from './NotesPage'
@@ -38,7 +38,8 @@ describe('NotesPage', () => {
 
     expect(within(screen.getByRole('region', { name: 'Área da anotação' })).getByRole('heading', { name: 'Sem título' })).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Área da anotação' })).getByText(/Separar artigos para o fim de semana/)).toBeInTheDocument()
-    expect(screen.getByText(/Nenhum salvamento remoto foi realizado/)).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Área da anotação' })).getByText('Somente leitura')).toBeInTheDocument()
+    expect(screen.queryByText(/Nenhum salvamento remoto foi realizado/)).not.toBeInTheDocument()
     expect(useNoteStore.getState().notes).toEqual([storedNote])
     expect(within(screen.getByRole('region', { name: 'Área da anotação' })).getByRole('button', { name: /Favoritar indisponível/ })).toBeDisabled()
   })
@@ -59,5 +60,14 @@ describe('NotesPage', () => {
     expect(screen.getAllByRole('heading', { name: 'Pastas' }).length).toBeGreaterThan(0)
     expect(screen.getByText(/As notas locais não possuem essa organização/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Criar pasta/ })).toBeDisabled()
+  })
+
+  it('moves focus to the panel control that remains visible when collapsing or reopening the list', async () => {
+    renderNotes()
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher lista' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Mostrar lista' })).toHaveFocus())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar lista' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Recolher lista' })).toHaveFocus())
   })
 })
