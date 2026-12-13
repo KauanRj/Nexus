@@ -115,3 +115,25 @@ test('axe: biblioteca de anotações sem dados locais em desktop e mobile', asyn
   await expect(page.getByRole('dialog', { name: 'Organização das anotações' })).toBeVisible()
   await expectNoWcagViolations(page, 'organização das anotações em Bottom Sheet')
 })
+
+test('axe: indicador global de foco durante a sessão no shell desktop e mobile', async ({ page }) => {
+  await loginThroughUi(page)
+  await page.evaluate(() => localStorage.setItem('nexus_focus_timer_v1', JSON.stringify({
+    state: { timers: [{ mode: 'focus', status: 'running', remainingSeconds: 1200, deadlineAt: Date.now() + 1_200_000, pendingCompletions: [] }] },
+    version: 1,
+  })))
+  await page.reload()
+
+  const desktopIndicator = page.getByTestId('focus-session-indicator-desktop')
+  await expect(desktopIndicator).toBeVisible()
+  await expectNoWcagViolations(page, 'indicador de foco ativo desktop recolhido')
+  await desktopIndicator.getByRole('button', { name: /Controles da sessão: Foco · em andamento/ }).click()
+  await expectNoWcagViolations(page, 'controles expandidos do indicador de foco desktop')
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  const mobileIndicator = page.getByTestId('focus-session-indicator-mobile')
+  await expect(mobileIndicator).toBeVisible()
+  await expectNoWcagViolations(page, 'indicador de foco ativo mobile recolhido')
+  await mobileIndicator.getByRole('button', { name: /Controles da sessão: Foco · em andamento/ }).click()
+  await expectNoWcagViolations(page, 'controles expandidos do indicador de foco mobile')
+})

@@ -64,7 +64,7 @@ test('o link de salto e o mega menu permanecem utilizáveis por teclado', async 
   await trigger.click()
   await expect(trigger).toHaveAttribute('aria-expanded', 'true')
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: /Visão geral/ })).toBeFocused()
+  await expect(page.getByRole('link', { name: /Visão geral/ })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(trigger).toHaveAttribute('aria-expanded', 'false')
   await expect(trigger).toBeFocused()

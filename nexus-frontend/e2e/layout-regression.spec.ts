@@ -98,7 +98,7 @@ test.describe('áreas de toque mobile', () => {
       page.getByRole('button', { name: 'Buscar em tudo' }),
       page.getByRole('button', { name: 'Abrir agenda e notificações' }),
       page.getByRole('button', { name: 'Abrir menu do perfil' }),
-      page.getByRole('navigation', { name: 'Navegação mobile' }).getByRole('button', { name: 'Início' }),
+      page.getByRole('navigation', { name: 'Navegação mobile' }).getByRole('link', { name: 'Início' }),
       page.getByRole('navigation', { name: 'Navegação mobile' }).getByRole('button', { name: 'Tarefas' }),
       page.getByRole('navigation', { name: 'Navegação mobile' }).getByRole('button', { name: 'Mais' }),
       page.getByRole('button', { name: 'Abrir ações rápidas' }),
