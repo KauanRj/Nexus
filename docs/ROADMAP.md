@@ -71,10 +71,12 @@ está documentado devem ser definidas antes de serem tratadas como compromisso.
   definitivamente. A modelagem de dados AN.4 está implementada e descrita em
   [DATA_MODEL.md](modules/notes/DATA_MODEL.md); serviços e contratos REST foram
   implementados na AN.5 e estão descritos em
-  [API_CONTRACT.md](modules/notes/API_CONTRACT.md). A página visual AN.6 está
-  implementada; editor e integração remota seguem para AN.7–AN.8.
+  [API_CONTRACT.md](modules/notes/API_CONTRACT.md). A página visual AN.6 foi
+  refinada na AN.6.1 (navegação global e indicador de foco); editor definitivo,
+  autosave e integração remota seguem para AN.7–AN.8.
 - **Backend/frontend:** endpoints autenticados existem após AN.5. A interface
-  AN.6 é somente leitura sobre o store legado e não os consome. Integração
+  AN.6/AN.6.1 permanece somente leitura sobre o store legado e não consome a
+  API backend. Integração
   remota e migração progressiva ainda não estão implementadas; decidir
   cache/offline e importação por etapa.
 - **Segurança:** conteúdo privado deve ser associado ao usuário no servidor;

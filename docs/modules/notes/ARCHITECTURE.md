@@ -1,6 +1,6 @@
 # Arquitetura técnica do módulo de Anotações
 
-**Etapas:** arquitetura AN.3; persistência/API AN.4–AN.5; shell visual AN.6.
+**Etapas:** arquitetura AN.3; persistência/API AN.4–AN.5; shell visual e refinamento AN.6–AN.6.1.
 **Estado:** modelo relacional, serviços e API REST foram implementados. A rota
 protegida e a interface responsiva inicial exibem notas locais em modo somente
 leitura. A integração remota e o editor por blocos seguem pendentes. BlockNote
@@ -450,3 +450,30 @@ Validações da AN.6 e limites constam em
 [REQUIREMENTS.md](REQUIREMENTS.md), [UX_DESIGN.md](UX_DESIGN.md) e no status do
 projeto. O protótipo usa fixtures sintéticas nos testes E2E; autenticação/API
 nesses testes é simulada e não comprova integração real.
+
+## Refinamento AN.6.1
+
+O logo desktop e os destinos de `Funcionalidades`/navegação inferior usam as
+rotas protegidas `/dashboard` e `/notes`; o estado atual acompanha a rota. A
+interface da biblioteca foi compactada, a criação desktop passou a ser um CTA
+textual desabilitado, os atalhos duplicados saíram da listagem desktop e os
+containers de rolagem de organização, lista e conteúdo usam barra discreta sem
+ocultar o controle. O recolhimento da lista transfere o foco para o controle de
+reabertura e o devolve ao controle da lista ao expandi-la.
+
+`FocusSessionIndicator` é compartilhado entre cabeçalho desktop e shell mobile,
+aparece para sessões correndo ou pausadas em qualquer modo e consome seletores
+e ações existentes do `FocusStore`. Não cria temporizador, persistência ou
+registro de conclusão. O contador tem `aria-live="off"`; anúncios de conclusão
+continuam sob responsabilidade de `FocusRuntime`. O painel expandido reutiliza
+ações pause/resume, restart e troca de modo, além de oferecer o caminho para o
+Dashboard. A troca de rotas permanece sob o mesmo `FocusRuntime` autenticado.
+
+O cenário axe encontrou inicialmente incompatibilidade entre o nome acessível
+e o contador visível do controle. O contador foi separado do botão de disclosure
+e permanece fora de qualquer região live; os estados colapsado/expandido desktop
+e mobile passaram a ser verificados. O teste de transferência do FocusRuntime
+falhou na execução completa com dois workers, mas passou em três repetições
+isoladas anteriores e na execução completa serial de 39 testes sem retries.
+Isso não comprova a causa nem elimina o risco paralelo; acompanhar em futuras
+validações, sem mascarar com retries ou timeouts maiores.

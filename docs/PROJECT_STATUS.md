@@ -1,8 +1,8 @@
 # Estado técnico do NEXUS
 
-**Data de referência:** 12/12/2026
-**Base documental:** execução final da etapa 10.7 em 12/12/2026 e estado
-versionado do repositório. Os resultados detalhados e limites estão em
+**Data de referência:** 13/12/2026
+**Base documental:** execução final da etapa 10.7 em 12/12/2026, validação
+complementar AN.6.1 em 13/12/2026 e estado versionado. Os resultados e limites estão em
 [FINAL_VALIDATION.md](FINAL_VALIDATION.md).
 
 ## Estado da revisão técnica
@@ -51,8 +51,8 @@ versionado do repositório. Os resultados detalhados e limites estão em
   estão implementadas.
 - Hábitos: criar, registrar dias e excluir; não há página completa.
 - Agenda: criar e excluir eventos; não há edição completa nem página própria.
-- Notas: o shell da biblioteca foi implementado na AN.6, mas segue somente
-  leitura sobre os dados locais; sem API frontend, edição remota ou editor rico.
+- Notas: shell visual somente leitura dos dados locais, refinado na AN.6.1;
+  sem integração da API frontend, edição remota ou editor rico.
 - Projetos: CRUD e progresso no Dashboard; não há página completa nem módulo de
   metas implementado.
 - Foco: Pomodoro e histórico no widget global; não há página completa.
@@ -80,12 +80,12 @@ de Anotações e a validação frontend abaixo; não alterou o backend.
 | Área | Indicador registrado |
 | --- | --- |
 | Backend | Etapa 10.7: Maven Wrapper verify em Java 21.0.2, PostgreSQL `nexus_test_db`; 72 aprovados, nenhum ignorado. JaCoCo: 96,33% linhas, 94,71% instruções, 77,18% branches. |
-| Frontend unitário/componentes | AN.6: 171 Vitest aprovados (36 arquivos); cobertura 88,58% linhas, 86,10% statements, 80,71% branches, 84,77% funções. Comparação com a etapa 10.7: +0,03 pp linhas, +0,03 pp statements, -0,13 pp branches e sem variação de funções. |
-| E2E | AN.6: 37 testes Playwright; a suíte completa teve 36 aprovados e 1 falha intermitente preexistente no cenário de transferência concorrente do FocusRuntime/Pomodoro. A repetição isolada passou. Usa Chromium e APIs simuladas; não equivale à integração real. |
-| Acessibilidade automatizada | AN.6: sete testes axe no total, incluindo Anotações em desktop, mobile e Bottom Sheet de organização; zero violações nos estados executados, sem regras desativadas. A baseline anterior tinha seis testes/14 estados; os três novos estados elevam a cobertura documentada para 17. Isso não prova conformidade WCAG integral. |
+| Frontend unitário/componentes | AN.6.1: 177 Vitest aprovados (38 arquivos); cobertura 88,58% linhas, 86,10% statements, 80,58% branches, 84,77% funções. Contra AN.6: +0,00 pp linhas/statements, -0,13 pp branches, sem variação de funções. |
+| E2E | AN.6.1: 39 testes Playwright aprovados em execução completa Chromium com `--workers=1`, sem retries; APIs simuladas. A execução completa padrão com dois workers teve 35 aprovados e quatro falhas: duas assertions de role antigas (corrigidas), timeout do axe em Bottom Sheets (passou isolado e sequencial) e a transferência concorrente FocusRuntime (passou sequencial, mas falhou sob paralelismo; causa de infraestrutura versus corrida não comprovada). Não equivale à integração real. |
+| Acessibilidade automatizada | AN.6.1: oito testes axe e 21 estados documentados após incluir quatro estados do indicador de foco; zero violações na execução serial completa, sem regras desativadas. Isso não prova conformidade WCAG integral. |
 | Validação funcional | Etapas 10.6 e 10.7 exercitaram os cenários descritos na matriz, em ambientes simulados/locais; cenários parciais e não executados permanecem identificados em [FINAL_VALIDATION.md](FINAL_VALIDATION.md#etapa-106--validação-funcional-e-regressões). |
-| Layout/a11y responsiva | Seis viewports Chromium documentados: 320×568, 360×800, 390×844, 568×320, 768×1024 e 1366×768. São emulações, não dispositivos físicos. |
-| Bundle de produção | AN.6: JavaScript total 763,82 kB (gzip estimado 239,71 kB pela soma dos assets); maior chunk 353,92 kB (109,78 kB gzip); CSS 60,34 kB (10,98 kB gzip). Baseline 10.7: maior chunk 353,60 kB e CSS 55,86 kB. Build local, não é métrica de produção nem de latência. Chunk lazy de Notes: 28,72 kB (7,17 kB gzip). |
+| Layout/a11y responsiva | AN.6.1: 320, 360, 390, 568×320, 768, 1024, 1366 e 1920 px verificados em Chromium emulado, sem overflow horizontal na página Notes. Não representa dispositivo físico. |
+| Bundle de produção | AN.6.1: build local — JavaScript total 768,68 kB (gzip estimado 240,84 kB), maior chunk 353,91 kB (109,77 kB gzip), chunk Notes 28,35 kB (7,12 kB gzip), CSS 61,27 kB (11,16 kB gzip). Contra AN.6: maior chunk -0,01 kB, Notes -0,37 kB, CSS +0,93 kB. Não representa latência nem infraestrutura de produção. |
 | Backend do módulo Notes | AN.5: Maven `verify`, Java 21.0.2, `nexus_test_db`; 93 aprovados, zero falhas/erros/ignorados. JaCoCo: 87,60% linhas global e 72,84% linhas no pacote `notes`; ver [DATA_MODEL.md](modules/notes/DATA_MODEL.md). |
 
 Origem dos resultados e limites dos testes: [TESTING.md](TESTING.md) e a seção
@@ -93,14 +93,46 @@ Origem dos resultados e limites dos testes: [TESTING.md](TESTING.md) e a seção
 [PERFORMANCE_BASELINE.md](PERFORMANCE_BASELINE.md). São resultados locais, não
 metas nem métricas de produção.
 
-Na suíte Playwright AN.6, a única falha ocorreu no teste preexistente que
-espera duas sessões após comandos concorrentes e transferência da aba
-coordenadora; na execução completa o histórico permaneceu com uma sessão até o
-timeout. A repetição isolada desse teste passou. O resultado é registrado como
-instabilidade não resolvida, não como aprovação da execução completa. Também
-foram observados avisos `NO_COLOR`/`FORCE_COLOR` e avisos do Vite ao observar os
-arquivos do relatório durante a execução; as configurações não foram alteradas
-para ocultá-los.
+Histórico AN.6: o teste preexistente de transferência concorrente do
+FocusRuntime falhou na suíte completa, embora tenha passado isoladamente. Na
+AN.6.1, também falhou na execução completa com dois workers e passou na execução
+serial completa. A causa segue não comprovada; os resultados não demonstram
+eliminação da condição intermitente. Avisos `NO_COLOR`/`FORCE_COLOR`, mensagens
+de preload do Vite e o aviso esperado de movimento reduzido foram observados,
+sem alteração de configuração para ocultá-los.
+
+### AN.6.1 — Refinamento da interface Notes e navegação global
+
+O logotipo desktop, `Funcionalidades > Visão geral` e o destino mobile Início
+agora navegam para `/dashboard`; Notas navega para `/notes`. O estado ativo é
+derivado da rota, e E2E cobre voltar/avançar sem perder a sessão. O indicador
+global usa `FocusStore`/`FocusRuntime` existentes. A execução Playwright serial
+validou iniciar, pausar/continuar e navegar preservando uma sessão e uma nota
+sintética, sem criar conclusão. O contador usa `aria-live="off"`.
+
+Resultados da validação AN.6.1: ESLint, typecheck app/Node, typecheck E2E e build
+passaram; 177/177 Vitest; 39/39 Playwright em Chromium com um worker e sem
+retries; oito testes axe sem violações. Um primeiro Playwright completo com dois
+workers resultou em 35/39: duas falhas usavam roles `button` antes das rotas
+virarem links e foram corrigidas; o axe de formulários excedeu 30 s sob carga,
+mas passou isolado e em execução sequencial. O teste de concorrência do
+FocusRuntime falhou sob os dois workers e passou tanto em repetição isolada
+anterior (três execuções) como na execução completa serial. A causa da
+instabilidade paralela não foi demonstrada e segue como pendência; isso não é
+uma confirmação de correção do runtime.
+
+Capturas reais Chromium (dados de teste sintéticos, arquivos locais gerados e
+ignorados pelo Git):
+
+- `nexus-frontend/test-results/notes-desktop-focus-session.png`
+- `nexus-frontend/test-results/notes-mobile-focus-session.png`
+- `nexus-frontend/test-results/notes-desktop-selected.png`
+- `nexus-frontend/test-results/notes-desktop-focus.png`
+- `nexus-frontend/test-results/notes-mobile-list.png`
+- `nexus-frontend/test-results/notes-mobile-reading.png`
+- `nexus-frontend/test-results/notes-mobile-organization-sheet.png`
+- `nexus-frontend/test-results/notes-tablet.png`
+- `nexus-frontend/test-results/notes-empty.png`
 
 ## Limitações e riscos conhecidos
 

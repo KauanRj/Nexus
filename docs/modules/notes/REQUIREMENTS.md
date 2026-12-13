@@ -2,7 +2,8 @@
 
 **Estado:** requisitos consolidados na AN.1; modelo e API backend implementados
 nas AN.4–AN.5; página e navegação visual responsivas iniciais implementadas na
-AN.6. A integração remota, escrita e editor por blocos permanecem pendentes.
+AN.6 e refinadas na AN.6.1. A integração remota, escrita e editor por blocos
+permanecem pendentes.
 
 **Direção aprovada:** editor por blocos inspirado no Notion, com três painéis
 recolhíveis no desktop e telas independentes no mobile.
@@ -309,11 +310,12 @@ Esta sequência é o plano do módulo; não é cronograma ou compromisso de entr
 | AN.4 | Concluída — modelagem PostgreSQL, migrations V4/V5, entidades, repositórios e testes; ver [DATA_MODEL.md](DATA_MODEL.md). |
 | AN.5 | Concluída — API REST, DTOs, autorização, validação e documentação do contrato. |
 | AN.6 | Concluída — rota protegida, layouts responsivos e visualização somente leitura de notas locais; sem integração com a API. |
+| AN.6.1 | Concluída — navegação global corrigida, indicador FocusRuntime compartilhado no shell, rolagem/painéis refinados e leitura mobile aprimorada; sem novo motor de timer ou gravação local/remota. |
 | AN.7 | Editor por blocos, comandos, formatação e ferramentas da fase. |
 | AN.8 | Integrações e importação de dados locais recuperável/idempotente. |
 | AN.9 | Testes, segurança, performance e acessibilidade. |
 | AN.10 | Validação final, documentação de resultados e aceite do módulo. |
 
-AN.1–AN.6 estão concluídas dentro de seus escopos. AN.7–AN.10 permanecem
+AN.1–AN.6.1 estão concluídas dentro de seus escopos. AN.7–AN.10 permanecem
 pendentes. A conclusão da página visual não implementa a integração da API,
 edição por blocos, autosave ou importação.

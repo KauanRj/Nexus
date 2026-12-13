@@ -313,7 +313,7 @@ não declaram conformidade integral com WCAG nem prontidão para produção.
 - [Roadmap e pendências](docs/ROADMAP.md)
 - [Requisitos do módulo de Anotações (AN.1)](docs/modules/notes/REQUIREMENTS.md)
 - [Design e experiência do módulo de Anotações (AN.2)](docs/modules/notes/UX_DESIGN.md)
-- [Arquitetura do módulo de Anotações (AN.3–AN.6)](docs/modules/notes/ARCHITECTURE.md)
+- [Arquitetura do módulo de Anotações (AN.3–AN.6.1)](docs/modules/notes/ARCHITECTURE.md)
 - [Avaliação das bibliotecas de edição (AN.3)](docs/modules/notes/EDITOR_EVALUATION.md)
 - [Modelo de dados do módulo de Anotações (AN.4)](docs/modules/notes/DATA_MODEL.md)
 - [Contrato REST do módulo de Anotações (AN.5)](docs/modules/notes/API_CONTRACT.md)
