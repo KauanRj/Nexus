@@ -99,3 +99,19 @@ test('axe: navegação mobile, Dashboard e personalização em viewport estreita
   await expect(page.getByRole('dialog', { name: 'Personalizar Dashboard' })).toBeVisible()
   await expectNoWcagViolations(page, 'personalização mobile em 320 CSS px')
 })
+
+test('axe: biblioteca de anotações sem dados locais em desktop e mobile', async ({ page }) => {
+  await loginThroughUi(page)
+  await page.getByRole('button', { name: 'Biblioteca' }).click()
+  await page.getByRole('link', { name: /Anotações Registre e organize suas ideias/ }).click()
+  await expect(page.getByRole('heading', { name: 'Sua biblioteca está vazia' })).toBeVisible()
+  await expectNoWcagViolations(page, 'Anotações desktop vazia')
+
+  await page.setViewportSize({ width: 320, height: 568 })
+  await expectNoWcagViolations(page, 'Anotações mobile em 320 CSS px')
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: 'Abrir organização' }).click()
+  await expect(page.getByRole('dialog', { name: 'Organização das anotações' })).toBeVisible()
+  await expectNoWcagViolations(page, 'organização das anotações em Bottom Sheet')
+})

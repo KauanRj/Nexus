@@ -1,0 +1,63 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { beforeEach, describe, expect, it } from 'vitest'
+import NotesPage from './NotesPage'
+import { useNoteStore } from '../stores/noteStore'
+
+const storedNote = {
+  id: '8b170bdd-dc82-4455-9878-5875751535e6',
+  content: 'Planejar a próxima leitura\nSeparar artigos para o fim de semana.',
+  createdAt: '2026-11-19T14:30:00.000Z',
+  updatedAt: '2026-11-20T14:30:00.000Z',
+}
+
+function renderNotes(path = '/notes') {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes><Route path="/notes/*" element={<NotesPage />} /></Routes>
+    </MemoryRouter>,
+  )
+}
+
+describe('NotesPage', () => {
+  beforeEach(() => useNoteStore.setState({ notes: [] }))
+
+  it('shows an honest empty state without pretending remote data has loaded', () => {
+    renderNotes()
+    expect(screen.getByRole('heading', { name: 'Sua biblioteca está vazia' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Nova anotação indisponível até a integração remota' }).every((button) => (button as HTMLButtonElement).disabled)).toBe(true)
+    expect(screen.queryByText('Salvo')).not.toBeInTheDocument()
+  })
+
+  it('adapts local notes as read-only content and navigates to their detail route', () => {
+    useNoteStore.setState({ notes: [storedNote] })
+    renderNotes()
+
+    const card = screen.getByRole('button', { name: /Planejar a próxima leitura/ })
+    fireEvent.click(card)
+
+    expect(within(screen.getByRole('region', { name: 'Área da anotação' })).getByRole('heading', { name: 'Sem título' })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Área da anotação' })).getByText(/Separar artigos para o fim de semana/)).toBeInTheDocument()
+    expect(screen.getByText(/Nenhum salvamento remoto foi realizado/)).toBeInTheDocument()
+    expect(useNoteStore.getState().notes).toEqual([storedNote])
+    expect(within(screen.getByRole('region', { name: 'Área da anotação' })).getByRole('button', { name: /Favoritar indisponível/ })).toBeDisabled()
+  })
+
+  it('filters local note content without changing the persisted collection', () => {
+    useNoteStore.setState({ notes: [storedNote] })
+    renderNotes()
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Pesquisar anotações locais' }), { target: { value: 'artigos' } })
+    expect(screen.getByRole('button', { name: /Planejar a próxima leitura/ })).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Pesquisar anotações locais' }), { target: { value: 'inexistente' } })
+    expect(screen.getByText('Nenhum resultado')).toBeInTheDocument()
+    expect(useNoteStore.getState().notes).toEqual([storedNote])
+  })
+
+  it('exposes folder and tag screens without inventing organization for legacy notes', () => {
+    renderNotes('/notes/folders')
+    expect(screen.getAllByRole('heading', { name: 'Pastas' }).length).toBeGreaterThan(0)
+    expect(screen.getByText(/As notas locais não possuem essa organização/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Criar pasta/ })).toBeDisabled()
+  })
+})

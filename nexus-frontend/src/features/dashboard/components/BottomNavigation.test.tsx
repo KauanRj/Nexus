@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import BottomNavigation from './BottomNavigation'
 
 describe('BottomNavigation disclosure semantics', () => {
   it('exposes the Mais panel as a labelled group, not an incomplete ARIA menu', async () => {
     const user = userEvent.setup()
-    render(<BottomNavigation onCreate={vi.fn()} />)
+    render(<MemoryRouter><BottomNavigation onCreate={vi.fn()} /></MemoryRouter>)
 
     const trigger = screen.getByRole('button', { name: 'Mais' })
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
