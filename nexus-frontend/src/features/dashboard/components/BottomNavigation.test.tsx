@@ -13,15 +13,15 @@ describe('BottomNavigation disclosure semantics', () => {
     const agenda = screen.getByRole('button', { name: 'Agenda' })
     await user.click(agenda)
     expect(agenda).toHaveAttribute('aria-current', 'location')
-    expect(agenda).toHaveClass('text-primary')
+    expect((agenda as HTMLElement).style.color).toBe('var(--color-primary)')
 
     await user.click(screen.getByRole('link', { name: 'Notas' }))
     expect(screen.getByTestId('current-path')).toHaveTextContent('/notes')
     const notes = screen.getByRole('link', { name: 'Notas' })
     expect(notes).toHaveAttribute('aria-current', 'page')
-    expect(notes).toHaveClass('text-primary')
+    expect((notes as HTMLElement).style.color).toBe('var(--color-primary)')
     expect(agenda).not.toHaveAttribute('aria-current')
-    expect(agenda).not.toHaveClass('text-primary')
+    expect((agenda as HTMLElement).style.color).toBe('')
 
     await user.click(screen.getByRole('link', { name: 'Início' }))
     expect(screen.getByTestId('current-path')).toHaveTextContent('/dashboard')

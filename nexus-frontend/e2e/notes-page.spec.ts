@@ -58,6 +58,120 @@ test('navegação para Anotações, visualização local e reflow mobile', async
   await expect(page.getByRole('dialog', { name: 'Organização das anotações' })).toHaveCount(0)
 })
 
+test('destaca Notas visual e semanticamente nas rotas do módulo', async ({ page }) => {
+  await signInToNotesTest(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/notes')
+
+  const notesLink = page.getByRole('link', { name: 'Notas', exact: true })
+  const agendaLink = page.getByRole('button', { name: 'Agenda', exact: true })
+  await expect(notesLink).toHaveAttribute('aria-current', 'page')
+  await expect(agendaLink).not.toHaveAttribute('aria-current')
+  await expect(notesLink).toHaveCSS('color', 'rgb(16, 185, 129)')
+  await expect(notesLink.locator('svg')).toHaveCSS('color', 'rgb(16, 185, 129)')
+  await expect(notesLink.locator('span')).toHaveCSS('color', 'rgb(16, 185, 129)')
+  await page.screenshot({ path: 'test-results/an71-mobile-notes-active.png', fullPage: true })
+
+  await page.goto('/notes/folders')
+  await expect(notesLink).toHaveAttribute('aria-current', 'page')
+  await expect(notesLink).toHaveCSS('color', 'rgb(16, 185, 129)')
+  await expect(agendaLink).not.toHaveCSS('color', 'rgb(16, 185, 129)')
+  await expect(page.getByRole('button', { name: 'Experimentar editor (demonstração temporária)' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Voltar às anotações' }).click()
+  await expect(page).toHaveURL(/\/notes$/)
+  await expect(page.getByRole('button', { name: 'Experimentar editor (demonstração temporária)' })).toBeVisible()
+  await page.screenshot({ path: 'test-results/an71-mobile-demo-entry.png', fullPage: true })
+  await page.getByRole('button', { name: 'Experimentar editor (demonstração temporária)' }).click()
+  await expect(page).toHaveURL(/\/notes\/prototype$/)
+  await expect(page.getByText('Conteúdo sintético; nenhuma nota real é alterada.')).toBeVisible()
+  await page.screenshot({ path: 'test-results/an71-mobile-demo-editor.png', fullPage: true })
+})
+
+test('alcança o último bloco e as ferramentas em viewports curtas e estreitas', async ({ page }) => {
+  test.setTimeout(90_000)
+  await signInToNotesTest(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/notes')
+  const demoButton = page.getByRole('button', { name: 'Experimentar editor (demonstração temporária)' })
+  await expect(demoButton).toBeVisible()
+  await demoButton.click()
+  await expect(page).toHaveURL(/\/notes\/prototype$/)
+  await expect(page.getByRole('toolbar', { name: 'Ferramentas do editor' })).toBeVisible()
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 360, height: 800 },
+    { width: 390, height: 844 },
+    { width: 568, height: 320 },
+    { width: 768, height: 1024 },
+    { width: 1024, height: 768 },
+    { width: 1366, height: 768 },
+    { width: 1920, height: 1080 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await expect(page.getByRole('toolbar', { name: 'Ferramentas do editor' })).toBeVisible()
+    const layout = await page.evaluate(async () => {
+      const editor = document.querySelector('.notes-block-editor')
+      const scrollArea = editor?.closest<HTMLElement>('.notes-scroll-area')
+      if (scrollArea) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+        scrollArea.scrollTo({ top: scrollArea.scrollHeight, behavior: 'instant' })
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      }
+      const paragraphs = editor?.querySelectorAll('[data-content-type="paragraph"]')
+      const last = paragraphs?.item((paragraphs.length ?? 1) - 1)
+      const toolbar = editor?.querySelector('.notes-editor-tools')
+      const toolbarRect = toolbar?.getBoundingClientRect()
+      const toolbarControlsFit = Boolean(toolbarRect && [...(toolbar?.querySelectorAll('button') ?? [])].every((button) => {
+        const rect = button.getBoundingClientRect()
+        return rect.width > 0 && rect.left >= toolbarRect.left - 1 && rect.right <= toolbarRect.right + 1
+      }))
+      const listHeader = document.querySelector('[aria-label="Lista de anotações"] h2')
+      return {
+        horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
+        scrollTop: scrollArea?.scrollTop ?? 0,
+        scrollClientHeight: scrollArea?.clientHeight ?? 0,
+        scrollHeight: scrollArea?.scrollHeight ?? 0,
+        scrollOverflowY: scrollArea ? getComputedStyle(scrollArea).overflowY : 'missing',
+        scrollTag: scrollArea?.tagName ?? 'missing',
+        editorOverflowY: editor ? getComputedStyle(editor).overflowY : 'missing',
+        lastBlockBottom: last?.getBoundingClientRect().bottom ?? 0,
+        scrollBottom: scrollArea?.getBoundingClientRect().bottom ?? 0,
+        mainHeight: document.querySelector('main')?.getBoundingClientRect().height ?? 0,
+        notesHeight: document.querySelector('[aria-labelledby="notes-page-title"]')?.getBoundingClientRect().height ?? 0,
+        toolbarVisible: Boolean(toolbar && toolbar.getBoundingClientRect().bottom <= window.innerHeight),
+        toolbarControlsFit,
+        listHeaderVisible: !listHeader || (listHeader.getBoundingClientRect().top >= 0 && listHeader.getBoundingClientRect().bottom <= window.innerHeight),
+      }
+    })
+    expect(layout.horizontalOverflow, `overflow em ${viewport.width}×${viewport.height}`).toBe(false)
+    expect(layout.scrollTop, `documento sem rolagem em ${viewport.width}×${viewport.height}: ${JSON.stringify(layout)}`).toBeGreaterThan(0)
+    expect(layout.lastBlockBottom, `último bloco fora da região em ${viewport.width}×${viewport.height}`).toBeLessThanOrEqual(layout.scrollBottom + 4)
+    expect(layout.toolbarVisible).toBe(true)
+    expect(layout.toolbarControlsFit, `controles da toolbar fora da área em ${viewport.width}×${viewport.height}`).toBe(true)
+    expect(layout.listHeaderVisible).toBe(true)
+    await expect(page.getByRole('toolbar', { name: 'Ferramentas do editor' })).toBeVisible()
+    if (viewport.width === 390 || viewport.width === 568) await page.screenshot({ path: `test-results/an71-editor-final-${viewport.width}x${viewport.height}.png`, fullPage: true })
+    if (viewport.width === 390) {
+      const editorAxe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+      expect(editorAxe.violations).toEqual([])
+    }
+  }
+
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.getByRole('button', { name: 'Concentrar' }).click()
+  await page.evaluate(async () => {
+    const scrollArea = document.querySelector('.notes-block-editor')?.closest<HTMLElement>('.notes-scroll-area')
+    if (!scrollArea) return
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    scrollArea.scrollTo({ top: scrollArea.scrollHeight, behavior: 'instant' })
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+  })
+  await expect(page.getByRole('toolbar', { name: 'Ferramentas do editor' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sair do foco' })).toBeVisible()
+  await expect(page.getByRole('toolbar', { name: 'Ferramentas do editor' })).toBeVisible()
+  await page.screenshot({ path: 'test-results/an71-editor-final-focus-long.png', fullPage: true })
+})
+
 test('modo de concentração preserva conteúdo e o shell global', async ({ page }) => {
   test.setTimeout(60_000)
   await signInToNotesTest(page)
@@ -167,7 +281,7 @@ test('prototipa edição por blocos com conteúdo sintético sem alterar notas l
   await page.getByRole('button', { name: 'Biblioteca' }).click()
   await page.getByRole('link', { name: /Anotações Registre e organize suas ideias/ }).click()
   await expect(page).toHaveURL(/\/notes$/)
-  await page.getByRole('button', { name: 'Experimentar editor (demonstração não salva)' }).click()
+  await page.getByRole('button', { name: 'Experimentar editor (demonstração temporária)' }).click()
   await expect(page).toHaveURL(/\/notes\/prototype$/)
   await expect(page.getByRole('heading', { name: 'Documento demonstrativo' })).toBeVisible()
   await expect(page.getByText('Conteúdo sintético; nenhuma nota real é alterada.')).toBeVisible()
@@ -179,12 +293,14 @@ test('prototipa edição por blocos com conteúdo sintético sem alterar notas l
   await expect(page.getByTestId('focus-session-indicator-desktop')).toBeVisible()
   const editorAxe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
   expect(editorAxe.violations).toEqual([])
-  await page.screenshot({ path: 'test-results/an7-editor-desktop-document.png', fullPage: true })
-  await page.screenshot({ path: 'test-results/an7-editor-pomodoro-desktop.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/an71-editor-desktop.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/an71-editor-desktop-document.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/an71-editor-pomodoro-desktop.png', fullPage: true })
 
   await page.getByRole('button', { name: 'Inserir bloco' }).click()
   await expect(page.getByRole('listbox', { name: 'Comandos de bloco' })).toBeVisible()
-  await page.screenshot({ path: 'test-results/an7-editor-slash-menu.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/an71-editor-slash-menu.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/an71-editor-command-menu.png', fullPage: true })
   await page.keyboard.press('Escape')
 
   const editor = page.locator('.bn-editor')
@@ -196,7 +312,7 @@ test('prototipa edição por blocos com conteúdo sintético sem alterar notas l
   await expect(page.getByRole('option', { name: /Aviso/ })).toBeVisible()
   const desktopMenuAxe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
   expect(desktopMenuAxe.violations).toEqual([])
-  await page.screenshot({ path: 'test-results/an7-editor-callout-menu.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/an71-editor-callout-menu.png', fullPage: true })
   await editor.getByText('Experimente comandos com / e atalhos de formatação.').click()
   await page.keyboard.press('End')
   await page.keyboard.type('/aviso')
@@ -208,32 +324,34 @@ test('prototipa edição por blocos com conteúdo sintético sem alterar notas l
   await page.keyboard.press('End')
   await page.keyboard.press('Shift+ArrowLeft')
   await expect(page.getByRole('button', { name: 'Inserir link' })).toBeVisible()
-  await page.screenshot({ path: 'test-results/an7-editor-formatting-toolbar.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/an71-editor-formatting-toolbar-initial.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/an71-editor-formatting-toolbar.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/an71-editor-block-tools.png', fullPage: true })
 
   await editor.getByRole('checkbox').click()
   await expect(editor.getByRole('checkbox')).toBeChecked()
-  await page.screenshot({ path: 'test-results/an7-editor-checklist.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/an71-editor-checklist.png', fullPage: true })
   await page.locator('[data-content-type="codeBlock"]').click()
-  await page.getByRole('button', { name: 'Copiar código selecionado' }).click()
+  await page.getByRole('button', { name: 'Copiar código do bloco selecionado' }).click()
   await expect(page.getByText(/Código copiado|área de transferência não está disponível|Posicione o cursor/)).toBeVisible()
-  await page.screenshot({ path: 'test-results/an7-editor-code-block.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/an71-editor-code-block.png', fullPage: true })
 
   await page.getByRole('button', { name: 'Concentrar' }).click()
   await expect(page.getByRole('button', { name: 'Sair do foco' })).toBeVisible()
-  await page.screenshot({ path: 'test-results/an7-editor-focus-mode.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/an71-editor-focus-mode.png', fullPage: true })
   await page.getByRole('button', { name: 'Sair do foco' }).click()
 
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.screenshot({ path: 'test-results/an7-editor-mobile.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/an71-editor-mobile.png', fullPage: true })
   await expect(page.getByTestId('focus-session-indicator-mobile')).toBeVisible()
-  await page.screenshot({ path: 'test-results/an7-editor-pomodoro-mobile.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/an71-editor-pomodoro-mobile.png', fullPage: true })
   await page.getByRole('button', { name: 'Inserir bloco' }).click()
   const mobileCommandSheet = page.getByRole('dialog', { name: 'Inserir bloco' })
   await expect(mobileCommandSheet).toBeVisible()
   await expect(mobileCommandSheet.getByRole('button').first()).toBeFocused()
   const mobileMenuAxe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
   expect(mobileMenuAxe.violations).toEqual([])
-  await page.screenshot({ path: 'test-results/an7-editor-mobile-insert-menu.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/an71-editor-mobile-insert-menu.png', fullPage: true })
   await mobileCommandSheet.getByRole('button', { name: /Divisor/ }).click()
   await expect(page.locator('.bn-editor')).toBeFocused()
   await expect(page.locator('[data-content-type="divider"]')).toHaveCount(2)

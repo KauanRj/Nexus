@@ -25,7 +25,8 @@ describe('NotesPage', () => {
   it('shows an honest empty state without pretending remote data has loaded', () => {
     renderNotes()
     expect(screen.getByRole('heading', { name: 'Sua biblioteca está vazia' })).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Nova anotação indisponível até a integração remota' }).every((button) => (button as HTMLButtonElement).disabled)).toBe(true)
+    expect(screen.getAllByRole('button', { name: 'Nova anotação' }).every((button) => (button as HTMLButtonElement).disabled)).toBe(true)
+    expect(screen.getAllByRole('button', { name: /Experimentar editor/ })).toHaveLength(1)
     expect(screen.queryByText('Salvo')).not.toBeInTheDocument()
   })
 
