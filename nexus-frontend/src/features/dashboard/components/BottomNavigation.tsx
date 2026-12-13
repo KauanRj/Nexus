@@ -42,6 +42,7 @@ export default function BottomNavigation({ onCreate, hidden = false }: BottomNav
   const [moreOpen, setMoreOpen] = useState(false)
   const location = useLocation()
   const inNotes = location.pathname.startsWith('/notes')
+  const inDashboard = location.pathname.startsWith('/dashboard')
 
   function chooseDestination(id: Exclude<MobileDestination, 'more'>, target: string | null) {
     setActive(id)
@@ -74,10 +75,10 @@ export default function BottomNavigation({ onCreate, hidden = false }: BottomNav
 
       <nav aria-label="Navegação mobile" className="grid h-16 w-full min-w-0 grid-cols-5 items-center px-4">
         {primaryItems.map(({ id, label, icon: Icon, target }) => {
-          const selected = id === 'notes' ? inNotes : active === id && !moreOpen
+          const selected = id === 'notes' ? inNotes : id === 'home' ? inDashboard : active === id && !moreOpen
           const classes = `flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'text-primary' : 'text-muted hover:text-foreground'}`
-          if (id === 'notes') return (
-            <Link key={id} to="/notes" aria-current={selected ? 'page' : undefined} className={classes}>
+          if (id === 'notes' || id === 'home') return (
+            <Link key={id} to={id === 'notes' ? '/notes' : '/dashboard'} aria-current={selected ? 'page' : undefined} className={classes}>
               <Icon size={20} strokeWidth={selected ? 2.4 : 1.9} />
               <span className="truncate">{label}</span>
             </Link>

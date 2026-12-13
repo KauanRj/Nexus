@@ -1,10 +1,23 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import BottomNavigation from './BottomNavigation'
 
 describe('BottomNavigation disclosure semantics', () => {
+  it('navega entre Dashboard e Anotações e reflete o destino atual', async () => {
+    const user = userEvent.setup()
+    function CurrentPath() { return <output data-testid="current-path">{useLocation().pathname}</output> }
+    render(<MemoryRouter initialEntries={['/notes']}><BottomNavigation onCreate={vi.fn()} /><Routes><Route path="*" element={<CurrentPath />} /></Routes></MemoryRouter>)
+
+    expect(screen.getByRole('link', { name: 'Notas' })).toHaveAttribute('aria-current', 'page')
+    await user.click(screen.getByRole('link', { name: 'Início' }))
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/dashboard')
+    expect(screen.getByRole('link', { name: 'Início' })).toHaveAttribute('aria-current', 'page')
+    await user.click(screen.getByRole('link', { name: 'Notas' }))
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/notes')
+  })
+
   it('exposes the Mais panel as a labelled group, not an incomplete ARIA menu', async () => {
     const user = userEvent.setup()
     render(<MemoryRouter><BottomNavigation onCreate={vi.fn()} /></MemoryRouter>)
