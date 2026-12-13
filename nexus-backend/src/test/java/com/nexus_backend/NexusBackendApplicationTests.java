@@ -21,7 +21,7 @@ class NexusBackendApplicationTests {
 				"SELECT to_regclass('public.usuarios') IS NOT NULL", Boolean.class));
 		assertTrue(jdbcTemplate.queryForObject(
 				"SELECT to_regclass('public.refresh_tokens') IS NOT NULL", Boolean.class));
-		assertEquals(3, jdbcTemplate.queryForObject(
+		assertEquals(5, jdbcTemplate.queryForObject(
 				"SELECT count(*) FROM flyway_schema_history WHERE success = TRUE", Integer.class));
 	}
 }

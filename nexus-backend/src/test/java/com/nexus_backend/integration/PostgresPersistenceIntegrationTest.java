@@ -4,6 +4,14 @@ import com.nexus_backend.auth.dto.LoginRequest;
 import com.nexus_backend.auth.model.RefreshToken;
 import com.nexus_backend.auth.repository.RefreshTokenRepository;
 import com.nexus_backend.auth.service.AuthService;
+import com.nexus_backend.notes.model.Note;
+import com.nexus_backend.notes.model.NoteFolder;
+import com.nexus_backend.notes.model.NoteTag;
+import com.nexus_backend.notes.model.NoteTagLink;
+import com.nexus_backend.notes.repository.NoteFolderRepository;
+import com.nexus_backend.notes.repository.NoteRepository;
+import com.nexus_backend.notes.repository.NoteTagLinkRepository;
+import com.nexus_backend.notes.repository.NoteTagRepository;
 import com.nexus_backend.auth.exception.InvalidRefreshTokenException;
 import com.nexus_backend.user.dto.UsuarioCadastroRequest;
 import com.nexus_backend.user.dto.UsuarioResponse;
@@ -14,12 +22,15 @@ import com.nexus_backend.user.service.UsuarioService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlConfig;
 import org.springframework.transaction.PlatformTransactionManager;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +41,8 @@ import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.List;
+import java.util.UUID;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -53,6 +66,16 @@ class PostgresPersistenceIntegrationTest {
     @Autowired
     private UsuarioRepository usuarioRepository;
     @Autowired
+    private NoteRepository noteRepository;
+    @Autowired
+    private NoteFolderRepository noteFolderRepository;
+    @Autowired
+    private NoteTagRepository noteTagRepository;
+    @Autowired
+    private NoteTagLinkRepository noteTagLinkRepository;
+    @PersistenceContext
+    private EntityManager entityManager;
+    @Autowired
     private UsuarioService usuarioService;
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
@@ -62,6 +85,167 @@ class PostgresPersistenceIntegrationTest {
     private PasswordEncoder passwordEncoder;
     @Autowired
     private PlatformTransactionManager transactionManager;
+
+    @Test
+    void devePersistirDocumentoJsonbVazioComProprietarioEConcorrencia() {
+        Usuario usuario = usuarioRepository.saveAndFlush(usuario("nota@nexus.test"));
+        Note note = new Note();
+        note.setUsuario(usuario);
+
+        Note salvo = noteRepository.saveAndFlush(note);
+        entityManagerClear();
+        Note recuperado = noteRepository.findByIdAndUsuario_Id(salvo.getId(), usuario.getId()).orElseThrow();
+
+        assertEquals("", recuperado.getTitulo());
+        assertEquals(1, recuperado.getVersaoFormato());
+        assertEquals(List.of(), recuperado.getDocumento().get("blocks"));
+        assertEquals(usuario.getId(), recuperado.getUsuario().getId());
+        assertNotNull(recuperado.getCriadoEm());
+        assertNotNull(recuperado.getAtualizadoEm());
+        assertTrue(recuperado.getVersao() >= 0);
+        assertTrue(noteRepository.findByIdAndUsuario_Id(salvo.getId(), UUID.randomUUID()).isEmpty());
+    }
+
+    @Test
+    void deveListarSomenteNotasAtivasEProjetarSemDocumento() {
+        Usuario usuario = usuarioRepository.saveAndFlush(usuario("estados@nexus.test"));
+        Note ativa = note(usuario, "Ativa");
+        Note arquivada = note(usuario, "Arquivada");
+        arquivada.setArquivadaEm(LocalDateTime.now());
+        Note lixeira = note(usuario, "Lixeira");
+        lixeira.setExcluidaEm(LocalDateTime.now());
+        noteRepository.saveAllAndFlush(List.of(ativa, arquivada, lixeira));
+
+        var page = noteRepository.findByUsuario_IdAndArquivadaEmIsNullAndExcluidaEmIsNull(
+                usuario.getId(), org.springframework.data.domain.PageRequest.of(0, 10));
+        var projection = page.getContent().getFirst();
+
+        assertEquals(1, page.getTotalElements());
+        assertEquals("Ativa", projection.getTitulo());
+        assertFalse(java.util.Arrays.stream(projection.getClass().getInterfaces())
+                .flatMap(type -> java.util.Arrays.stream(type.getMethods()))
+                .anyMatch(method -> method.getName().equals("getDocumento")));
+    }
+
+    @Test
+    void deveManterAnotacaoAoRemoverPastaERejeitarProprietarioInexistente() {
+        Usuario usuario = usuarioRepository.saveAndFlush(usuario("pasta@nexus.test"));
+        NoteFolder pasta = new NoteFolder();
+        pasta.setUsuario(usuario);
+        pasta.setNome("Pessoal");
+        pasta = noteFolderRepository.saveAndFlush(pasta);
+        Note note = note(usuario, "Nota");
+        note.setPastaId(pasta.getId());
+        note = noteRepository.saveAndFlush(note);
+
+        UUID pastaId = pasta.getId();
+        UUID noteId = note.getId();
+        jdbcTemplate.update("UPDATE notes SET pasta_id = NULL WHERE id = ? AND usuario_id = ?", noteId, usuario.getId());
+        noteFolderRepository.deleteById(pastaId);
+        noteFolderRepository.flush();
+
+        assertTrue(noteRepository.existsById(noteId));
+        assertEquals(0, jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM notes WHERE id = ? AND pasta_id IS NOT NULL", Integer.class, noteId));
+        assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update(
+                "UPDATE notes SET pasta_id = ?, usuario_id = ? WHERE id = ?",
+                pastaId, UUID.randomUUID(), noteId));
+    }
+
+    @Test
+    void devePersistirVinculoExplicitoDeTagSemDuplicacao() throws Exception {
+        Usuario usuario = usuarioRepository.saveAndFlush(usuario("tag@nexus.test"));
+        Note note = noteRepository.saveAndFlush(note(usuario, "Com tag"));
+        NoteTag tag = new NoteTag();
+        tag.setUsuario(usuario);
+        tag.setNome("Trabalho");
+        tag = noteTagRepository.saveAndFlush(tag);
+        NoteTagLink link = new NoteTagLink(usuario, note.getId(), tag.getId());
+        noteTagLinkRepository.saveAndFlush(link);
+        UUID noteId = note.getId();
+        UUID tagId = tag.getId();
+
+        assertTrue(noteTagLinkRepository.existsByUsuario_IdAndNoteIdAndTagId(
+                usuario.getId(), noteId, tagId));
+        assertThrows(DataIntegrityViolationException.class, () -> {
+            noteTagLinkRepository.saveAndFlush(new NoteTagLink(usuario, noteId, tagId));
+        });
+    }
+
+    @Test
+    void devePesquisarPorTituloETextoDerivadoDentroDoProprietario() {
+        Usuario usuario = usuarioRepository.saveAndFlush(usuario("pesquisa@nexus.test"));
+        noteRepository.saveAndFlush(note(usuario, "Planejamento semanal"));
+        noteRepository.saveAndFlush(note(usuario, "Outra anotação"));
+        var pageable = org.springframework.data.domain.PageRequest.of(0, 10);
+
+        var byTitle = noteRepository.pesquisarAtivas(usuario.getId(), "semanal", pageable);
+        var byBody = noteRepository.pesquisarAtivas(usuario.getId(), "férias", pageable);
+        var otherOwner = noteRepository.pesquisarAtivas(UUID.randomUUID(), "Planejamento", pageable);
+
+        assertEquals(1, byTitle.getTotalElements());
+        assertEquals("Planejamento semanal", byTitle.getContent().getFirst().getTitulo());
+        assertEquals(1, byBody.getTotalElements());
+        assertTrue(otherOwner.isEmpty());
+    }
+
+    @Test
+    void deveRejeitarAtualizacaoComVersaoOtimistaObsoleta() {
+        Usuario usuario = usuarioRepository.saveAndFlush(usuario("concorrencia-nota@nexus.test"));
+        Note criada = noteRepository.saveAndFlush(note(usuario, "Original"));
+        UUID noteId = criada.getId();
+        entityManager.clear();
+
+        Note stale = noteRepository.findByIdAndUsuario_Id(noteId, usuario.getId()).orElseThrow();
+        entityManager.detach(stale);
+        Note current = noteRepository.findByIdAndUsuario_Id(noteId, usuario.getId()).orElseThrow();
+        current.setTitulo("Atualizada");
+        noteRepository.saveAndFlush(current);
+
+        stale.setTitulo("Sobrescrita obsoleta");
+        assertThrows(ObjectOptimisticLockingFailureException.class,
+                () -> noteRepository.saveAndFlush(stale));
+    }
+
+    @Test
+    void migrationDeveDeclararFksCompostasParaPropriedadeComum() {
+        Integer constraints = jdbcTemplate.queryForObject("""
+                SELECT count(*) FROM pg_constraint
+                 WHERE conname IN (
+                    'fk_notes_pasta_usuario',
+                    'fk_note_tag_links_note_usuario',
+                    'fk_note_tag_links_tag_usuario')
+                   AND cardinality(conkey) = 2
+                   AND cardinality(confkey) = 2
+                """, Integer.class);
+
+        assertEquals(3, constraints);
+    }
+
+    @Test
+    void deveRejeitarDocumentoSemArrayDeBlocos() {
+        Usuario usuario = usuarioRepository.saveAndFlush(usuario("documento-invalido@nexus.test"));
+        Note note = new Note();
+        note.setUsuario(usuario);
+        note.setDocumento(Map.of("formatVersion", 1));
+
+        assertThrows(DataIntegrityViolationException.class, () -> noteRepository.saveAndFlush(note));
+    }
+
+    private Note note(Usuario usuario, String titulo) {
+        Note note = new Note();
+        note.setUsuario(usuario);
+        note.setTitulo(titulo);
+        note.setDocumento(Map.of("blocks", List.of()));
+        if (titulo.equals("Planejamento semanal")) note.setTextoPesquisa("Revisar entregas");
+        if (titulo.equals("Outra anotação")) note.setTextoPesquisa("Planejamento de férias");
+        return note;
+    }
+
+    private void entityManagerClear() {
+        // Clear through Hibernate's shared persistence context to assert JSONB reload behavior.
+        entityManager.clear();
+    }
 
     @Test
     void devePersistirEConsultarUsuarioNoPostgres() {
