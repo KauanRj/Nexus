@@ -8,14 +8,24 @@ describe('BottomNavigation disclosure semantics', () => {
   it('navega entre Dashboard e Anotações e reflete o destino atual', async () => {
     const user = userEvent.setup()
     function CurrentPath() { return <output data-testid="current-path">{useLocation().pathname}</output> }
-    render(<MemoryRouter initialEntries={['/notes']}><BottomNavigation onCreate={vi.fn()} /><Routes><Route path="*" element={<CurrentPath />} /></Routes></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/dashboard']}><BottomNavigation onCreate={vi.fn()} /><Routes><Route path="*" element={<CurrentPath />} /></Routes></MemoryRouter>)
 
-    expect(screen.getByRole('link', { name: 'Notas' })).toHaveAttribute('aria-current', 'page')
+    const agenda = screen.getByRole('button', { name: 'Agenda' })
+    await user.click(agenda)
+    expect(agenda).toHaveAttribute('aria-current', 'location')
+    expect(agenda).toHaveClass('text-primary')
+
+    await user.click(screen.getByRole('link', { name: 'Notas' }))
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/notes')
+    const notes = screen.getByRole('link', { name: 'Notas' })
+    expect(notes).toHaveAttribute('aria-current', 'page')
+    expect(notes).toHaveClass('text-primary')
+    expect(agenda).not.toHaveAttribute('aria-current')
+    expect(agenda).not.toHaveClass('text-primary')
+
     await user.click(screen.getByRole('link', { name: 'Início' }))
     expect(screen.getByTestId('current-path')).toHaveTextContent('/dashboard')
     expect(screen.getByRole('link', { name: 'Início' })).toHaveAttribute('aria-current', 'page')
-    await user.click(screen.getByRole('link', { name: 'Notas' }))
-    expect(screen.getByTestId('current-path')).toHaveTextContent('/notes')
   })
 
   it('exposes the Mais panel as a labelled group, not an incomplete ARIA menu', async () => {
