@@ -237,6 +237,10 @@ test('prototipa edição por blocos com conteúdo sintético sem alterar notas l
   await mobileCommandSheet.getByRole('button', { name: /Divisor/ }).click()
   await expect(page.locator('.bn-editor')).toBeFocused()
   await expect(page.locator('[data-content-type="divider"]')).toHaveCount(2)
+  await page.keyboard.press('Control+z')
+  await expect(page.locator('[data-content-type="divider"]')).toHaveCount(1)
+  await page.keyboard.press('Control+Shift+z')
+  await expect(page.locator('[data-content-type="divider"]')).toHaveCount(2)
   const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
   expect(hasHorizontalOverflow).toBe(false)
 
