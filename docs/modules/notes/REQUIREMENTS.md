@@ -1,15 +1,16 @@
 # Requisitos do módulo de Anotações
 
-**Estado:** requisitos consolidados na AN.1; modelagem relacional, migration,
-entidades e repositórios implementados na AN.4. API e interface permanecem não
-implementadas.
+**Estado:** requisitos consolidados na AN.1; modelo implementado na AN.4; API,
+serviços, validação e autorização backend implementados na AN.5. A interface
+completa e sua integração permanecem para AN.6 em diante.
 
 **Direção aprovada:** editor por blocos inspirado no Notion, com três painéis
 recolhíveis no desktop e telas independentes no mobile.
 
 **Fonte técnica:** código em `nexus-frontend/src/features/notes`, integração do
 Dashboard e backend `auth`/`user`. O modelo persistido está documentado em
-[DATA_MODEL.md](DATA_MODEL.md); os contratos REST ainda não foram definidos.
+[DATA_MODEL.md](DATA_MODEL.md); contratos REST disponíveis em
+[API_CONTRACT.md](API_CONTRACT.md).
 Uma proposta responsiva está registrada em [UX_DESIGN.md](UX_DESIGN.md) (AN.2)
 e ainda depende de validação por protótipo. A arquitetura e avaliação do editor
 estão descritas em [ARCHITECTURE.md](ARCHITECTURE.md) e
@@ -306,12 +307,12 @@ Esta sequência é o plano do módulo; não é cronograma ou compromisso de entr
 | AN.2 | Concluída — design, fluxos desktop/mobile, estados e especificação visual. |
 | AN.3 | Concluída — arquitetura proposta, avaliação de editores e estratégia conceitual. BlockNote aprovado apenas como candidato a protótipo. |
 | AN.4 | Concluída — modelagem PostgreSQL, migrations V4/V5, entidades, repositórios e testes; ver [DATA_MODEL.md](DATA_MODEL.md). |
-| AN.5 | API REST, DTOs, autorização, validação e documentação OpenAPI. |
+| AN.5 | Concluída — API REST, DTOs, autorização, validação e documentação do contrato. |
 | AN.6 | Página, navegação e integrações frontend. |
 | AN.7 | Editor por blocos, comandos, formatação e ferramentas da fase. |
 | AN.8 | Integrações e importação de dados locais recuperável/idempotente. |
 | AN.9 | Testes, segurança, performance e acessibilidade. |
 | AN.10 | Validação final, documentação de resultados e aceite do módulo. |
 
-AN.1–AN.4 estão concluídas dentro de seus escopos. AN.5–AN.10 permanecem
-pendentes; conclusão das etapas anteriores não implementa a API nem a interface.
+AN.1–AN.5 estão concluídas dentro de seus escopos. AN.6–AN.10 permanecem
+pendentes; conclusão da API não implementa a interface nem sua integração.

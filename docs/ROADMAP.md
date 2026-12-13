@@ -67,12 +67,12 @@ está documentado devem ser definidas antes de serem tratadas como compromisso.
   [avaliação das bibliotecas](modules/notes/EDITOR_EVALUATION.md); BlockNote foi
   aprovado como candidato para prototipação, ainda não instalado nem adotado
   definitivamente. A modelagem de dados AN.4 está implementada e descrita em
-  [DATA_MODEL.md](modules/notes/DATA_MODEL.md); serviços e contratos REST seguem
-  para AN.5.
-- **Backend:** endpoints de anotações não existem. Integração REST será
-  necessária se houver sincronização por usuário/dispositivo, após contratos
-  e propriedade de dados aprovados; persistência local pode continuar a ser
-  avaliada como cache ou suporte offline.
+  [DATA_MODEL.md](modules/notes/DATA_MODEL.md); serviços e contratos REST foram
+  implementados na AN.5 e estão descritos em
+  [API_CONTRACT.md](modules/notes/API_CONTRACT.md). A interface segue para AN.6.
+- **Backend:** endpoints autenticados de anotações, pastas e tags existem após
+  AN.5. A integração da interface e migração progressiva da persistência local
+  ainda não estão implementadas; decidir cache/offline e importação por etapa.
 - **Segurança:** conteúdo privado deve ser associado ao usuário no servidor;
   definir importação, conflito e retenção local sem enviar conteúdo a serviços
   externos sem decisão explícita.

@@ -2,7 +2,9 @@
 
 **Etapa:** AN.4 — modelo implementado com a migration `V4__criar_modulo_anotacoes.sql`.
 **Banco:** PostgreSQL; validação automatizada direcionada exclusivamente a `nexus_test_db`.
-**Estado:** entidades e repositórios implementados. Endpoints, serviços de aplicação e autorização HTTP ficam para AN.5.
+**Estado:** entidades e repositórios implementados em AN.4; serviços, validação
+do documento, autorização por proprietário e endpoints foram implementados em
+AN.5. Contratos: [API_CONTRACT.md](API_CONTRACT.md).
 
 ## Modelo relacional
 
@@ -40,9 +42,9 @@ para a aplicação quando os contratos forem criados.
 `notes.titulo` tem limite de 200 caracteres. O documento JSONB é objeto e deve
 conter `blocks` como array; isso valida o envelope mínimo no PostgreSQL, não o
 schema completo de cada bloco. `texto_pesquisa` é projeção derivada, não fonte
-canônica. A API deverá impor limites de payload, profundidade, quantidade de
-blocos e comprimentos antes de AN.5 entrar em produção; a migration não inventa
-um limite de conteúdo que ainda precisa de validação de produto.
+canônica. O validador AN.5 impõe limites de payload, profundidade, quantidade
+de blocos e comprimentos; formato e limites iniciais constam em
+[API_CONTRACT.md](API_CONTRACT.md) e devem ser revistos com evidência de uso.
 
 ### Conteúdo versionado
 
@@ -58,8 +60,8 @@ Cada bloco deverá futuramente conter `id`, `type`, `content`, `properties` e,
 quando o tipo permitir, `children`. `versao_formato=1` controla a evolução
 semântica do documento; `versao` controla concorrência da linha e é atualizado
 pelo Hibernate. Não usar o JSON interno do BlockNote como contrato persistido.
-As regras completas e a validação permitida para cada tipo de bloco serão
-definidas na API AN.5. HTML arbitrário não é formato canônico.
+As regras completas de validação por tipo de bloco estão no contrato AN.5;
+HTML arbitrário não é formato canônico.
 
 ## Integridade e exclusão
 
@@ -121,15 +123,17 @@ lote, relatório e retentativa poderão ser projetados com os requisitos da AN.8
   exigem `usuarioId`.
 - `NoteFolderRepository` e `NoteTagRepository` limitam busca por ID e listagem
   ao proprietário. `NoteTagLinkRepository` também requer proprietário.
-- Entidades não são DTOs da API. Serviços, mappers, controllers, validação do
-  documento e tradução de conflito HTTP não fazem parte da AN.4.
+- Entidades não são DTOs da API. Os serviços, mappers, controllers, validação
+  do documento e tradução de conflito HTTP passaram a compor AN.5.
 
 ## Concorrência
 
 `versao` recebe `@Version`. Mutação via JPA atualiza a versão e uma escrita
 concorrente obsoleta gera falha otimista em vez de last-write-wins. Evitar
 JPQL/SQL bulk para mutações sem checar e atualizar explicitamente a versão.
-AN.5 decidirá cabeçalho ETag/If-Match e a resposta ProblemDetail de conflito.
+AN.5 usa `ETag`/`If-Match` obrigatório para alterações e traduz concorrência
+obsoleta em HTTP 412. Ausência do cabeçalho retorna 428. Alterações bulk de
+pasta incrementam explicitamente `versao` e `atualizado_em`.
 
 ## Migration e validação
 
@@ -163,6 +167,36 @@ AN.5 decidirá cabeçalho ETag/If-Match e a resposta ProblemDetail de conflito.
 - PostgreSQL 19 e compatibilidade formal com Flyway continuam sujeitos à
   ressalva já documentada; durante esta execução o Flyway validou V1–V5 e
   aplicou V4/V5 com sucesso, mas avisou que sua verificação formal cobre até PG18.
+
+## Implementação e validação AN.5
+
+AN.5 não adicionou migration: Flyway validou V1–V5 no banco de testes e
+confirmou schema na versão 5. A camada REST/serviços agora valida o documento
+canônico (allowlist de tipos e propriedades, IDs únicos, nesting e limites),
+deriva `texto_pesquisa`, exige proprietário autenticado e usa `ETag`/`If-Match`
+para mutações de nota. A API está especificada em
+[API_CONTRACT.md](API_CONTRACT.md).
+
+Na validação completa AN.5 com Java 21.0.2 e PostgreSQL 19 em
+`nexus_test_db`, Maven Wrapper `verify` executou 93 testes, sem falhas, erros
+ou ignorados; construiu o JAR de 64.913.501 bytes e gerou JaCoCo em
+`target/site/jacoco/`. JaCoCo: backend global 87,60% linhas (784/895), 74,17%
+instruções (3.739/5.041) e 54,05% branches (227/420); pacote `notes` 72,84%
+linhas (228/313), 59,04% instruções (1.688/2.859) e 41,26% branches (111/269).
+A queda global frente à execução AN.4 decorre da inclusão de serviços,
+controllers, DTOs e validador novos com comportamentos ainda parcialmente
+cobertos. O pacote `notes` inclui controllers, DTOs,
+serviços e validação adicionados nesta etapa, portanto a cobertura não é
+comparável diretamente com os 67,09% medidos após AN.4. Os testes de serviço
+PostgreSQL cobrem lifecycle, pesquisa/listagem, exclusão segura de pasta,
+versionamento de tags e operações sem alteração; MockMvc cobre autenticação,
+derivação do owner e CSRF/precondição. Não há dois usuários reais na suíte por
+causa da regra de conta única, então isolamento estrutural/consultas e a mesma
+resposta 404 são verificados sem cenário de propriedade cruzada com duas contas.
+
+Flyway mantém o aviso oficial: PostgreSQL 19 está acima da versão 18 até a qual
+a combinação instalada foi formalmente verificada. A suíte não executou
+`clean`/`repair` nem alterou as migrations existentes.
 
 ## Referências
 

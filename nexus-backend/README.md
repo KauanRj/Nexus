@@ -139,8 +139,9 @@ sem corpo e removem o cookie de refresh, como no contrato existente.
 Códigos atualmente definidos: `AUTHENTICATION_FAILED`,
 `AUTHENTICATION_REQUIRED`, `ACCESS_DENIED`, `REFRESH_TOKEN_INVALID`,
 `INITIAL_SETUP_COMPLETED`, `EMAIL_ALREADY_IN_USE`, `RESOURCE_NOT_FOUND`,
-`ACCOUNT_DISABLED`, `VALIDATION_ERROR`, `MALFORMED_JSON`, `DATA_CONFLICT`,
-`RATE_LIMITED` e `INTERNAL_ERROR`. Erros inesperados usam mensagem genérica e
+`ACCOUNT_DISABLED`, `VALIDATION_ERROR`, `MALFORMED_JSON`, `CONTENT_INVALID`,
+`DATA_CONFLICT`, `NOTE_STATE_CONFLICT`, `PRECONDITION_REQUIRED`,
+`PRECONDITION_FAILED`, `RATE_LIMITED` e `INTERNAL_ERROR`. Erros inesperados usam mensagem genérica e
 não incluem stack trace, SQL ou detalhes internos.
 
 Os contratos dos endpoints atuais, campos, respostas, status e convenções para
@@ -155,3 +156,7 @@ máquina é PostgreSQL 19; os testes de integração o executam somente em
 `nexus_test_db`. A versão do Flyway gerenciada pelo Spring Boot foi verificada
 até PostgreSQL 18. PostgreSQL 19 executa os testes atuais, mas está acima da
 versão oficialmente verificada; o aviso permanece visível e não é suprimido.
+
+Os contratos REST do módulo de Anotações (AN.5), incluindo paginação, filtros,
+validação do documento, `ETag`/`If-Match` e erros ProblemDetail, estão em
+[`docs/modules/notes/API_CONTRACT.md`](../docs/modules/notes/API_CONTRACT.md).

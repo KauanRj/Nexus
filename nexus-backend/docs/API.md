@@ -65,8 +65,9 @@ O campo `message` permanece para compatibilidade com o cliente web atual.
 Códigos estáveis: `AUTHENTICATION_FAILED`, `AUTHENTICATION_REQUIRED`,
 `ACCESS_DENIED`, `REFRESH_TOKEN_INVALID`, `INITIAL_SETUP_COMPLETED`,
 `EMAIL_ALREADY_IN_USE`, `RESOURCE_NOT_FOUND`, `ACCOUNT_DISABLED`,
-`VALIDATION_ERROR`, `MALFORMED_JSON`, `DATA_CONFLICT`, `RATE_LIMITED` e
-`INTERNAL_ERROR`.
+`VALIDATION_ERROR`, `MALFORMED_JSON`, `CONTENT_INVALID`, `DATA_CONFLICT`,
+`NOTE_STATE_CONFLICT`, `PRECONDITION_REQUIRED`, `PRECONDITION_FAILED`,
+`RATE_LIMITED` e `INTERNAL_ERROR`.
 Erro interno não inclui mensagens de exceção, SQL ou stack trace.
 Falhas de autenticação na cadeia de segurança, incluindo JWT inválido ou
 expirado em rota privada, usam `401 application/problem+json` com o código
@@ -89,3 +90,14 @@ Futuros contratos devem continuar versionados sob `/api/v1`, usar DTOs de
 entrada/saída distintos das entidades e documentar status, validações, erros,
 paginação, filtros e ordenação sem alterar respostas existentes sem uma
 migração coordenada de consumidores.
+
+### Anotações
+
+A API autenticada de anotações, pastas e tags foi implementada na AN.5. Seus
+endpoints, parâmetros de listagem, exemplos, DTOs, validação do documento
+JSONB, limites, `ETag`/`If-Match`, estados de arquivo/lixeira e erros estão
+descritos na [referência do módulo](../../docs/modules/notes/API_CONTRACT.md).
+Todas as operações derivam o proprietário do principal autenticado; ausência
+de propriedade ou recurso retorna o mesmo `404`. Mutação de nota exige
+`If-Match`, com `428` se ausente e `412` se desatualizado. CSRF segue a política
+global para operações mutáveis.

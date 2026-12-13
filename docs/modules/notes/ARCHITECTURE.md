@@ -1,8 +1,9 @@
 # Arquitetura técnica proposta para Anotações
 
-**Etapa:** AN.3 — proposta conceitual.
-**Estado:** proposta conceitual atualizada após AN.4. Modelo relacional,
-entidades e repositórios foram implementados; serviços e API seguem para AN.5.
+**Etapa:** arquitetura evoluída nas etapas AN.3–AN.5.
+**Estado:** modelo relacional, entidades, repositórios, serviços e API REST
+foram implementados em AN.4–AN.5. O editor continua em prototipação planejada;
+BlockNote não foi instalado nem adotado definitivamente.
 BlockNote foi aprovado como candidato de prototipação, mas não foi instalado nem
 adotado definitivamente.
 
@@ -25,7 +26,7 @@ separação atual entre React e API REST e segue [ARCHITECTURE.md](../../ARCHITE
 | Busca | `dashboard/search/dashboardSearch.ts` consulta coleção local de notas e conteúdo. | GlobalSearch suspende inscrições quando fechado; a futura busca remota deve continuar sob demanda e pesquisar título + conteúdo. |
 | Serviço HTTP | `features/auth/services/api.ts` fornece `apiRequest`, access token em memória, `credentials: include`, CSRF em mutações e validação de resposta com Zod. | Cliente genérico vive sob auth; a decisão sobre extraí-lo para shared/API é separada e não deve ser feita nesta etapa documental. |
 | TanStack Query | Declarado em `package.json` (`@tanstack/react-query` 5.108.7). | Nenhum QueryClient/provider/hook foi encontrado; a biblioteca ainda não é padrão efetivamente usado. |
-| Backend | Spring Boot 4.2, Spring Security, JPA/Hibernate, PostgreSQL, Flyway, DTOs, services transacionais, repositórios e ProblemDetail. Módulos `auth`, `user`, `shared` e, desde AN.4, `notes.model`/`notes.repository`. | Ainda sem endpoints, serviços de aplicação ou autorização HTTP de notas. Conta única atual não substitui autorização por owner. |
+| Backend | Spring Boot 4.2, Spring Security, JPA/Hibernate, PostgreSQL, Flyway, DTOs, services transacionais, repositórios e ProblemDetail. Módulos `auth`, `user`, `shared` e `notes`. | Notas têm API autenticada e escopo por proprietário em AN.5. Conta única atual não substitui autorização por owner. |
 
 Não ler ou alterar armazenamento real do navegador é parte da implantação futura
 da importação; esta auditoria usou apenas código e testes versionados.
@@ -161,8 +162,8 @@ Limites por camada:
 - **Entity/model:** invariantes e versão; não aceitar owner vindo do payload.
 - **Mapper:** DTO de lista separado do DTO completo; adaptar documento sem
   expor modelo JPA nem classe da biblioteca de editor.
-- **Errors:** exceções de domínio convertidas ao `ProblemDetail` comum já
-  existente; conflito de versão usa código/status estável a escolher na AN.5.
+- **Errors:** exceções de domínio convertidas ao `ProblemDetail` comum; conflito
+  de versão usa 412 (`PRECONDITION_FAILED`) e falta de `If-Match` retorna 428.
 
 ## Documento e persistência do conteúdo
 
@@ -309,8 +310,9 @@ registro será importado ao usuário atual sem confirmação explícita do desti
 - Listagem busca DTO enxuto (ID, título de exibição, preview, datas, favoritos/
   fixação e pasta); corpo completo só ao abrir editor.
 - Repositório sempre limita `owner`, contexto, pasta/tag, estado ativo/arquivo/
-  lixeira e ordenação determinística. Paginação cursorizada é hipótese para
-  listas extensas; AN.5 define contrato e paginação após medir volume.
+  lixeira e ordenação determinística. A API AN.5 usa paginação por página com
+  limite máximo de 100 e desempate por UUID; cursor pode ser avaliado se volume
+  futuro justificar.
 - MVP precisa buscar título e texto dos blocos, inclusive código apenas se
   aprovado. Projeção de texto é derivada no backend do documento validado,
   nunca aceita como campo autoritativo enviado pelo cliente.
@@ -331,9 +333,9 @@ registro será importado ao usuário atual sem confirmação explícita do desti
 - Derivar proprietário do `SecurityContext`/principal autenticado em toda
   consulta e alteração. Nunca confiar em `ownerId` arbitrário nem em UUID como
   autorização. Filtrar por owner no repositório e validar relacionamentos.
-- Backend deverá aceitar somente tipos de bloco enumerados e propriedades
-  esperadas; validar versão, tamanho total, contagem e nesting máximo. JSONB
-  exige apenas envelope básico na AN.4; allowlist e limites são parte da AN.5.
+- Backend aceita somente tipos de bloco enumerados e propriedades esperadas;
+  valida versão, tamanho total, contagem, nesting e URLs. A lista efetiva e os
+  limites estão em [API_CONTRACT.md](API_CONTRACT.md).
 - Conteúdo de texto é texto, não HTML executável. Renderizar React text nodes;
   links validam protocolo/URL permitidos; rejeitar `javascript:`, `data:` e
   `file:` no destino. Markdown importado deve ser convertido por parser com
@@ -386,28 +388,42 @@ editor → canônico → editor deve conservar conteúdo e metadados suportados.
 Para recurso não representável, retorno explícito com diagnóstico preserva
 fonte; conversão não deve remover silenciosamente um bloco.
 
-## Decisões pendentes para AN.5 e fases seguintes
+## Decisões pendentes após AN.5
 
 As decisões abaixo permanecem abertas para proprietário/implementação:
 
 1. Adoção definitiva do BlockNote após protótipo; Tiptap permanece alternativa.
 2. Licença, árvore transitiva, React 19.3.1/TS6 e impacto bundle da versão
    exata; fontes oficiais não substituem compilação local.
-3. Expandir o envelope JSONB versão 1 com schema de blocos, IDs e
-   compatibilidade de import/export.
-4. Limites do documento, nesting e significado de updatedAt.
-5. Campo de versão/ETag, status e payload de conflito, comportamento de edição
-   concorrente e política de draft/logout.
+3. Evoluir o envelope JSONB versão 1 mantendo migração explícita de conteúdo.
+4. Rever limites iniciais do documento e definir formalmente se mudanças
+   derivadas (remoção de pasta/tag) contam como `updatedAt` para o produto.
+5. Interface de resolução de conflitos e política de rascunho/logout; API usa
+   campo de versão, `ETag`, `If-Match` e HTTP 412.
 6. Intervalo de debounce final, retry, navegação/offline e uso de IndexedDB;
    medir durabilidade antes de anunciar status Salvo.
 7. Formato e idempotência da importação local e retenção da chave `nexus_notes`.
 8. Sintaxe/protocolo de links, sanitização de Markdown/HTML e linguagens de
    código aceitas.
-9. Semântica, collation/acentos, escopo, paginação e momento para índice de
-   busca.
-10. API REST e status conforme `/api/v1`/ProblemDetail existentes.
+9. Semântica e normalização de acentos, collation, paginação cursorizada e
+   momento para índice de busca.
+10. Integração do frontend com os contratos já implementados e adaptação dos
+    consumidores de Dashboard/Busca/Captura.
 
-Esta proposta permite iniciar um protótipo BlockNote conforme aprovação do
-proprietário; não aprova adoção definitiva ou contrato REST. O modelo de dados
+ Esta proposta permite iniciar um protótipo BlockNote conforme aprovação do
+proprietário; não aprova adoção definitiva. Os contratos REST estão em
+[API_CONTRACT.md](API_CONTRACT.md). O modelo de dados
 executado está em [DATA_MODEL.md](DATA_MODEL.md). O
 mapa detalhado está em [ROADMAP.md](../../ROADMAP.md).
+
+## Implementação AN.5
+
+`NotesController` e `NotesOrganizationController` traduzem HTTP para serviços
+transacionais. O proprietário vem exclusivamente de
+`AuthenticatedUsuarioDetails`; consultas e vínculos permanecem filtrados pelo
+UUID autenticado. `NoteDocumentValidator` valida o contrato versionado sem
+dependência do editor; o texto pesquisável é derivado pelo backend. A listagem
+usa projeção resumida sem JSONB. Toda mutação de nota usa `ETag`/`If-Match`;
+conflito retorna 412 e precondição ausente 428. Bulk unlink de pasta incrementa
+explicitamente versão e timestamp; alterações de tags passam pela entidade
+versionada. Consulte [API_CONTRACT.md](API_CONTRACT.md).

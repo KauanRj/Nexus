@@ -313,6 +313,7 @@ não declaram conformidade integral com WCAG nem prontidão para produção.
 - [Arquitetura proposta do módulo de Anotações (AN.3)](docs/modules/notes/ARCHITECTURE.md)
 - [Avaliação das bibliotecas de edição (AN.3)](docs/modules/notes/EDITOR_EVALUATION.md)
 - [Modelo de dados do módulo de Anotações (AN.4)](docs/modules/notes/DATA_MODEL.md)
+- [Contrato REST do módulo de Anotações (AN.5)](docs/modules/notes/API_CONTRACT.md)
 - [Estado técnico atual e indicadores](docs/PROJECT_STATUS.md)
 - [Validação final progressiva](docs/FINAL_VALIDATION.md)
 - [Guia de contribuição](CONTRIBUTING.md)

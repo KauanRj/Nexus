@@ -25,13 +25,18 @@ versionado do repositório. Os resultados detalhados e limites estão em
   proteção das rotas e validação do estado da conta em requisições autenticadas.
 - PostgreSQL/Flyway para identidade e refresh tokens; testes PostgreSQL são
   protegidos para `nexus_test_db`.
+- O módulo Notes possui entidades/repositórios e API REST autenticada para
+  anotações, pastas e tags após AN.5; os dados de produtividade dos widgets do
+  Dashboard continuam em persistência local até a integração AN.6/AN.8.
 - Frontend React/TypeScript strict, organizado por features, com carregamento
   sob demanda das rotas Login e Dashboard.
 - Dashboard desktop e mobile com sete widgets personalizáveis; tarefas, hábitos,
   agenda, notas recentes e projetos têm operações locais no contexto do
   Dashboard.
-- Anotações recentes oferecem captura, visualização, edição e exclusão;
-  projetos permitem criar, editar, excluir e atualizar progresso.
+- Anotações recentes do Dashboard ainda oferecem captura, visualização, edição
+  e exclusão locais; a biblioteca completa e sua integração com a nova API
+  ainda não estão implementadas. Projetos permitem criar, editar, excluir e
+  atualizar progresso no Dashboard.
 - Stores Zustand, schemas Zod e persistência local versionada com compatibilidade
   legada e recuperação de dados.
 - Pomodoro global por `FocusStore`/`FocusRuntime`, com deadline, três modos,
@@ -52,16 +57,18 @@ versionado do repositório. Os resultados detalhados e limites estão em
 - Foco: Pomodoro e histórico no widget global; não há página completa.
 - Perfil: API e logout existem; páginas completas de perfil/configurações não
   foram implementadas.
-- Dados de produtividade usam armazenamento local e não são enviados ao backend
-  nem isolados por usuário.
+- Os widgets de produtividade existentes continuam usando armazenamento local
+  e não são enviados ao backend nem isolados por usuário. A API de Notes já está
+  implementada no backend, mas ainda não substitui essa fonte local.
 
 ### Planejadas
 
 Páginas completas e evolução dos domínios seguem a ordem proposta em
 [ROADMAP.md](ROADMAP.md): Anotações, Tarefas, Hábitos, Agenda, Projetos e metas,
 Foco, Biblioteca, Perfil e configurações, inteligência artificial e avaliação
-de PWA/publicação. A ordem pode ser revista e não tem datas. Não há APIs de
-produtividade implementadas.
+de PWA/publicação. A ordem pode ser revista e não tem datas. Notes dispõe de API
+backend, mas ainda não há integração da feature frontend nem APIs para os outros
+domínios de produtividade.
 
 ## Indicadores de qualidade registrados
 
@@ -77,6 +84,7 @@ suítes completas backend/frontend e cobertura, e confirmou novamente o build.
 | Validação funcional | Etapas 10.6 e 10.7 exercitaram os cenários descritos na matriz, em ambientes simulados/locais; cenários parciais e não executados permanecem identificados em [FINAL_VALIDATION.md](FINAL_VALIDATION.md#etapa-106--validação-funcional-e-regressões). |
 | Layout/a11y responsiva | Seis viewports Chromium documentados: 320×568, 360×800, 390×844, 568×320, 768×1024 e 1366×768. São emulações, não dispositivos físicos. |
 | Bundle de produção | Etapa 10.7: maior chunk JavaScript 353,60 kB (gzip estimado 109,65 kB); CSS 55,86 kB (gzip estimado 10,25 kB). Build local; não é métrica de produção. |
+| Backend do módulo Notes | AN.5: Maven `verify`, Java 21.0.2, `nexus_test_db`; 93 aprovados, zero falhas/erros/ignorados. JaCoCo: 87,60% linhas global e 72,84% linhas no pacote `notes`; ver [DATA_MODEL.md](modules/notes/DATA_MODEL.md). |
 
 Origem dos resultados e limites dos testes: [TESTING.md](TESTING.md) e a seção
 10.7 de [FINAL_VALIDATION.md](FINAL_VALIDATION.md). Histórico de medições:
