@@ -84,3 +84,5 @@ Os pacotes principais BlockNote instalados declaram MPL-2.0; nenhum pacote XL co
 ### Limites da evidência visual
 
 As novas capturas são de implementação real no Chromium, com viewports emulados e conteúdo sintético; não são imagens geradas. Elas verificam a apresentação após as correções e permitem comparação com as capturas `an7-*` da AN.7, mas não validam Safari/iOS, Android físico, teclado virtual real, zoom físico ou leitores de tela. Os arquivos em `test-results` são artefatos locais ignorados pelo Git e não são parte da documentação versionada.
+
+O formato NEXUS preserva a propriedade `language` dos blocos de código e a ação contextual de copiar código está disponível na toolbar do bloco selecionado. O protótipo não mostra um rótulo destacado da linguagem nem faz syntax highlighting; isso exigiria uma escolha de UX e revisão do custo de dependências antes de habilitar. O conteúdo do código continua texto literal e não é executado.
