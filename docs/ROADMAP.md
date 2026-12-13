@@ -53,9 +53,10 @@ está documentado devem ser definidas antes de serem tratadas como compromisso.
 - **Objetivo:** evoluir as anotações recentes do Dashboard para uma experiência
   completa de domínio.
 - **Estado atual:** captura rápida e CRUD recente continuam locais no Dashboard;
-  a rota `/notes/*` apresenta um shell responsivo com leitura local somente.
-  A página não integra a API remota, ainda não é o editor completo e não grava
-  anotações. Requisitos consolidados na
+  a rota `/notes/*` apresenta um shell responsivo com leitura local somente e
+  uma demonstração separada do editor em `/notes/prototype`. O protótipo usa
+  conteúdo sintético em memória e não grava anotações. A página ainda não
+  integra a API remota. Requisitos consolidados na
   [AN.1](modules/notes/REQUIREMENTS.md); o proprietário aprovou a direção de
   editor por blocos, três painéis desktop e telas mobile independentes.
 - **Dependências:** store, schema Zod, persistência validada, contratos de dados
@@ -63,17 +64,19 @@ está documentado devem ser definidas antes de serem tratadas como compromisso.
 - **Escopo já documentado:** o plano do módulo organiza AN.1–AN.10; AN.1
   consolidou RF01–RF40, prioridades, critérios de aceite e decisões pendentes.
   A proposta de layout e fluxos está especificada em
-  [AN.2](modules/notes/UX_DESIGN.md), sujeita à validação por protótipo. Modelo
-  arquitetura e avaliação do editor estão registradas em
+  [AN.2](modules/notes/UX_DESIGN.md). A arquitetura do módulo e a avaliação do
+  editor estão registradas em
   [AN.3](modules/notes/ARCHITECTURE.md) e
-  [avaliação das bibliotecas](modules/notes/EDITOR_EVALUATION.md); BlockNote foi
-  aprovado como candidato para prototipação, ainda não instalado nem adotado
-  definitivamente. A modelagem de dados AN.4 está implementada e descrita em
+  [avaliação das bibliotecas](modules/notes/EDITOR_EVALUATION.md); BlockNote
+  0.57.1 foi prototipado na AN.7, sem adoção definitiva. Resultados e limites
+  estão em [EDITOR_IMPLEMENTATION.md](modules/notes/EDITOR_IMPLEMENTATION.md).
+  A modelagem de dados AN.4 está implementada e descrita em
   [DATA_MODEL.md](modules/notes/DATA_MODEL.md); serviços e contratos REST foram
   implementados na AN.5 e estão descritos em
   [API_CONTRACT.md](modules/notes/API_CONTRACT.md). A página visual AN.6 foi
-  refinada na AN.6.1 (navegação global e indicador de foco); editor definitivo,
-  autosave e integração remota seguem para AN.7–AN.8.
+  refinada na AN.6.1 (navegação global e indicador de foco). O protótipo do
+  editor foi validado na AN.7; persistência, autosave e integração remota seguem
+  pendentes para AN.8.
 - **Backend/frontend:** endpoints autenticados existem após AN.5. A interface
   AN.6/AN.6.1 permanece somente leitura sobre o store legado e não consome a
   API backend. Integração
@@ -321,3 +324,13 @@ critérios devem ser revistos antes de cada iniciativa.
 - [Padrões de engenharia](ENGINEERING_STANDARDS.md): DoD e checklist.
 - [API](../nexus-backend/docs/API.md) e [segurança](../nexus-backend/docs/SECURITY.md): estado backend real.
 - [ADRs](adr/README.md): decisões arquiteturais registradas.
+# Anotações — estado da AN.7
+
+A AN.7 possui um protótipo interativo do editor BlockNote 0.57.1 em
+`/notes/prototype`, isolado de dados reais e sem persistência. Isso valida o
+fluxo técnico inicial, não representa conclusão da integração do módulo. O
+chunk do editor é substancial e sua redução/aceitação deve ser revisitada antes
+da integração AN.8. A sequência posterior do roadmap não muda.
+
+Detalhes: [implementação do editor](modules/notes/EDITOR_IMPLEMENTATION.md) e
+[avaliação tecnológica](modules/notes/EDITOR_EVALUATION.md).

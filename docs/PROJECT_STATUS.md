@@ -51,8 +51,9 @@ complementar AN.6.1 em 13/12/2026 e estado versionado. Os resultados e limites e
   estão implementadas.
 - Hábitos: criar, registrar dias e excluir; não há página completa.
 - Agenda: criar e excluir eventos; não há edição completa nem página própria.
-- Notas: shell visual somente leitura dos dados locais, refinado na AN.6.1;
-  sem integração da API frontend, edição remota ou editor rico.
+- Notas: shell visual somente leitura dos dados locais, refinado na AN.6.1, e
+  protótipo BlockNote em `/notes/prototype`, isolado e sem persistência (AN.7).
+  Não há integração da API no frontend nem edição remota persistente.
 - Projetos: CRUD e progresso no Dashboard; não há página completa nem módulo de
   metas implementado.
 - Foco: Pomodoro e histórico no widget global; não há página completa.
@@ -209,3 +210,21 @@ O snapshot de segurança e integridade da etapa 10.5 está em
 - [Baseline de acessibilidade](ACCESSIBILITY_BASELINE.md)
 - [Auditoria documental](DOCUMENTATION_AUDIT.md)
 - [Decisões arquiteturais](adr/README.md)
+# Anotações — atualização AN.7
+
+O editor por blocos foi prototipado com BlockNote 0.57.1 em rota demonstrativa
+sem persistência. O adaptador valida a representação NEXUS; notas legadas
+continuam separadas e somente leitura. A adoção definitiva e a migração seguem
+pendentes. Consulte [EDITOR_IMPLEMENTATION.md](modules/notes/EDITOR_IMPLEMENTATION.md).
+
+Validação AN.7: 181 testes Vitest aprovados (39 arquivos), cobertura frontend
+88,58% de linhas; 40 testes Playwright passaram na execução Chromium serial sem
+retries, incluindo oito casos axe. A etapa final também repetiu o cenário do
+editor após os últimos ajustes de foco. ESLint, typechecks app/E2E e build
+passaram. Este escopo não executou backend nem integração real.
+
+Build AN.7: 46 chunks JS emitidos somam 4.967.276 bytes brutos / 1.588.006
+bytes gzip estimados; chunk principal 359,57 kB, página Notes 35,48 kB, chunk
+lazy do editor 1.012,11 kB, CSS global 61,33 kB e CSS do editor 68,68 kB. Vite
+emite alerta para o chunk do editor acima de 500 kB. Essa é uma limitação
+material, não um ganho ou medição de latência.

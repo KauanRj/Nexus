@@ -36,7 +36,8 @@ declaração de conformidade WCAG.
   de tarefas, hábitos ou eventos.
 - Anotações recentes do Dashboard: captura, visualização, edição e exclusão
   locais. A rota `/notes` oferece a primeira biblioteca somente leitura dos
-  registros locais; integração da API e editor por blocos seguem planejados.
+  registros locais; há um protótipo independente do editor por blocos, ainda sem
+  persistência. Integração da API e edição persistente seguem planejadas.
   Projetos:
   criação, edição, exclusão e atualização manual do progresso.
 - Essas experiências são widgets e formulários do Dashboard, não páginas
@@ -317,6 +318,7 @@ não declaram conformidade integral com WCAG nem prontidão para produção.
 - [Avaliação das bibliotecas de edição (AN.3)](docs/modules/notes/EDITOR_EVALUATION.md)
 - [Modelo de dados do módulo de Anotações (AN.4)](docs/modules/notes/DATA_MODEL.md)
 - [Contrato REST do módulo de Anotações (AN.5)](docs/modules/notes/API_CONTRACT.md)
+- [Implementação do editor por blocos (AN.7)](docs/modules/notes/EDITOR_IMPLEMENTATION.md)
 - [Estado técnico atual e indicadores](docs/PROJECT_STATUS.md)
 - [Validação final progressiva](docs/FINAL_VALIDATION.md)
 - [Guia de contribuição](CONTRIBUTING.md)

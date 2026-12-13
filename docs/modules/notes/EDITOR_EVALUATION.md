@@ -2,9 +2,11 @@
 
 **Etapa:** AN.3 — avaliação técnica e decisão de candidato para prototipação.
 **Consulta de versões e documentação:** 12 de dezembro de 2026.
-**Estado:** BlockNote foi aprovado pelo proprietário como candidato principal
-para prototipação, com Tiptap como alternativa. Não é adoção definitiva; nenhuma
-biblioteca foi instalada ou testada no NEXUS.
+**Estado:** BlockNote foi aprovado para prototipação e prototipado na AN.7
+(0.57.1, MPL-2.0). A avaliação prática e as limitações estão em
+[EDITOR_IMPLEMENTATION.md](EDITOR_IMPLEMENTATION.md). A adoção definitiva ainda
+depende da revisão do custo do bundle, das licenças transitivas e da validação
+em dispositivos/tecnologias assistivas; Tiptap permanece como alternativa.
 
 ## Resumo executivo
 
@@ -30,19 +32,22 @@ está declarado, mas não há uso de `QueryClientProvider`, `useQuery` ou
 `useMutation` no código atual. Motion, Lucide, rota lazy e infraestrutura
 compartilhada de foco/BottomSheet já existem.
 
-O NEXUS não possui uma abstração própria de editor rico. O registro de nota
-frontend atual contém `id`, `content`, `createdAt` e `updatedAt` opcional; os
-dados ficam na chave local versionada `nexus_notes`. AN.4 acrescentou entidades
-de persistência para título, pastas, tags, blocos JSONB e lifecycle no backend,
-mas ainda não há serviços ou endpoints REST de notas. A biblioteca de edição
-segue não instalada.
+O NEXUS não possui uma abstração genérica própria de editor rico. O registro de
+nota legado no frontend contém `id`, `content`, `createdAt` e `updatedAt`
+opcional e permanece na chave versionada `nexus_notes`. AN.4 acrescentou as
+entidades de persistência; AN.5 implementou serviços e endpoints REST. Na AN.7,
+BlockNote 0.57.1 foi instalado e prototipado em rota isolada, sem persistência.
+O resumo e os resultados desse ensaio estão em
+[EDITOR_IMPLEMENTATION.md](EDITOR_IMPLEMENTATION.md).
 
 ## Versões observadas e fontes
 
-São as versões estáveis mais recentes observadas no npm/documentação oficial
-durante esta consulta, não recomendações de atualização nem versões já
-resolvidas no lockfile do NEXUS. A compatibilidade exata com React 19.3.1,
-TypeScript 6.0.3, Vite 8 e navegadores do NEXUS ainda não foi executada.
+As versões da tabela são a consulta comparativa histórica da AN.3, não uma
+recomendação de atualização nem as versões atuais do lockfile. Na AN.7,
+BlockNote 0.57.1 foi compilado no NEXUS com React 19.3.1, TypeScript 6 e Vite
+8.4.2; a validação prática e suas limitações estão em
+[EDITOR_IMPLEMENTATION.md](EDITOR_IMPLEMENTATION.md). Os demais candidatos não
+foram prototipados neste repositório.
 
 | Candidato | Pacote representativo / versão observada | Licença base observada | Observação |
 | --- | --- | --- | --- |

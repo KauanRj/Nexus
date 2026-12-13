@@ -1,11 +1,11 @@
 # Arquitetura técnica do módulo de Anotações
 
-**Etapas:** arquitetura AN.3; persistência/API AN.4–AN.5; shell visual e refinamento AN.6–AN.6.1.
+**Etapas:** arquitetura AN.3; persistência/API AN.4–AN.5; shell visual AN.6–AN.6.1; protótipo de editor AN.7.
 **Estado:** modelo relacional, serviços e API REST foram implementados. A rota
 protegida e a interface responsiva inicial exibem notas locais em modo somente
-leitura. A integração remota e o editor por blocos seguem pendentes. BlockNote
-foi aprovado apenas como candidato de prototipação; não foi instalado nem
-adotado definitivamente.
+leitura. O editor BlockNote 0.57.1 foi prototipado em rota isolada e sem
+persistência. A integração remota segue pendente; a adoção definitiva do editor
+depende da revisão do bundle e das validações assistivas em dispositivos.
 
 ## Objetivo e fontes de verdade
 
@@ -388,13 +388,16 @@ editor → canônico → editor deve conservar conteúdo e metadados suportados.
 Para recurso não representável, retorno explícito com diagnóstico preserva
 fonte; conversão não deve remover silenciosamente um bloco.
 
-## Decisões pendentes após AN.6
+## Decisões pendentes após AN.7
 
 As decisões abaixo permanecem abertas para proprietário/implementação:
 
-1. Adoção definitiva do BlockNote após protótipo; Tiptap permanece alternativa.
-2. Licença, árvore transitiva, React 19.3.1/TS6 e impacto bundle da versão
-   exata; fontes oficiais não substituem compilação local.
+1. Adoção definitiva do BlockNote após revisar o custo do chunk lazy (1.012,22
+   kB / 312,69 kB gzip estimado), licenças transitivas, leitores de tela e
+   dispositivos reais; Tiptap permanece alternativa.
+2. Escolha da biblioteca e aprovação da política de distribuição MPL-2.0;
+   versões e dependências instaladas estão registradas em
+   [EDITOR_IMPLEMENTATION.md](EDITOR_IMPLEMENTATION.md).
 3. Evoluir o envelope JSONB versão 1 mantendo migração explícita de conteúdo.
 4. Rever limites iniciais do documento e definir formalmente se mudanças
    derivadas (remoção de pasta/tag) contam como `updatedAt` para o produto.
@@ -477,3 +480,11 @@ falhou na execução completa com dois workers, mas passou em três repetições
 isoladas anteriores e na execução completa serial de 39 testes sem retries.
 Isso não comprova a causa nem elimina o risco paralelo; acompanhar em futuras
 validações, sem mascarar com retries ou timeouts maiores.
+# Implementação do editor
+
+Na AN.7, o editor foi encapsulado em `features/notes/editor`, carregado sob
+demanda e isolado por um adaptador entre o contrato JSON do NEXUS e a
+representação BlockNote. A biblioteca permanece sem autoridade sobre o modelo
+persistido. O protótipo sintético em `/notes/prototype` não grava notas locais
+ou remotas. Consulte [EDITOR_IMPLEMENTATION.md](EDITOR_IMPLEMENTATION.md) para
+recursos, testes, custo medido e limitações.
