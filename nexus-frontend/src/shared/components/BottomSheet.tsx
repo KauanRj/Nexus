@@ -6,6 +6,7 @@ import useModalFocus from '../hooks/useModalFocus'
 interface BottomSheetProps {
   open: boolean
   onClose: () => void
+  onCloseComplete?: () => void
   labelledBy: string
   panelId?: string
   panelClassName?: string
@@ -76,9 +77,9 @@ function BottomSheetPanel({ onClose, labelledBy, panelId, panelClassName = 'md:m
   )
 }
 
-export default function BottomSheet({ open, onClose, labelledBy, panelId, panelClassName, children }: BottomSheetProps) {
+export default function BottomSheet({ open, onClose, onCloseComplete, labelledBy, panelId, panelClassName, children }: BottomSheetProps) {
   return createPortal(
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={onCloseComplete}>
       {open && <BottomSheetPanel onClose={onClose} labelledBy={labelledBy} panelId={panelId} panelClassName={panelClassName}>{children}</BottomSheetPanel>}
     </AnimatePresence>,
     document.body,

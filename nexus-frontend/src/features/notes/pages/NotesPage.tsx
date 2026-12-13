@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Archive, ArrowDownWideNarrow, ArrowLeft, BookOpen, Check,
@@ -10,6 +10,10 @@ import {
 import BottomSheet from '../../../shared/components/BottomSheet'
 import { useNoteStore } from '../stores/noteStore'
 import type { Note } from '../schemas/noteSchemas'
+import { getPrototypeDocument } from '../editor/prototypeDocument'
+import { noteDocumentSchema } from '../editor/noteDocumentSchema'
+const NotesBlockEditor = lazy(() => import('../editor/NotesBlockEditor').then((module) => ({ default: module.NotesBlockEditor })))
+
 
 type CollectionView = 'all' | 'recent' | 'favorites' | 'pinned' | 'folders' | 'tags' | 'archive' | 'trash'
 
@@ -35,17 +39,40 @@ export default function NotesPage() {
   const [focusMode, setFocusMode] = useState(false)
   const [organizationOpen, setOrganizationOpen] = useState(false)
   const [actionsOpen, setActionsOpen] = useState(false)
+  const [prototypeDocument, setPrototypeDocument] = useState(getPrototypeDocument)
+  const [prototypeDirty, setPrototypeDirty] = useState(false)
   const noteButtons = useRef(new Map<string, HTMLButtonElement>())
   const editorHeading = useRef<HTMLHeadingElement>(null)
   const listCollapseButton = useRef<HTMLButtonElement>(null)
   const listReopenButton = useRef<HTMLButtonElement>(null)
+  const prototypeButton = useRef<HTMLButtonElement>(null)
   const previousListCollapsed = useRef(listCollapsed)
   const previousNoteId = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (location.pathname !== '/notes/prototype' || !prototypeDirty) return
+    const warnBeforeLeave = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
+    window.addEventListener('beforeunload', warnBeforeLeave)
+    return () => window.removeEventListener('beforeunload', warnBeforeLeave)
+  }, [location.pathname, prototypeDirty])
+
+  function openPrototype() {
+    if (!prototypeDirty) setPrototypeDocument(getPrototypeDocument())
+    navigate('/notes/prototype')
+  }
+
+  function closePrototype() {
+    if (prototypeDirty && !window.confirm('Descartar as alterações do protótipo temporário? Elas não foram salvas em uma anotação.')) return
+    setPrototypeDocument(noteDocumentSchema.parse({ blocks: [] }))
+    setPrototypeDirty(false)
+    navigate('/notes')
+  }
 
   const segments = location.pathname.replace(/^\/notes\/?/, '').split('/').filter(Boolean)
   const routeView = segments[0] as CollectionView | undefined
   const view: CollectionView = routeView && ['folders', 'tags', 'archive', 'trash', 'favorites', 'pinned', 'recent'].includes(routeView) ? routeView : 'all'
   const noteId = view === 'all' && segments.length === 1 ? decodeURIComponent(segments[0] ?? '') : undefined
+  const prototypeOpen = noteId === 'prototype'
   const selectedNote = notes.find((note) => note.id === noteId)
   const isEditorRoute = Boolean(noteId)
   const isMobileOnlyScreen = view === 'folders' || view === 'tags' || view === 'archive' || view === 'trash'
@@ -57,7 +84,7 @@ export default function NotesPage() {
     } else if (previousNoteId.current) {
       const previousId = previousNoteId.current
       previousNoteId.current = null
-      requestAnimationFrame(() => noteButtons.current.get(previousId)?.focus())
+      requestAnimationFrame(() => (previousId === 'prototype' ? prototypeButton.current : noteButtons.current.get(previousId))?.focus())
     }
   }, [isEditorRoute, noteId])
 
@@ -164,6 +191,7 @@ export default function NotesPage() {
             <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-surface text-muted"><BookOpen size={21} /></span>
             <h3 className="font-semibold text-foreground">Sua biblioteca está vazia</h3>
             <p className="mt-2 max-w-xs text-sm leading-5 text-muted">As anotações salvas neste dispositivo aparecerão aqui. A criação remota será conectada em uma etapa futura.</p>
+            <button ref={prototypeButton} type="button" onClick={openPrototype} className="mt-4 flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Experimentar editor (demonstração não salva)</button>
           </div>
         ) : sortedNotes.length === 0 ? (
           <div className="flex min-h-48 flex-col items-center justify-center px-5 text-center"><Search size={20} className="mb-3 text-muted" /><h3 className="font-semibold">Nenhum resultado</h3><p className="mt-1 text-sm text-muted">Tente outro termo de pesquisa.</p></div>
@@ -179,7 +207,20 @@ export default function NotesPage() {
 
   const editorPanel = (
     <section aria-label="Área da anotação" className={`relative flex min-h-0 min-w-0 flex-col bg-background ${focusMode ? 'xl:col-span-3' : ''}`}>
-      {selectedNote ? <>
+      {prototypeOpen ? <>
+        <div className="flex min-h-[68px] flex-col items-stretch justify-center gap-2 border-b border-border px-4 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="min-w-0"><h2 ref={editorHeading} tabIndex={-1} className="font-heading text-lg font-bold outline-none focus-visible:ring-2 focus-visible:ring-primary">Documento demonstrativo</h2><p className="text-xs text-muted">Conteúdo sintético; nenhuma nota real é alterada.</p></div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={() => setFocusMode((value) => !value)} aria-pressed={focusMode} className="hidden min-h-11 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:flex"><PanelLeft size={16} />{focusMode ? 'Sair do foco' : 'Concentrar'}</button>
+            <button type="button" onClick={closePrototype} className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm text-foreground hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><X size={16} />Encerrar demonstração</button>
+          </div>
+        </div>
+        <div className="notes-scroll-area min-h-0 flex-1 overflow-y-auto">
+          <Suspense fallback={<div role="status" className="p-6 text-sm text-muted">Carregando editor…</div>}>
+            <NotesBlockEditor document={prototypeDocument} onChange={(next) => { const safe = noteDocumentSchema.parse(next); setPrototypeDocument(safe); setPrototypeDirty(true) }} />
+          </Suspense>
+        </div>
+      </> : selectedNote ? <>
         <div className="flex min-h-[68px] items-center justify-between gap-3 border-b border-border px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <button type="button" onClick={() => navigate('/notes')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden" aria-label="Voltar à lista de anotações"><ArrowLeft size={18} /></button>
@@ -222,7 +263,8 @@ export default function NotesPage() {
           </div>}
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-surface text-primary"><StickyNote size={24} /></span>
           <h2 className="mt-4 font-heading text-lg font-bold">Selecione uma anotação</h2>
-          <p className="mt-2 max-w-sm text-sm leading-6 text-muted">Escolha uma nota da lista para visualizar o conteúdo local em segurança.</p>
+          <p className="mt-2 max-w-sm text-sm leading-6 text-muted">Escolha uma nota local para visualizá-la em segurança ou experimente o editor com conteúdo sintético.</p>
+          <button ref={prototypeButton} type="button" onClick={openPrototype} className="mt-4 flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Experimentar editor (demonstração não salva)</button>
         </div>
       )}
       <BottomSheet open={actionsOpen} onClose={() => setActionsOpen(false)} labelledBy="notes-actions-title" panelId="notes-actions-sheet" panelClassName="md:max-w-md">
