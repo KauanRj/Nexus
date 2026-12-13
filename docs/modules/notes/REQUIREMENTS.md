@@ -1,8 +1,8 @@
 # Requisitos do módulo de Anotações
 
-**Estado:** requisitos consolidados na AN.1; modelo implementado na AN.4; API,
-serviços, validação e autorização backend implementados na AN.5. A interface
-completa e sua integração permanecem para AN.6 em diante.
+**Estado:** requisitos consolidados na AN.1; modelo e API backend implementados
+nas AN.4–AN.5; página e navegação visual responsivas iniciais implementadas na
+AN.6. A integração remota, escrita e editor por blocos permanecem pendentes.
 
 **Direção aprovada:** editor por blocos inspirado no Notion, com três painéis
 recolhíveis no desktop e telas independentes no mobile.
@@ -52,9 +52,9 @@ contrato a serem tomadas nas etapas AN.2–AN.5. Não há prazo atribuído.
   editar e excluir. A captura rápida cria nota de texto; seu campo atual limita
   a entrada a 500 caracteres. O fluxo de formulário atual não cria nota vazia.
 - A busca global inclui o conteúdo das notas, mas não título, pasta ou tags.
-  A navegação mobile “Notas” aponta ao widget do Dashboard. A configuração de
-  navegação desktop menciona Anotações, mas não há página/rota completa do
-  módulo.
+  Na baseline da AN.1, a navegação mobile “Notas” apontava ao widget do
+  Dashboard e não havia rota da biblioteca. AN.6 adicionou a rota e shell
+  somente leitura; a migração para fonte remota continua pendente.
 - Há cobertura de schema, store, compatibilidade legada, captura/edição/exclusão,
   busca e falha de persistência nos testes existentes. Isso não valida os
   requisitos novos deste documento.
@@ -308,11 +308,12 @@ Esta sequência é o plano do módulo; não é cronograma ou compromisso de entr
 | AN.3 | Concluída — arquitetura proposta, avaliação de editores e estratégia conceitual. BlockNote aprovado apenas como candidato a protótipo. |
 | AN.4 | Concluída — modelagem PostgreSQL, migrations V4/V5, entidades, repositórios e testes; ver [DATA_MODEL.md](DATA_MODEL.md). |
 | AN.5 | Concluída — API REST, DTOs, autorização, validação e documentação do contrato. |
-| AN.6 | Página, navegação e integrações frontend. |
+| AN.6 | Concluída — rota protegida, layouts responsivos e visualização somente leitura de notas locais; sem integração com a API. |
 | AN.7 | Editor por blocos, comandos, formatação e ferramentas da fase. |
 | AN.8 | Integrações e importação de dados locais recuperável/idempotente. |
 | AN.9 | Testes, segurança, performance e acessibilidade. |
 | AN.10 | Validação final, documentação de resultados e aceite do módulo. |
 
-AN.1–AN.5 estão concluídas dentro de seus escopos. AN.6–AN.10 permanecem
-pendentes; conclusão da API não implementa a interface nem sua integração.
+AN.1–AN.6 estão concluídas dentro de seus escopos. AN.7–AN.10 permanecem
+pendentes. A conclusão da página visual não implementa a integração da API,
+edição por blocos, autosave ou importação.

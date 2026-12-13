@@ -52,8 +52,10 @@ está documentado devem ser definidas antes de serem tratadas como compromisso.
 
 - **Objetivo:** evoluir as anotações recentes do Dashboard para uma experiência
   completa de domínio.
-- **Estado atual:** captura rápida e CRUD recente existem no Dashboard; não há
-  página completa nem editor por blocos. Requisitos consolidados na
+- **Estado atual:** captura rápida e CRUD recente continuam locais no Dashboard;
+  a rota `/notes/*` apresenta um shell responsivo com leitura local somente.
+  A página não integra a API remota, ainda não é o editor completo e não grava
+  anotações. Requisitos consolidados na
   [AN.1](modules/notes/REQUIREMENTS.md); o proprietário aprovou a direção de
   editor por blocos, três painéis desktop e telas mobile independentes.
 - **Dependências:** store, schema Zod, persistência validada, contratos de dados
@@ -69,10 +71,12 @@ está documentado devem ser definidas antes de serem tratadas como compromisso.
   definitivamente. A modelagem de dados AN.4 está implementada e descrita em
   [DATA_MODEL.md](modules/notes/DATA_MODEL.md); serviços e contratos REST foram
   implementados na AN.5 e estão descritos em
-  [API_CONTRACT.md](modules/notes/API_CONTRACT.md). A interface segue para AN.6.
-- **Backend:** endpoints autenticados de anotações, pastas e tags existem após
-  AN.5. A integração da interface e migração progressiva da persistência local
-  ainda não estão implementadas; decidir cache/offline e importação por etapa.
+  [API_CONTRACT.md](modules/notes/API_CONTRACT.md). A página visual AN.6 está
+  implementada; editor e integração remota seguem para AN.7–AN.8.
+- **Backend/frontend:** endpoints autenticados existem após AN.5. A interface
+  AN.6 é somente leitura sobre o store legado e não os consome. Integração
+  remota e migração progressiva ainda não estão implementadas; decidir
+  cache/offline e importação por etapa.
 - **Segurança:** conteúdo privado deve ser associado ao usuário no servidor;
   definir importação, conflito e retenção local sem enviar conteúdo a serviços
   externos sem decisão explícita.

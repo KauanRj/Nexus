@@ -1,10 +1,10 @@
-# Arquitetura técnica proposta para Anotações
+# Arquitetura técnica do módulo de Anotações
 
-**Etapa:** arquitetura evoluída nas etapas AN.3–AN.5.
-**Estado:** modelo relacional, entidades, repositórios, serviços e API REST
-foram implementados em AN.4–AN.5. O editor continua em prototipação planejada;
-BlockNote não foi instalado nem adotado definitivamente.
-BlockNote foi aprovado como candidato de prototipação, mas não foi instalado nem
+**Etapas:** arquitetura AN.3; persistência/API AN.4–AN.5; shell visual AN.6.
+**Estado:** modelo relacional, serviços e API REST foram implementados. A rota
+protegida e a interface responsiva inicial exibem notas locais em modo somente
+leitura. A integração remota e o editor por blocos seguem pendentes. BlockNote
+foi aprovado apenas como candidato de prototipação; não foi instalado nem
 adotado definitivamente.
 
 ## Objetivo e fontes de verdade
@@ -388,7 +388,7 @@ editor → canônico → editor deve conservar conteúdo e metadados suportados.
 Para recurso não representável, retorno explícito com diagnóstico preserva
 fonte; conversão não deve remover silenciosamente um bloco.
 
-## Decisões pendentes após AN.5
+## Decisões pendentes após AN.6
 
 As decisões abaixo permanecem abertas para proprietário/implementação:
 
@@ -427,3 +427,26 @@ usa projeção resumida sem JSONB. Toda mutação de nota usa `ETag`/`If-Match`;
 conflito retorna 412 e precondição ausente 428. Bulk unlink de pasta incrementa
 explicitamente versão e timestamp; alterações de tags passam pela entidade
 versionada. Consulte [API_CONTRACT.md](API_CONTRACT.md).
+
+## Implementação AN.6
+
+A rota protegida `/notes/*` é carregada sob demanda dentro do shell autenticado
+existente. `NotesPage` reutiliza o cabeçalho global, navegação mobile e
+`BottomSheet`; em desktop exibe três painéis, em tablet lista/editor com
+organização recolhível e em mobile usa lista/detalhe separados. Pastas, tags,
+arquivo, lixeira, favorita e fixação aparecem sem dados inventados e indicam
+quando dependem da API.
+
+A interface lê as notas locais existentes somente para visualização e pesquisa
+local. Não edita ou grava `nexus_notes`, não chama a API AN.5 e não altera o
+widget do Dashboard, a busca global ou a captura rápida. Os campos de criação,
+edição, ações de organização e ferramentas do editor estão visivelmente
+indisponíveis até as etapas de integração/editor. O título legado é apresentado
+como “Sem título”, sem inferir um título do conteúdo. O indicador não afirma
+que houve salvamento remoto. O modo de concentração mantém a nota selecionada e
+há retorno de foco entre lista e visualização.
+
+Validações da AN.6 e limites constam em
+[REQUIREMENTS.md](REQUIREMENTS.md), [UX_DESIGN.md](UX_DESIGN.md) e no status do
+projeto. O protótipo usa fixtures sintéticas nos testes E2E; autenticação/API
+nesses testes é simulada e não comprova integração real.

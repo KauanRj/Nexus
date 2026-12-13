@@ -34,7 +34,10 @@ declaração de conformidade WCAG.
 - Tarefas no Dashboard: criar, concluir e excluir; hábitos: criar, registrar
   dias e excluir; agenda: criar e excluir eventos; ainda não há edição completa
   de tarefas, hábitos ou eventos.
-- Anotações recentes: captura rápida, visualização, edição e exclusão; projetos:
+- Anotações recentes do Dashboard: captura, visualização, edição e exclusão
+  locais. A rota `/notes` oferece a primeira biblioteca somente leitura dos
+  registros locais; integração da API e editor por blocos seguem planejados.
+  Projetos:
   criação, edição, exclusão e atualização manual do progresso.
 - Essas experiências são widgets e formulários do Dashboard, não páginas
   completas de cada domínio. Busca, captura rápida e criação também têm acesso
@@ -310,7 +313,7 @@ não declaram conformidade integral com WCAG nem prontidão para produção.
 - [Roadmap e pendências](docs/ROADMAP.md)
 - [Requisitos do módulo de Anotações (AN.1)](docs/modules/notes/REQUIREMENTS.md)
 - [Design e experiência do módulo de Anotações (AN.2)](docs/modules/notes/UX_DESIGN.md)
-- [Arquitetura proposta do módulo de Anotações (AN.3)](docs/modules/notes/ARCHITECTURE.md)
+- [Arquitetura do módulo de Anotações (AN.3–AN.6)](docs/modules/notes/ARCHITECTURE.md)
 - [Avaliação das bibliotecas de edição (AN.3)](docs/modules/notes/EDITOR_EVALUATION.md)
 - [Modelo de dados do módulo de Anotações (AN.4)](docs/modules/notes/DATA_MODEL.md)
 - [Contrato REST do módulo de Anotações (AN.5)](docs/modules/notes/API_CONTRACT.md)

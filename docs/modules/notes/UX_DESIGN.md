@@ -1,9 +1,10 @@
 # Design e experiência do módulo de Anotações
 
-**Etapa:** AN.2 — especificação de design e UX.
-**Estado:** proposta documentada; nenhum componente ou rota foi implementado.
-O editor indicado em AN.3 permanece como proposta sujeita à aprovação. Modelo de
-conteúdo, autosave e API ainda serão detalhados nas próximas etapas.
+**Etapa:** AN.2 — especificação de design e UX; interface inicial entregue em AN.6.
+**Estado:** a rota e o shell responsivo foram implementados sem editor definitivo.
+Notas legadas são somente leitura. A API backend AN.5 ainda não está integrada à
+interface e não há autosave remoto. BlockNote segue como candidato aprovado para
+prototipação na AN.7, sem instalação ou adoção definitiva.
 
 Referências: [requisitos da AN.1](REQUIREMENTS.md), [arquitetura frontend e
 backend](../../ARCHITECTURE.md), [padrões de engenharia](../../ENGINEERING_STANDARDS.md),
