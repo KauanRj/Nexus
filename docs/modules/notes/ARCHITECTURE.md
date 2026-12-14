@@ -1,5 +1,7 @@
 # Arquitetura técnica do módulo de Anotações
 
+> **Atualização AN.7.3.B:** Tiptap 3.35.2 foi aprovado pelo proprietário como editor definitivo. A implementação ativa encapsula os tipos internos atrás do adaptador NEXUS↔Tiptap; BlockNote permanece somente no histórico desta arquitetura e comparação e não é mais dependência ou rota ativa. A demonstração ainda usa documento sintético e não persiste.
+
 **Etapas:** arquitetura AN.3; persistência/API AN.4–AN.5; shell visual AN.6–AN.6.1; protótipo de editor AN.7.
 **Estado:** modelo relacional, serviços e API REST foram implementados. A rota
 protegida e a interface responsiva inicial exibem notas locais em modo somente

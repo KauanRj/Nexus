@@ -1,7 +1,9 @@
 # Comparação prática: BlockNote e Tiptap (AN.7.2)
 
-**Data de referência:** 13 de dezembro de 2026
-**Escopo:** provas de conceito locais com documentos sintéticos. Nenhuma biblioteca foi adotada definitivamente; nenhuma nota real foi alterada e não houve persistência remota.
+> **Registro histórico encerrado na AN.7.3.B:** os números e observações abaixo preservam a comparação das duas provas de conceito. O proprietário aprovou Tiptap como editor definitivo; BlockNote foi retirado do código e do lockfile. A configuração atual tem uma única demonstração em `/notes/prototype`, e AN.8 ainda não começou.
+
+**Data do estudo original:** 13 de dezembro de 2026
+**Escopo histórico:** provas de conceito locais com documentos sintéticos. A decisão AN.7.3.B encerrou a comparação e aprovou Tiptap; números e recomendações anteriores não descrevem o estado atual. Nenhuma nota real foi alterada e não houve persistência remota.
 
 ## Resumo
 
@@ -188,3 +190,30 @@ O pacote oficial `@tiptap/extensions` já existia no lockfile como dependência 
 Em ambos os editores a largura máxima do documento é 860 px, centralizada dentro da página full bleed. As diferenças de organização de toolbar ainda são visíveis: no mobile, a toolbar Tiptap pode ocupar mais linhas que a compacta toolbar BlockNote. A equivalência visual agora cobre conteúdo, tipografia e espaços verificados; não significa identidade pixel a pixel entre bibliotecas.
 
 **Validação desta revisão:** ESLint, typechecks (aplicação, Node/Vite e E2E), build de produção e Vitest passaram. Vitest: 193/193 em 40 arquivos; cobertura 88,58% linhas, 86,10% statements, 80,48% branches e 84,77% funções. Playwright serial: 46/46, inclusive oito testes axe; a transferência de liderança do FocusRuntime passou nesta execução. A instabilidade histórica sob execução completa/paralela permanece registrada: um passe não demonstra que a condição intermitente foi eliminada. O build combinado segue emitindo chunk BlockNote 697,36 kB, Tiptap 95,02 kB, chunk comum 348,38 kB e CSS dos editores 74,87/8,77 kB; Vite mantém aviso de chunk acima de 500 kB. A decisão de adoção permanece pendente do proprietário; não houve integração remota, persistência, alteração do contrato backend ou início da AN.8.
+
+## Decisão do proprietário e consolidação — AN.7.3.B
+
+Em 14/12/2026, o proprietário aprovou Tiptap como editor definitivo. A comparação tecnológica está encerrada; valores de builds duplos e conclusões anteriores à aprovação permanecem como registro histórico e foram supersedidos. BlockNote e seus componentes, adaptador, rota de demonstração e dependências exclusivas foram removidos. A demonstração ativa é `/notes/prototype`, sintética e sem persistência. A adoção não inicia AN.8.
+
+### Bundle e benchmark atuais do Tiptap
+
+O build combinado de produto (agora somente Tiptap) emitiu 1.372.284 B JS, 74.241 B CSS; gzip estimado local: 424.858 B e 13.836 B, respectivamente. O maior chunk é `NotesTiptapEditor` com 549.587 B (gzip calculado pelo build: 167,44 kB; cálculo local do arquivo: 165.372 B); o chunk principal tem 359.610 B. Vite mantém seu aviso de chunk acima de 500 kB.
+
+Preview local do build de produção, Chromium 1366×768, documento sintético, cinco contextos/sessões frias por cenário, APIs simuladas. Interatividade foi definida como editor ProseMirror visível após abrir a demonstração; o marcador de syntax highlighting foi aferido separadamente. “Aquecido” significa segunda abertura no mesmo contexto SPA após o módulo estar carregado, não cache frio de disco.
+
+| Cenário | TTI mediana (mín–máx) | JS transferido | CSS transferido | Requisições | Realce TS mediano (mín–máx) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sem limitação, frio | 854 ms (487–870) | 170.005 B | 3.052 B | 4 | 861 ms (497–875) |
+| Sem limitação, reabertura aquecida | 47 ms (43–58) | 0 B | 0 B | 0 | 56 ms (47–65) |
+| CPU 4×, RTT 100 ms, download 1,6 Mbps, frio | 1.644 ms (1.550–1.683) | 170.005 B | 3.052 B | 4 | 1.874 ms (1.781–1.959) |
+| CPU 4×, RTT 100 ms, download 1,6 Mbps, reabertura aquecida | 92 ms (74–94) | 0 B | 0 B | 0 | 101 ms (84–113) |
+
+As respostas da API foram simuladas para benchmark; o resultado não é integração real nem métrica de produção. O chunk principal e o editor são requisitados pela rota de protótipo, mas login/Dashboard não carregam a rota editor lazy. Nos cenários frios, a transferência observada do editor foi 165.672 B; chunk auxiliar 967 B; CSS do editor 3.052 B; chunk de gramática TypeScript 3.366 B. As gramáticas dos oito idiomas são importadas sob demanda. Medidas são da máquina/navegador local; não se mediu long task ou consumo de memória comparável. Não inferir LCP, INP ou RAM total.
+
+### Validação após decisão
+
+ESLint e os três typechecks passaram. Vitest **187/187**, 39 arquivos; cobertura 88,58% linhas, 86,10% statements, 80,48% branches e 84,77% funções. Playwright serial **45/45**, sem retries, 5 min 42 s; os oito casos axe passaram. Há avisos de ambiente/preload/Motion e `EBUSY` de watcher no encerramento; nenhuma falha final. O histórico de falha intermitente de transferência do FocusRuntime sob paralelismo permanece pendente, apesar do passe serial atual; AN.7.3.C continua responsável pela investigação. O Vite registra aviso de chunk grande.
+
+Capturas Chromium sintéticas, não versionadas e disponíveis localmente: `nexus-frontend/test-results/an73b-tiptap-desktop.png`, `an73b-tiptap-contextual-toolbar.png`, `an73b-tiptap-link-popover.png`, `an73b-tiptap-command-menu.png`, `an73b-tiptap-command-menu-viewport-edge.png`, `an73b-tiptap-code.png`, `an73b-tiptap-focus-mode.png`, `an73b-tiptap-mobile.png`, `an73b-tiptap-mobile-insert-sheet.png`, `an73b-tiptap-mobile-placeholder.png`, `an73b-tiptap-mobile-code.png`.
+
+A adoção não configura aprovação visual final: o proprietário ainda deverá revisar a interface. Emulação não valida teclado virtual, leitores de tela ou dispositivos físicos. Não houve API remota, autosave, importação, acesso/modificação de `nexus_notes` ou bancos, nem início da AN.8.

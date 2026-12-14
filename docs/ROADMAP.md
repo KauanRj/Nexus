@@ -1,5 +1,7 @@
 # Roadmap do NEXUS
 
+> **Estado do editor Notes (AN.7.3.B):** Tiptap foi adotado definitivamente por decisão do proprietário; protótipos e dependências BlockNote foram removidos. A demonstração segue sem persistência. AN.8 (integração remota/importação) não foi iniciada.
+
 Este documento registra a direção proposta do produto e o estado verificável
 no repositório. É planejamento sujeito a revisão; não é cronograma, promessa de
 entrega nem espelho do quadro de atividades. O quadro Trello acompanha tarefas
@@ -68,7 +70,7 @@ está documentado devem ser definidas antes de serem tratadas como compromisso.
   editor estão registradas em
   [AN.3](modules/notes/ARCHITECTURE.md) e
   [avaliação das bibliotecas](modules/notes/EDITOR_EVALUATION.md); BlockNote
-  0.57.1 foi prototipado na AN.7, sem adoção definitiva. Resultados e limites
+  0.57.1 foi prototipado na AN.7 como decisão histórica. Resultados e limites
   estão em [EDITOR_IMPLEMENTATION.md](modules/notes/EDITOR_IMPLEMENTATION.md).
   A modelagem de dados AN.4 está implementada e descrita em
   [DATA_MODEL.md](modules/notes/DATA_MODEL.md); serviços e contratos REST foram
@@ -78,13 +80,12 @@ está documentado devem ser definidas antes de serem tratadas como compromisso.
   editor foi validado na AN.7; persistência, autosave e integração remota seguem
   pendentes para AN.8. O refinamento AN.7.1 corrigiu a hierarquia de rolagem,
   o acesso à demonstração, o estado visual da navegação mobile e a densidade do
-  editor. A adoção definitiva do BlockNote permanece pendente devido ao custo
-  medido do chunk e à aprovação do proprietário; veja a evidência em
-  [EDITOR_IMPLEMENTATION.md](modules/notes/EDITOR_IMPLEMENTATION.md). AN.7.2
-  adicionou uma PoC Tiptap isolada, preservou BlockNote e mediu builds e
-  abertura em condições equivalentes. Tiptap é a recomendação técnica
-  provisória, aguardando avaliação visual e decisão do proprietário; resultados
-  estão em [EDITOR_COMPARISON.md](modules/notes/EDITOR_COMPARISON.md).
+  editor. AN.7.2 e AN.7.3 compararam os protótipos sem alterar o contrato. Na
+  AN.7.3.B, o proprietário aprovou Tiptap como editor definitivo, BlockNote e
+  suas dependências exclusivas foram removidos e a comparação foi encerrada.
+  A demonstração Tiptap segue temporária, sem persistência; ver
+  [EDITOR_IMPLEMENTATION.md](modules/notes/EDITOR_IMPLEMENTATION.md) e o
+  histórico em [EDITOR_COMPARISON.md](modules/notes/EDITOR_COMPARISON.md).
 - **Backend/frontend:** endpoints autenticados existem após AN.5. A interface
   AN.6/AN.6.1 permanece somente leitura sobre o store legado e não consome a
   API backend. Integração

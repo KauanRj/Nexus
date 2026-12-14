@@ -1,7 +1,9 @@
 # Design e experiência do módulo de Anotações
 
+> **Atualização AN.7.3.B:** A decisão do proprietário estabelece Tiptap como editor definitivo. A interface de edição atual é uma demonstração temporária em `/notes/prototype`, sem salvamento ou integração remota. Referências históricas a BlockNote descrevem etapas anteriores e não uma opção apresentada ao usuário.
+
 **Etapa:** AN.2 — design/UX; interface inicial entregue em AN.6 e refinada em AN.6.1.
-**Estado:** rota, shell responsivo, indicador global de foco e protótipo BlockNote estão implementados. Notas legadas são somente leitura. A API backend AN.5 ainda não está integrada à interface e não há autosave remoto. BlockNote está instalado para prototipação; a adoção definitiva permanece pendente de avaliação e aprovação.
+**Estado atual:** rota, shell responsivo, indicador global de foco e editor Tiptap estão implementados. Notas legadas são somente leitura. A API backend AN.5 ainda não está integrada à interface e não há autosave remoto. A demonstração `/notes/prototype` usa conteúdo sintético volátil, sem persistência. Referências a BlockNote abaixo são históricas.
 
 O refinamento AN.6.1 preserva o espaço desktop da biblioteca, remove o
 overflow da faixa de filtros, reduz o adensamento visual dos cards, usa um CTA

@@ -1,25 +1,21 @@
 # Avaliação de bibliotecas para edição por blocos
 
+> **Decisão do proprietário — AN.7.3.B:** Tiptap foi aprovado oficialmente como biblioteca definitiva da feature Notes. A comparação BlockNote/Tiptap foi encerrada. A análise abaixo é histórico da decisão; não representa seleção atual pendente. BlockNote e seus pacotes exclusivos foram removidos do produto. Persistência remota continua fora desta etapa.
+
 **Etapa:** AN.3 — avaliação técnica e decisão de candidato para prototipação.
 **Consulta de versões e documentação:** 12 de dezembro de 2026.
-**Estado:** BlockNote foi aprovado para prototipação e prototipado na AN.7
-(0.57.1, MPL-2.0); AN.7.1 refinou rolagem, toolbar e responsividade. A avaliação
-prática, medições e limitações estão em
-[EDITOR_IMPLEMENTATION.md](EDITOR_IMPLEMENTATION.md). A adoção definitiva ainda
-depende da decisão do proprietário, revisão do custo do bundle, licenças
-transitivas e validação em dispositivos/tecnologias assistivas; Tiptap permanece
-como alternativa para comparação.
+**Estado histórico AN.3:** BlockNote foi inicialmente aprovado para prototipação e prototipado na AN.7. O estado atual e a decisão definitiva AN.7.3.B estão registrados ao fim deste documento.
 
-**Atualização AN.7.2 — 13/12/2026:** Tiptap 3.35.2 foi prototipado em paralelo
+**Histórico AN.7.2 — 13/12/2026:** Tiptap 3.35.2 foi prototipado em paralelo
 ao BlockNote, sem remover a implementação existente. A matriz inicial acima é
 histórica e qualitativa; os resultados práticos, builds isolados, testes e
 benchmarks equivalentes estão em
 [EDITOR_COMPARISON.md](EDITOR_COMPARISON.md). Tiptap é agora o candidato
 preferencial recomendado para a próxima decisão, principalmente pelo menor
 chunk e abertura medida nesta configuração. Adoção definitiva aguarda avaliação
-visual e aprovação do proprietário; nenhuma integração remota foi iniciada.
+visual e aprovação do proprietário naquele momento; nenhuma integração remota foi iniciada.
 
-**Atualização AN.7.3 — 13/12/2026:** as listas, checklists, controles de código,
+**Histórico AN.7.3 — 13/12/2026:** as listas, checklists, controles de código,
 callouts e estilos do Tiptap foram corrigidos e revalidados contra o BlockNote.
 Builds isolados da mesma revisão mediram 4.983.476 B JS/135.231 B CSS para
 BlockNote e 1.212.289 B JS/69.748 B CSS para Tiptap; a abertura fria limitada
@@ -29,11 +25,13 @@ Veja os dados completos, limites e estado da suíte na
 [comparação AN.7.3](EDITOR_COMPARISON.md). O highlight de sintaxe não foi
 instalado nem comparado devido à indisponibilidade do registro npm e permanece
 como lacuna de equivalência. A decisão definitiva aguarda aprovação do
-proprietário; nenhum protótipo foi removido e AN.8 não começou.
+proprietário naquele momento; nenhum protótipo foi removido e AN.8 não começou.
 
 ## Resumo executivo
 
-Recomendação original da AN.3 para protótipo: **BlockNote**, condicionado à revisão das licenças
+**Decisão atual AN.7.3.B:** Tiptap 3.35.2 está aprovado como editor definitivo por decisão do proprietário. BlockNote e pacotes exclusivos foram retirados. Persistência remota, importação e autosave continuam fora do escopo atual; AN.8 não foi iniciada. A revisão visual final pelo proprietário continua necessária.
+
+**Recomendação original da AN.3 para protótipo (histórico):** **BlockNote**, condicionado à revisão das licenças
 do conjunto exato de pacotes, à compatibilidade real com React 19.3.1/TypeScript
 6.0.3 e à validação do seu CSS, portais, acessibilidade e bundle no NEXUS.
 **Tiptap** é a alternativa recomendada caso o proprietário prefira uma base
@@ -44,8 +42,8 @@ a aprovação existente limita-se ao protótipo.
 
 A pontuação é uma ferramenta de comparação, não benchmark nem certificação.
 Os critérios de experiência, performance, acessibilidade e compatibilidade
-precisam de protótipo. Recursos listados pela documentação não significam que
-estão prontos, acessíveis ou incluídos gratuitamente em todos os pacotes.
+precisavam de protótipo. Recursos listados pela documentação não significam que
+estavam prontos, acessíveis ou incluídos gratuitamente em todos os pacotes.
 
 ## Contexto técnico do NEXUS
 

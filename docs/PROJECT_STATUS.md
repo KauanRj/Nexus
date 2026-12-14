@@ -1,5 +1,7 @@
 # Estado técnico do NEXUS
 
+> **Atualização AN.7.3.B:** Tiptap 3.35.2 é o editor definitivo aprovado. BlockNote e infraestrutura exclusiva foram removidos; a documentação comparativa permanece como histórico. `/notes/prototype` oferece conteúdo sintético sem persistência. AN.8 não foi iniciada. Nesta etapa: 187/187 Vitest, 45/45 Playwright serial (oito axe), cobertura frontend 88,58% linhas.
+
 **Data de referência:** 13/12/2026
 **Base documental:** execução final da etapa 10.7 em 12/12/2026, validação
 complementar AN.6.1 em 13/12/2026 e estado versionado. Os resultados e limites estão em
@@ -312,6 +314,12 @@ de sincronização/race permanece sem confirmação, sem ajuste de timeout/retry
 alteração do runtime. Nenhum editor foi adotado definitivamente; AN.8 não
 começou. A avaliação final do proprietário continua necessária.
 
-## Refinamento comparativo dos editores — 14/12/2026
+## Adoção Tiptap — AN.7.3.B — 14/12/2026
 
-Aplicado o placeholder oficial do Tiptap em pt-BR, alinhados tipografia e espaçamentos locais com BlockNote e refinados foco, checklist, citação/callout e largura de leitura. Teste E2E valida o placeholder no bloco vazio selecionado e edição em bloco de código vazio. Capturas comparativas desktop/mobile foram geradas localmente (artefatos ignorados pelo Git); detalhes e caminhos em [EDITOR_COMPARISON.md](modules/notes/EDITOR_COMPARISON.md). ESLint, typechecks, build, Vitest 193/193 e Playwright serial 46/46 (oito axe) passaram. O histórico de instabilidade do FocusRuntime continua como limitação, apesar do passe na rodada serial atual. O aviso de chunk grande permanece, BlockNote/Tiptap seguem como protótipos e a escolha definitiva aguarda o proprietário; AN.8 não iniciada.
+O proprietário aprovou Tiptap 3.35.2 como editor definitivo. BlockNote e dependências/código exclusivos foram removidos; o histórico de comparação continua em [EDITOR_COMPARISON.md](modules/notes/EDITOR_COMPARISON.md). A única demonstração `/notes/prototype` utiliza conteúdo sintético volátil, sem API nem gravação em `nexus_notes`.
+
+Validação final desta etapa: ESLint e typechecks aplicação/Node-Vite/E2E aprovados; Vitest 187/187 em 39 arquivos; Playwright Chromium serial 45/45 sem retries, com oito verificações axe; cobertura frontend 88,58% linhas, 86,10% statements, 80,48% branches e 84,77% funções. Playwright durou 5 min 42 s. Backend não foi alterado nem reexecutado. Build: 1.372.284 B JS, chunk principal 359.610 B, chunk lazy do editor 549.587 B e 74.241 B CSS; gzip estimado local 424.858 B JS e 13.836 B CSS. Vite ainda alerta chunk acima de 500 kB.
+
+Preview de produção, cinco sessões frias Chromium por condição, APIs simuladas: TTI mediano 854 ms sem limitação e 1.644 ms sob CPU 4×/RTT 100 ms/download 1,6 Mbps; JS/CSS transferidos 170.005/3.052 B em ambos. Segunda abertura no contexto SPA aquecido: 47 ms e 92 ms, sem transferência adicional. Esses valores não são métricas de produção. Gramáticas de sintaxe são carregadas sob demanda. A instabilidade histórica do FocusRuntime sob paralelismo continua pendente apesar do passe serial atual. Avisos de `NO_COLOR`/`FORCE_COLOR`, preload, Motion e `EBUSY` de watcher foram observados; sem falha final.
+
+Capturas sintéticas reais de Chromium (ignoradas pelo Git) estão em `nexus-frontend/test-results/an73b-tiptap-*.png`; relação completa em [EDITOR_IMPLEMENTATION.md](modules/notes/EDITOR_IMPLEMENTATION.md). Emulação não substitui dispositivos físicos, teclados virtuais ou leitores de tela reais; proprietário ainda deve revisar visualmente. Não houve mudança backend, acesso a bancos ou notas locais, integração remota ou início da AN.8.
