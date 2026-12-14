@@ -52,7 +52,7 @@ Foram produzidos builds de produção em diretórios temporários, a partir da m
 | Build isolado | JavaScript emitido (bruto / gzip estimado) | Chunk do editor (bruto / gzip) | CSS emitido (bruto / gzip) | Maior chunk JS |
 | --- | ---: | ---: | ---: | ---: |
 | BlockNote | 4.982.360 / 1.592.627 bytes | 1.026.426 / 317.010 bytes | 134.543 / 23.657 bytes | 1.026.426 bytes |
-| Tiptap | 1.210.837 / 377.235 bytes | 428.212 / 135.390 bytes | 67.866 / 12.820 bytes | 359.610 bytes (chunk base compartilhado) |
+| Tiptap | 1.210.837 / 377.235 bytes | 428.212 / 135.390 bytes | 67.866 / 12.820 bytes | 428.212 bytes (chunk lazy do editor) |
 
 O build padrão com as duas rotas disponíveis emitiu 5.095.965 bytes JS (1.631.936 gzip estimados) e 141.240 bytes CSS (25.398 gzip estimados). Ele mantém chunk compartilhado base de 359.610 bytes, chunk BlockNote de 696.924 bytes e chunk Tiptap de 94.130 bytes. A redução aparente do chunk BlockNote no build combinado resulta de módulos ProseMirror compartilhados; a comparação justa de uma biblioteca é a tabela de builds isolados, não a diferença entre o build combined e o baseline.
 
