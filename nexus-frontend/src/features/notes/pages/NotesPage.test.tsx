@@ -26,8 +26,18 @@ describe('NotesPage', () => {
     renderNotes()
     expect(screen.getByRole('heading', { name: 'Sua biblioteca está vazia' })).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Nova anotação' }).every((button) => (button as HTMLButtonElement).disabled)).toBe(true)
-    expect(screen.getAllByRole('button', { name: /Experimentar editor/ })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: /Experimentar BlockNote/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Experimentar Tiptap/ })).toBeInTheDocument()
     expect(screen.queryByText('Salvo')).not.toBeInTheDocument()
+  })
+
+  it('opens the Tiptap comparison route with an in-memory demo and no persistence confirmation', async () => {
+    renderNotes()
+    fireEvent.click(screen.getByRole('button', { name: /Experimentar Tiptap/ }))
+    expect(await screen.findByRole('heading', { name: 'Demonstração Tiptap' })).toBeInTheDocument()
+    expect(screen.getByText('Mesmo conteúdo sintético; nenhuma nota real é alterada.')).toBeInTheDocument()
+    expect(await screen.findByRole('toolbar', { name: 'Ferramentas do Tiptap' }, { timeout: 10_000 })).toBeInTheDocument()
+    expect(useNoteStore.getState().notes).toEqual([])
   })
 
   it('adapts local notes as read-only content and navigates to their detail route', () => {
