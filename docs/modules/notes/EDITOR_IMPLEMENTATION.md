@@ -112,6 +112,16 @@ O refinamento corrigiu as regras de lista do Tiptap para refletir o DOM real do 
 
 No build isolado, Tiptap emitiu 1.212.289 B JS e chunk editor de 429.513 B; BlockNote emitiu 4.983.476 B JS e chunk de 1.027.391 B. A mediana medida em Chromium para primeira abertura limitada foi 1.449,5 ms e 2.725,3 ms, respectivamente. São medições locais das PoCs, não métricas do produto publicado. A recomendação comparativa favorece Tiptap pelo carregamento, condicionada à revisão visual e aprovação do proprietário. Nenhuma biblioteca foi adotada definitivamente e AN.8 não foi iniciada.
 
+### Refinamento visual e placeholder — 14/12/2026
+
+O Tiptap agora usa a extensão oficial `Placeholder` de `@tiptap/extensions` 3.35.2. O placeholder em pt-BR aparece apenas no bloco vazio selecionado, some durante a digitação e retorna quando o bloco volta a ficar vazio; é decoração visual, não integra o JSON serializado, e não bloqueia o menu `/`. A dependência já estava resolvida transitivamente e passou a constar diretamente no manifesto sem atualização de versão.
+
+Tipografia computada dos editores é comparada pelo E2E nos dois viewports (H1/H2/H3 32/26/21 px desktop e 26/22/18 px mobile; parágrafo 16 px). Espaçamentos locais, listas, checklist, citações, callouts, divisores e código foram aproximados à apresentação compacta BlockNote. O foco Tiptap usa indicação inferior sutil em vez de contorno verde perimetral. A largura de leitura é 860 px nos dois protótipos. Capturas comparativas Chromium estão em `nexus-frontend/test-results/an73-{blocknote,tiptap}-{desktop,mobile}.png` (arquivos locais ignorados pelo Git).
+
+Na verificação dos blocos de código, o documento sintético contém texto visível e linguagem TypeScript; um teste também cria um bloco vazio, verifica a linguagem/cópia e digita texto com indentação/quebras. Não foi reproduzida perda na renderização ou no adaptador. Permanecem sem destaque de sintaxe e sem validação em teclado virtual/dispositivo físico. Resultado e tabela de correções: [EDITOR_COMPARISON.md](EDITOR_COMPARISON.md).
+
+Validação atual: ESLint, typechecks, Vitest 193/193, Playwright serial 46/46 (oito axe) e build passaram. A aprovação nesta rodada não remove a pendência histórica de intermitência do FocusRuntime. O build ainda emite aviso para chunk acima de 500 kB por causa do custo BlockNote; a decisão definitiva da biblioteca segue com o proprietário.
+
 ### Licença
 
 Os pacotes principais BlockNote instalados declaram MPL-2.0; nenhum pacote XL comercial/GPL foi adicionado. A MPL é copyleft por arquivo: alterações em arquivos MPL distribuídos devem seguir os avisos e disponibilização previstos pela licença; módulos independentes não se tornam automaticamente MPL apenas por interoperarem. A distribuição de arquivos JavaScript/CSS e a eventual modificação direta de arquivos cobertos precisam de revisão de avisos e do método de distribuição. A árvore transitiva deve ser reavaliada no release, e isto não constitui conclusão jurídica nem declaração de conformidade. Fontes primárias: [FAQ oficial da Mozilla sobre MPL 2.0](https://www.mozilla.org/en-US/MPL/2.0/FAQ/), [texto oficial MPL 2.0](https://www.mozilla.org/en-US/MPL/2.0/) e [README oficial do BlockNote](https://github.com/TypeCellOS/BlockNote/blob/main/README.md?plain=1).

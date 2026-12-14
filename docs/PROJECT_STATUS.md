@@ -311,3 +311,7 @@ expirar o segundo timer. O teste passou em uma rodada e falhou em duas; hipótes
 de sincronização/race permanece sem confirmação, sem ajuste de timeout/retry ou
 alteração do runtime. Nenhum editor foi adotado definitivamente; AN.8 não
 começou. A avaliação final do proprietário continua necessária.
+
+## Refinamento comparativo dos editores — 14/12/2026
+
+Aplicado o placeholder oficial do Tiptap em pt-BR, alinhados tipografia e espaçamentos locais com BlockNote e refinados foco, checklist, citação/callout e largura de leitura. Teste E2E valida o placeholder no bloco vazio selecionado e edição em bloco de código vazio. Capturas comparativas desktop/mobile foram geradas localmente (artefatos ignorados pelo Git); detalhes e caminhos em [EDITOR_COMPARISON.md](modules/notes/EDITOR_COMPARISON.md). ESLint, typechecks, build, Vitest 193/193 e Playwright serial 46/46 (oito axe) passaram. O histórico de instabilidade do FocusRuntime continua como limitação, apesar do passe na rodada serial atual. O aviso de chunk grande permanece, BlockNote/Tiptap seguem como protótipos e a escolha definitiva aguarda o proprietário; AN.8 não iniciada.
