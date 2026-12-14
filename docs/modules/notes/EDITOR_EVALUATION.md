@@ -10,9 +10,18 @@ depende da decisão do proprietário, revisão do custo do bundle, licenças
 transitivas e validação em dispositivos/tecnologias assistivas; Tiptap permanece
 como alternativa para comparação.
 
+**Atualização AN.7.2 — 13/12/2026:** Tiptap 3.35.2 foi prototipado em paralelo
+ao BlockNote, sem remover a implementação existente. A matriz inicial acima é
+histórica e qualitativa; os resultados práticos, builds isolados, testes e
+benchmarks equivalentes estão em
+[EDITOR_COMPARISON.md](EDITOR_COMPARISON.md). Tiptap é agora o candidato
+preferencial recomendado para a próxima decisão, principalmente pelo menor
+chunk e abertura medida nesta configuração. Adoção definitiva aguarda avaliação
+visual e aprovação do proprietário; nenhuma integração remota foi iniciada.
+
 ## Resumo executivo
 
-Recomendação para protótipo: **BlockNote**, condicionado à revisão das licenças
+Recomendação original da AN.3 para protótipo: **BlockNote**, condicionado à revisão das licenças
 do conjunto exato de pacotes, à compatibilidade real com React 19.3.1/TypeScript
 6.0.3 e à validação do seu CSS, portais, acessibilidade e bundle no NEXUS.
 **Tiptap** é a alternativa recomendada caso o proprietário prefira uma base

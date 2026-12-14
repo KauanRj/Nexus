@@ -319,6 +319,7 @@ não declaram conformidade integral com WCAG nem prontidão para produção.
 - [Modelo de dados do módulo de Anotações (AN.4)](docs/modules/notes/DATA_MODEL.md)
 - [Contrato REST do módulo de Anotações (AN.5)](docs/modules/notes/API_CONTRACT.md)
 - [Implementação do editor por blocos (AN.7)](docs/modules/notes/EDITOR_IMPLEMENTATION.md)
+- [Comparação prática BlockNote/Tiptap (AN.7.2)](docs/modules/notes/EDITOR_COMPARISON.md)
 - [Estado técnico atual e indicadores](docs/PROJECT_STATUS.md)
 - [Validação final progressiva](docs/FINAL_VALIDATION.md)
 - [Guia de contribuição](CONTRIBUTING.md)

@@ -54,7 +54,10 @@ complementar AN.6.1 em 13/12/2026 e estado versionado. Os resultados e limites e
 - Notas: shell visual somente leitura dos dados locais, refinado na AN.6.1, e
   protótipo BlockNote em `/notes/prototype`, isolado e sem persistência (AN.7);
   AN.7.1 refinou rolagem, toolbar, acesso à demonstração e realce mobile.
-  Não há integração da API no frontend nem edição remota persistente.
+  AN.7.2 acrescentou PoC Tiptap em `/notes/prototype-tiptap` com documento
+  sintético, adaptador e comandos próprios, mantendo BlockNote. Nenhum protótipo
+  salva dados; integração da API no frontend e edição remota persistente não
+  existem. Tiptap é recomendação provisória e aguarda decisão do proprietário.
 - Projetos: CRUD e progresso no Dashboard; não há página completa nem módulo de
   metas implementado.
 - Foco: Pomodoro e histórico no widget global; não há página completa.
@@ -264,3 +267,28 @@ medições locais com rede e CPU emuladas, o editor transferiu 314,1 kB JS e
 listagem não requisitaram o chunk do editor e a reabertura não transferiu
 assets novos. Os resultados detalhados e suas limitações constam em
 [EDITOR_IMPLEMENTATION.md](modules/notes/EDITOR_IMPLEMENTATION.md).
+
+## Comparação de editores — AN.7.2
+
+ESLint, typecheck da aplicação/Node e typecheck E2E passaram. Vitest passou com
+190 testes em 40 arquivos na execução de cobertura mais recente; cobertura:
+88,58% linhas,
+86,10% statements, 80,48% branches e 84,77% funções. Na execução completa
+Playwright mais recente foram 41/44 aprovados e três falhas: axe dos Bottom
+Sheets excedeu 30 s; axe do foco global passou isoladamente em 30,4 s após
+timeout na suíte; e o teste preexistente de transferência concorrente do
+FocusRuntime observou uma sessão no histórico quando esperava duas. Não foram
+alterados retries/timeouts nem o FocusRuntime. Os dois cenários E2E Tiptap e o
+cenário BlockNote passaram nessa execução. Permanecem os oito testes axe da
+suíte e duas verificações adicionais nos E2E Tiptap (desktop e menu mobile).
+Builds comparativos isolados: BlockNote 4.982.360 bytes JS/134.543 CSS brutos, chunk editor
+1.026.426 bytes; Tiptap 1.210.837 bytes JS/67.866 CSS brutos, chunk editor
+428.212 bytes. Build padrão com ambos: 5.095.965 bytes JS (1.631.936 gzip
+estimados) e 141.240 CSS brutos (25.398 gzip estimados). Gzip é estimado; arquivos emitidos não equivalem a transferência por
+rota. Em cinco sessões locais por editor/cenário, abertura fria limitada (CPU
+4×, RTT 100 ms, 1,6 Mbps) teve mediana 2.756 ms BlockNote e 1.574 ms Tiptap.
+axe passou nos estados desktop e menu mobile do Tiptap. Metodologia, limites e
+matriz estão em [EDITOR_COMPARISON.md](modules/notes/EDITOR_COMPARISON.md). A
+decisão tecnológica permanece com o proprietário; AN.8 não foi iniciada. O
+relatório comparativo descreve os benchmarks completos e as falhas E2E, sem
+classificar a suíte como integralmente aprovada.

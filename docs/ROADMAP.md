@@ -80,7 +80,11 @@ está documentado devem ser definidas antes de serem tratadas como compromisso.
   o acesso à demonstração, o estado visual da navegação mobile e a densidade do
   editor. A adoção definitiva do BlockNote permanece pendente devido ao custo
   medido do chunk e à aprovação do proprietário; veja a evidência em
-  [EDITOR_IMPLEMENTATION.md](modules/notes/EDITOR_IMPLEMENTATION.md).
+  [EDITOR_IMPLEMENTATION.md](modules/notes/EDITOR_IMPLEMENTATION.md). AN.7.2
+  adicionou uma PoC Tiptap isolada, preservou BlockNote e mediu builds e
+  abertura em condições equivalentes. Tiptap é a recomendação técnica
+  provisória, aguardando avaliação visual e decisão do proprietário; resultados
+  estão em [EDITOR_COMPARISON.md](modules/notes/EDITOR_COMPARISON.md).
 - **Backend/frontend:** endpoints autenticados existem após AN.5. A interface
   AN.6/AN.6.1 permanece somente leitura sobre o store legado e não consome a
   API backend. Integração
@@ -328,6 +332,17 @@ critérios devem ser revistos antes de cada iniciativa.
 - [Padrões de engenharia](ENGINEERING_STANDARDS.md): DoD e checklist.
 - [API](../nexus-backend/docs/API.md) e [segurança](../nexus-backend/docs/SECURITY.md): estado backend real.
 - [ADRs](adr/README.md): decisões arquiteturais registradas.
+
+## Comparação tecnológica AN.7.2
+
+As demonstrações BlockNote e Tiptap estão disponíveis separadamente e carregam
+sob demanda. A PoC Tiptap utiliza conteúdo sintético não persistido. A
+comparação de builds isolados e cinco sessões Chromium por cenário favoreceu
+Tiptap em custo de carregamento neste ambiente; as limitações e a matriz de
+decisão estão em [EDITOR_COMPARISON.md](modules/notes/EDITOR_COMPARISON.md).
+Essa recomendação não é adoção definitiva. A decisão do proprietário precede a
+AN.8. Backend e persistência local seguem intocados, e a integração remota ainda
+não começou.
 # Anotações — estado da AN.7
 
 A AN.7 possui um protótipo interativo do editor BlockNote 0.57.1 em

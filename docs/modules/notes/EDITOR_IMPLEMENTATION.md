@@ -69,6 +69,35 @@ Três sessões Chromium independentes no preview local de produção, com API au
 | Dashboard após login | 184,0 / 55,4 kB | 0 / 0 kB | 11 | 1,55 / 1,58 / 1,65 s (1,58 s) |
 | Listagem Notes | 35,4 / 9,7 kB | 0 / 0 kB adicionais | 1 | 0,93 / 0,89 / 1,11 s (0,93 s) |
 | Primeira abertura do editor | 1.026,4 / 314,1 kB | 72,9 / 12,8 kB | 2 | 2,59 / 2,56 / 2,66 s (2,59 s) |
+
+## Comparação Tiptap — AN.7.2
+
+O protótipo BlockNote foi preservado. Uma demonstração equivalente Tiptap
+3.35.2 foi acrescentada em `/notes/prototype-tiptap`, com editor lazy, adaptador
+NEXUS↔Tiptap, menu de comandos e toolbar próprios. As duas opções aparecem na
+página Notes; documentos são sintéticos, temporários e não são persistidos. A
+prova não modifica a API, o backend nem a chave `nexus_notes`.
+
+Os cinco pacotes diretos Tiptap usados estão em 3.35.2 e metadados MIT; nenhum
+pacote comercial foi instalado. A árvore direta está deduplicada com as versões
+ProseMirror já presentes via BlockNote. A validação completa de licenças
+transitivas e obrigações de distribuição ainda requer revisão específica.
+
+Resultados, builds isolados, medições de cinco sessões por editor/cenário,
+matriz ponderada, acessibilidade e recomendação estão em
+[EDITOR_COMPARISON.md](EDITOR_COMPARISON.md). O resumo do ensaio é que o chunk
+isolado Tiptap mediu 428.212 bytes/135.390 bytes gzip estimados versus 1.026.426
+bytes/317.010 gzip para BlockNote. Abertura fria sob o cenário comparativo
+CPU 4×/RTT 100 ms/1,6 Mbps teve medianas de 1.574 ms e 2.756 ms,
+respectivamente; são resultados Chromium local com API simulada, não métricas
+de produção. Testes axe dos estados desktop e menu mobile da demonstração
+Tiptap passaram após ajuste do alvo do checkbox. Na última suíte Playwright
+completa, 41/44 passaram, com timeout do BottomSheet axe, timeout do axe do
+indicador de foco (passou isoladamente) e falha de transferência concorrente do
+FocusRuntime. Não foram ocultadas por retries/timeouts; os três cenários E2E
+direcionados dos dois protótipos passaram após os ajustes finais. A adoção
+continua pendente da avaliação e aprovação do proprietário; AN.8 não foi
+iniciada.
 | Reabertura no contexto aquecido | 0 / 0 kB adicionais | 0 / 0 kB adicionais | 0 | 0,40 / 0,38 / 0,51 s (0,40 s) |
 
 Bytes transferidos vêm de Resource Timing do Chromium; CSS global carregado no login não é contado novamente nas rotas SPA. Endpoints de API foram simulados e o preview só ouviu em `127.0.0.1`; não houve acesso a backend ou banco. O Dashboard e a lista não requisitaram o chunk do editor nestas medições; a reabertura não transferiu assets adicionais.
