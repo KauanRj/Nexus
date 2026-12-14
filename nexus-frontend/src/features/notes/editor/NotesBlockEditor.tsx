@@ -9,8 +9,8 @@ import BottomSheet from '../../../shared/components/BottomSheet'
 import { noteEditorSchema } from './noteEditorSchema'
 import { fromBlockNoteDocument, toBlockNoteDocument, type EditorBlock } from './noteDocumentAdapter'
 import type { NoteDocument } from './noteDocumentSchema'
-import './notesBlockEditor.css'
 import '@blocknote/ariakit/style.css'
+import './notesBlockEditor.css'
 
 const commands = [
   { title: 'Texto', aliases: ['parágrafo', 'paragrafo', 'paragraph'], group: 'Texto', description: 'Parágrafo comum', icon: Pilcrow, block: { type: 'paragraph' } },

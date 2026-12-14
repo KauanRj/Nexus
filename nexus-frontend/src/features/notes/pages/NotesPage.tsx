@@ -12,7 +12,11 @@ import { useNoteStore } from '../stores/noteStore'
 import type { Note } from '../schemas/noteSchemas'
 import { getPrototypeDocument } from '../editor/prototypeDocument'
 import { noteDocumentSchema } from '../editor/noteDocumentSchema'
-const NotesBlockEditor = lazy(() => import('../editor/NotesBlockEditor').then((module) => ({ default: module.NotesBlockEditor })))
+const editorBuild = import.meta.env.VITE_NOTES_POC_EDITOR
+const showBlockNoteDemo = editorBuild !== 'tiptap'
+const showTiptapDemo = editorBuild !== 'blocknote'
+const NotesBlockEditor = lazy(() => editorBuild === 'tiptap' ? Promise.reject(new Error('BlockNote desativado nesta baseline isolada.')) : import('../editor/NotesBlockEditor').then((module) => ({ default: module.NotesBlockEditor })))
+const NotesTiptapEditor = lazy(() => editorBuild === 'blocknote' ? Promise.reject(new Error('Tiptap desativado nesta baseline isolada.')) : import('../editor/NotesTiptapEditor').then((module) => ({ default: module.NotesTiptapEditor })))
 
 
 type CollectionView = 'all' | 'recent' | 'favorites' | 'pinned' | 'folders' | 'tags' | 'archive' | 'trash'
@@ -50,15 +54,15 @@ export default function NotesPage() {
   const previousNoteId = useRef<string | null>(null)
 
   useEffect(() => {
-    if (location.pathname !== '/notes/prototype' || !prototypeDirty) return
+    if (!['/notes/prototype', '/notes/prototype-tiptap'].includes(location.pathname) || !prototypeDirty) return
     const warnBeforeLeave = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
     window.addEventListener('beforeunload', warnBeforeLeave)
     return () => window.removeEventListener('beforeunload', warnBeforeLeave)
   }, [location.pathname, prototypeDirty])
 
-  function openPrototype() {
+  function openPrototype(editor: 'blocknote' | 'tiptap') {
     if (!prototypeDirty) setPrototypeDocument(getPrototypeDocument())
-    navigate('/notes/prototype')
+    navigate(editor === 'tiptap' ? '/notes/prototype-tiptap' : '/notes/prototype')
   }
 
   function closePrototype() {
@@ -72,7 +76,9 @@ export default function NotesPage() {
   const routeView = segments[0] as CollectionView | undefined
   const view: CollectionView = routeView && ['folders', 'tags', 'archive', 'trash', 'favorites', 'pinned', 'recent'].includes(routeView) ? routeView : 'all'
   const noteId = view === 'all' && segments.length === 1 ? decodeURIComponent(segments[0] ?? '') : undefined
-  const prototypeOpen = noteId === 'prototype'
+  const prototypeOpen = noteId === 'prototype' || noteId === 'prototype-tiptap'
+  const tiptapOpen = noteId === 'prototype-tiptap'
+  const useTiptapPrototype = editorBuild ? editorBuild === 'tiptap' : tiptapOpen
   const selectedNote = notes.find((note) => note.id === noteId)
   const isEditorRoute = Boolean(noteId)
   const isMobileOnlyScreen = view === 'folders' || view === 'tags' || view === 'archive' || view === 'trash'
@@ -84,7 +90,7 @@ export default function NotesPage() {
     } else if (previousNoteId.current) {
       const previousId = previousNoteId.current
       previousNoteId.current = null
-      requestAnimationFrame(() => (previousId === 'prototype' ? prototypeButton.current : noteButtons.current.get(previousId))?.focus())
+      requestAnimationFrame(() => (previousId.startsWith('prototype') ? prototypeButton.current : noteButtons.current.get(previousId))?.focus())
     }
   }, [isEditorRoute, noteId])
 
@@ -182,7 +188,10 @@ export default function NotesPage() {
             </select>
           </label>
         </div>
-        <button ref={prototypeButton} type="button" onClick={openPrototype} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-foreground hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Sparkles size={16} aria-hidden="true" />Experimentar editor <span className="text-xs font-normal text-muted">(demonstração temporária)</span></button>
+        <div className="grid gap-2">
+          {showBlockNoteDemo && <button ref={prototypeButton} type="button" onClick={() => openPrototype('blocknote')} className="flex min-h-12 items-center gap-3 rounded-lg border border-border bg-surface px-3 text-left hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Sparkles size={17} aria-hidden="true" className="shrink-0 text-accent" /><span className="min-w-0"><span className="block text-sm font-semibold">Experimentar BlockNote</span><span className="block text-xs font-normal text-muted">Demonstração temporária, sem salvar</span></span></button>}
+          {showTiptapDemo && <button type="button" onClick={() => openPrototype('tiptap')} className="flex min-h-12 items-center gap-3 rounded-lg border border-border bg-surface px-3 text-left hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Code2 size={17} aria-hidden="true" className="shrink-0 text-accent" /><span className="min-w-0"><span className="block text-sm font-semibold">Experimentar Tiptap</span><span className="block text-xs font-normal text-muted">Demonstração temporária, sem salvar</span></span></button>}
+        </div>
       </div>
       <div role="region" aria-label="Resultados das anotações" tabIndex={0} className="notes-scroll-area min-h-0 flex-1 overflow-y-auto p-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
         {view === 'favorites' || view === 'pinned' ? (
@@ -209,7 +218,7 @@ export default function NotesPage() {
     <section aria-label="Área da anotação" className={`relative flex h-full min-h-0 min-w-0 flex-col bg-background ${focusMode ? 'xl:col-span-3' : ''}`}>
       {prototypeOpen ? <>
         <div className="flex min-h-[68px] flex-col items-stretch justify-center gap-2 border-b border-border px-4 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="min-w-0"><h2 ref={editorHeading} tabIndex={-1} className="font-heading text-lg font-bold outline-none focus-visible:ring-2 focus-visible:ring-primary">Documento demonstrativo</h2><p className="text-xs text-muted">Conteúdo sintético; nenhuma nota real é alterada.</p></div>
+          <div className="min-w-0"><h2 ref={editorHeading} tabIndex={-1} className="font-heading text-lg font-bold outline-none focus-visible:ring-2 focus-visible:ring-primary">Demonstração {useTiptapPrototype ? 'Tiptap' : 'BlockNote'}</h2><p className="text-xs text-muted">Mesmo conteúdo sintético; nenhuma nota real é alterada.</p></div>
           <div className="flex shrink-0 items-center gap-2">
             <button type="button" onClick={() => setFocusMode((value) => !value)} aria-pressed={focusMode} className="hidden min-h-11 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:flex"><PanelLeft size={16} />{focusMode ? 'Sair do foco' : 'Concentrar'}</button>
             <button type="button" onClick={closePrototype} className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm text-foreground hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><X size={16} />Encerrar demonstração</button>
@@ -217,7 +226,9 @@ export default function NotesPage() {
         </div>
         <div className="notes-scroll-area min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
           <Suspense fallback={<div role="status" className="p-6 text-sm text-muted">Carregando editor…</div>}>
-            <NotesBlockEditor document={prototypeDocument} onChange={(next) => { const safe = noteDocumentSchema.parse(next); setPrototypeDocument(safe); setPrototypeDirty(true) }} />
+            {useTiptapPrototype
+              ? <NotesTiptapEditor document={prototypeDocument} onChange={(next) => { const safe = noteDocumentSchema.parse(next); setPrototypeDocument(safe); setPrototypeDirty(true) }} />
+              : <NotesBlockEditor document={prototypeDocument} onChange={(next) => { const safe = noteDocumentSchema.parse(next); setPrototypeDocument(safe); setPrototypeDirty(true) }} />}
           </Suspense>
         </div>
       </> : selectedNote ? <>
