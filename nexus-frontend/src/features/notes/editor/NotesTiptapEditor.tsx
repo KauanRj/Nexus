@@ -1,12 +1,17 @@
-import { useCallback, useMemo, useState } from 'react'
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { autoUpdate, computePosition, flip, offset, shift, size, type VirtualElement } from '@floating-ui/dom'
+import { EditorContent, NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, type NodeViewProps } from '@tiptap/react'
+import { BubbleMenu } from '@tiptap/react/menus'
 import StarterKit from '@tiptap/starter-kit'
 import { ListKit } from '@tiptap/extension-list'
+import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import { Placeholder } from '@tiptap/extensions'
 import { Extension, Node } from '@tiptap/core'
 import { Fragment } from '@tiptap/pm/model'
 import { Plugin } from '@tiptap/pm/state'
-import { ArrowDown, ArrowUp, Bold, CheckSquare, Code2, Copy, Heading1, Heading2, Heading3, Info, Italic, Link as LinkIcon, List, ListOrdered, Minus, Pilcrow, Plus, Quote, Redo2, Strikethrough, Trash2, Underline as UnderlineIcon, Undo2, X } from 'lucide-react'
+import { createLowlight } from 'lowlight'
+import { ArrowDown, ArrowUp, Bold, CheckSquare, Code2, Copy, Ellipsis, Heading1, Heading2, Heading3, Info, Italic, Link as LinkIcon, List, ListOrdered, Minus, Pilcrow, Plus, Quote, Redo2, Strikethrough, Trash2, Underline as UnderlineIcon, Undo2, X } from 'lucide-react'
 import BottomSheet from '../../../shared/components/BottomSheet'
 import { noteDocumentSchema, type NoteDocument } from './noteDocumentSchema'
 import { fromTiptapDocument, toTiptapDocument } from './tiptapDocumentAdapter'
@@ -18,7 +23,6 @@ const NoteAttributes = Extension.create({
   addGlobalAttributes() {
     return [{ types: ['paragraph', 'heading', 'bulletList', 'orderedList', 'taskList', 'listItem', 'taskItem', 'blockquote', 'codeBlock', 'horizontalRule', 'nexusCallout'], attributes: {
       nexusId: { default: null, parseHTML: (element) => element.getAttribute('data-nexus-id'), renderHTML: (attributes) => attributes.nexusId ? { 'data-nexus-id': attributes.nexusId } : {} },
-      language: { default: 'text', parseHTML: (element) => element.getAttribute('data-language') ?? 'text', renderHTML: (attributes) => attributes.language && attributes.language !== 'text' ? { 'data-language': attributes.language } : {} },
     } }]
   },
   addProseMirrorPlugins() {
@@ -47,8 +51,71 @@ const NexusCallout = Node.create({
   renderHTML({ HTMLAttributes }) { return ['aside', { ...HTMLAttributes, 'data-nexus-callout': 'true' }, 0] },
 })
 
+const lowlight = createLowlight()
+const languageLoaders: Record<string, () => Promise<{ default: unknown }>> = {
+  java: () => import('highlight.js/lib/languages/java'),
+  javascript: () => import('highlight.js/lib/languages/javascript'),
+  typescript: () => import('highlight.js/lib/languages/typescript'),
+  python: () => import('highlight.js/lib/languages/python'),
+  html: () => import('highlight.js/lib/languages/xml'),
+  css: () => import('highlight.js/lib/languages/css'),
+  sql: () => import('highlight.js/lib/languages/sql'),
+  json: () => import('highlight.js/lib/languages/json'),
+}
+const languagePromises = new Map<string, Promise<void>>()
+
+function loadCodeLanguage(language: string, editor: NodeViewProps['editor']) {
+  const normalized = language.toLowerCase()
+  if (!languageLoaders[normalized]) return Promise.resolve()
+  let loading = languagePromises.get(normalized)
+  if (!loading) {
+    loading = languageLoaders[normalized]!().then(({ default: syntax }) => {
+      const grammar = normalized === 'html' ? 'xml' : normalized
+      lowlight.register(grammar, syntax as Parameters<typeof lowlight.register>[1])
+      if (normalized === 'html') lowlight.registerAlias('html', 'xml')
+    })
+    languagePromises.set(normalized, loading)
+  }
+  return loading.then(() => {
+    if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false))
+  })
+}
+
+function CodeBlockNodeView({ node, updateAttributes, selected, editor, getPos }: NodeViewProps) {
+  const [copyStatus, setCopyStatus] = useState('')
+  const code = node.textContent
+  const language = String(node.attrs.language ?? 'text')
+  useEffect(() => {
+    if (language === 'text') return
+    void loadCodeLanguage(language, editor).then(() => {
+      const position = getPos()
+      if (typeof position === 'number' && !editor.isDestroyed) {
+        const current = editor.state.doc.nodeAt(position)
+        if (current?.type.name === 'codeBlock') editor.view.dispatch(editor.state.tr.setNodeMarkup(position, undefined, current.attrs).setMeta('addToHistory', false))
+      }
+    })
+  }, [editor, getPos, language])
+  return <NodeViewWrapper as="section" className="notes-code-block" data-language={language} data-selected={selected || undefined}>
+    <div className="notes-code-block-header" contentEditable={false}>
+      <label><span>Linguagem</span><select aria-label="Linguagem do código" value={language} onChange={(event) => { updateAttributes({ language: event.target.value }); void loadCodeLanguage(event.target.value, editor) }}>{codeLanguageOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <button type="button" title="Copiar código" aria-label="Copiar código" onMouseDown={(event) => event.preventDefault()} onClick={() => { void navigator.clipboard.writeText(code).then(() => setCopyStatus('Código copiado.')).catch(() => setCopyStatus('A área de transferência não está disponível neste navegador.')) }}><Copy size={15} /><span>Copiar</span></button>
+      <span className="sr-only" role="status" aria-live="polite">{copyStatus}</span>
+    </div>
+    <pre><NodeViewContent<'code'> as="code" /></pre>
+  </NodeViewWrapper>
+}
+
+const NotesCodeBlock = CodeBlockLowlight.extend({
+  addNodeView() { return ReactNodeViewRenderer(CodeBlockNodeView) },
+}).configure({
+  lowlight,
+  defaultLanguage: 'plaintext',
+  enableTabIndentation: true,
+  tabSize: 2,
+})
+
 const extensions = [
-  StarterKit.configure({ heading: { levels: [1, 2, 3] }, bulletList: false, orderedList: false, listItem: false, listKeymap: false, link: { openOnClick: false, protocols: ['http', 'https', 'mailto'], isAllowedUri: (url) => {
+  StarterKit.configure({ heading: { levels: [1, 2, 3] }, codeBlock: false, bulletList: false, orderedList: false, listItem: false, listKeymap: false, link: { openOnClick: false, protocols: ['http', 'https', 'mailto'], isAllowedUri: (url) => {
     if (url.startsWith('//')) return false
     try { return ['http:', 'https:', 'mailto:'].includes(new URL(url, window.location.origin).protocol) } catch { return false }
   } } }),
@@ -56,6 +123,7 @@ const extensions = [
     taskItem: { nested: true, HTMLAttributes: { 'data-type': 'taskItem' }, a11y: { checkboxLabel: (node) => `Marcar tarefa: ${node.textContent || 'item vazio'}` } },
     taskList: { HTMLAttributes: { 'aria-label': 'Lista de verificação', 'data-type': 'taskList' } },
   }),
+  NotesCodeBlock,
   Placeholder.configure({
     placeholder: 'Digite um texto ou pressione / para inserir um bloco...',
     showOnlyCurrent: true,
@@ -84,23 +152,63 @@ function normalize(value: string) { return value.normalize('NFD').replace(/[\u03
 
 export function NotesTiptapEditor({ document, onChange }: { document: NoteDocument; onChange: (document: NoteDocument) => void }) {
   const initial = useMemo(() => toTiptapDocument(document), [document])
-  const [slash, setSlash] = useState<{ from: number; query: string; source: 'typed' | 'toolbar' } | null>(null)
+  const [slash, setSlash] = useState<{ from: number; query: string; source: 'typed' | 'toolbar'; anchor?: HTMLElement } | null>(null)
   const [selectedCommand, setSelectedCommand] = useState(0)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false)
+  const [linkPopover, setLinkPopover] = useState<{ anchor: HTMLElement; from: number; to: number; text: string; href: string } | null>(null)
   const [feedback, setFeedback] = useState('Rascunho Tiptap — não salvo na conta nem nas notas locais.')
+  const commandMenuRef = useRef<HTMLDivElement>(null)
+  const linkPopoverRef = useRef<HTMLFormElement>(null)
   const editor = useEditor({ extensions, content: initial, immediatelyRender: false, editorProps: { attributes: { 'aria-label': 'Conteúdo demonstrativo Tiptap' } }, onUpdate: ({ editor: current }) => {
     try { onChange(noteDocumentSchema.parse(fromTiptapDocument(current.getJSON()))); setFeedback('Rascunho Tiptap — não salvo na conta nem nas notas locais.') }
     catch (error) { setFeedback(error instanceof Error ? `Conteúdo não representável pelo contrato atual: ${error.message}` : 'Conteúdo não representável pelo contrato atual.') }
     const { $from } = current.state.selection
     const text = $from.parent.textContent
     const match = text.match(/(?:^|\s)\/([^\s/]*)$/)
-    setSlash(match ? { from: current.state.selection.from - match[1]!.length - 1, query: match[1]!, source: 'typed' } : null)
+    if (match) {
+      setSelectedCommand(0)
+      setSlash({ from: current.state.selection.from - match[1]!.length - 1, query: match[1]!, source: 'typed' })
+    } else setSlash(null)
   } }, [])
-  const selectedCode = useEditorState({ editor, selector: ({ editor: current }) => {
-    if (!current) return { isCodeBlock: false, language: 'text' }
-    const parent = current.state.selection.$from.parent
-    return { isCodeBlock: parent.type.name === 'codeBlock', language: String(parent.attrs.language ?? 'text') }
-  } })
+
+  useLayoutEffect(() => {
+    if (!editor || !slash || !commandMenuRef.current) return
+    const virtualReference: VirtualElement = {
+      contextElement: editor.view.dom,
+      getBoundingClientRect: () => {
+        if (slash.anchor) return slash.anchor.getBoundingClientRect()
+        const rect = editor.view.coordsAtPos(Math.min(editor.state.selection.from, editor.state.doc.content.size))
+        return new DOMRect(rect.left, rect.bottom, 0, 0)
+      },
+    }
+    const menuElement = commandMenuRef.current
+    const update = () => { void computePosition(virtualReference, menuElement, {
+      strategy: 'fixed', placement: 'bottom-start', middleware: [offset(8), flip({ padding: 12 }), shift({ padding: 12 }), size({ padding: 12, apply({ availableHeight, elements }) { elements.floating.style.maxHeight = `${Math.max(120, Math.min(availableHeight, 384))}px` } })],
+    }).then(({ x, y }) => { Object.assign(menuElement.style, { left: `${x}px`, top: `${y}px` }) }) }
+    return autoUpdate(virtualReference, menuElement, update, { animationFrame: true })
+  }, [editor, slash])
+
+  useLayoutEffect(() => {
+    if (!linkPopover || !linkPopoverRef.current) return
+    const form = linkPopoverRef.current
+    const update = () => { void computePosition(linkPopover.anchor, form, { strategy: 'fixed', placement: 'bottom', middleware: [offset(8), flip({ padding: 12 }), shift({ padding: 12 })] }).then(({ x, y }) => Object.assign(form.style, { left: `${x}px`, top: `${y}px` })) }
+    return autoUpdate(linkPopover.anchor, form, update)
+  }, [linkPopover])
+
+  useEffect(() => {
+    if (!slash && !linkPopover) return
+    const closeOnOutside = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof globalThis.Node)) return
+      if (slash && !commandMenuRef.current?.contains(target) && !editor?.view.dom.contains(target) && !slash.anchor?.contains(target)) setSlash(null)
+      if (linkPopover && !linkPopoverRef.current?.contains(target) && !linkPopover.anchor.contains(target)) setLinkPopover(null)
+    }
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') { setSlash(null); setLinkPopover(null); editor?.commands.focus() } }
+    globalThis.document.addEventListener('pointerdown', closeOnOutside)
+    globalThis.document.addEventListener('keydown', closeOnEscape)
+    return () => { globalThis.document.removeEventListener('pointerdown', closeOnOutside); globalThis.document.removeEventListener('keydown', closeOnEscape) }
+  }, [editor, linkPopover, slash])
 
   const visibleCommands = useMemo(() => commands.filter((command) => !slash?.query || normalize(`${command.name} ${command.aliases}`).includes(normalize(slash.query))), [slash])
   const activeCommand = Math.min(selectedCommand, Math.max(0, visibleCommands.length - 1))
@@ -130,9 +238,6 @@ export function NotesTiptapEditor({ document, onChange }: { document: NoteDocume
 
   if (!editor) return <div className="notes-tiptap-editor" role="status">Carregando demonstração Tiptap…</div>
   const activeEditor = editor
-  const selectedParent = editor.state.selection.$from.parent
-  const selectedIsCodeBlock = selectedCode?.isCodeBlock ?? false
-  const selectedCodeLanguage = selectedCode?.language ?? 'text'
 
   function operateBlock(action: 'up' | 'down' | 'delete') {
     const { state, view } = activeEditor
@@ -151,20 +256,27 @@ export function NotesTiptapEditor({ document, onChange }: { document: NoteDocume
   }
 
   const filtered = visibleCommands
-  const menu = <div className="notes-tiptap-command-menu" role="listbox" aria-label="Comandos de bloco" data-testid="tiptap-command-menu">
+  const menu = <div ref={commandMenuRef} className="notes-tiptap-command-menu" role="listbox" aria-label="Comandos de bloco" data-testid="tiptap-command-menu">
     {filtered.length ? filtered.map((command, index) => { const Icon = command.icon; return <button key={command.name} type="button" role="option" aria-selected={index === activeCommand} onMouseDown={(event) => event.preventDefault()} onClick={() => insertCommand(command)}><Icon size={17} aria-hidden="true" /><span><strong>{command.name}</strong><small>{command.description}</small></span></button> }) : <p role="status">Nenhum comando encontrado</p>}
   </div>
 
   return <div className="notes-tiptap-editor">
-    <div className="notes-tiptap-toolbar" role="toolbar" aria-label="Ferramentas do Tiptap">
+    <BubbleMenu editor={editor} shouldShow={({ state }) => !state.selection.empty && state.selection.$from.parent.isTextblock} className="notes-tiptap-bubble" role="toolbar" aria-label="Formatação da seleção">
+      <button type="button" aria-label="Negrito na seleção" aria-pressed={editor.isActive('bold')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleBold().run()}><Bold /></button>
+      <button type="button" aria-label="Itálico na seleção" aria-pressed={editor.isActive('italic')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic /></button>
+      <button type="button" aria-label="Sublinhado na seleção" aria-pressed={editor.isActive('underline')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleUnderline().run()}><UnderlineIcon /></button>
+    </BubbleMenu>
+    <div className="notes-tiptap-toolbar" role="toolbar" aria-label="Ferramentas do editor">
+      <div className="notes-tiptap-desktop-tools">
       <div className="notes-tiptap-toolgroup" role="group" aria-label="Histórico"><button type="button" aria-label="Desfazer" title="Desfazer" disabled={!editor.can().undo()} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().undo().run()}><Undo2 /></button><button type="button" aria-label="Refazer" title="Refazer" disabled={!editor.can().redo()} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().redo().run()}><Redo2 /></button></div>
       <span className="notes-tiptap-divider" aria-hidden="true" />
-      <div className="notes-tiptap-toolgroup" role="group" aria-label="Formatação de texto"><button type="button" aria-label="Negrito" aria-pressed={editor.isActive('bold')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleBold().run()}><Bold /></button><button type="button" aria-label="Itálico" aria-pressed={editor.isActive('italic')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic /></button><button type="button" aria-label="Sublinhado" aria-pressed={editor.isActive('underline')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleUnderline().run()}><UnderlineIcon /></button><button type="button" aria-label="Tachado" aria-pressed={editor.isActive('strike')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleStrike().run()}><Strikethrough /></button><button type="button" aria-label="Código inline" aria-pressed={editor.isActive('code')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleCode().run()}><Code2 /></button><button type="button" aria-label="Inserir link" onMouseDown={(event) => event.preventDefault()} onClick={() => { const value = window.prompt('Endereço do link (http, https ou mailto):'); if (!value) return; try { if (value.startsWith('//') || !['http:', 'https:', 'mailto:'].includes(new URL(value, window.location.origin).protocol)) throw new Error('protocolo'); editor.chain().focus().setLink({ href: value }).run() } catch { setFeedback('Esse endereço não é permitido pelo contrato de Anotações.') } }}><LinkIcon /></button></div>
+      <div className="notes-tiptap-toolgroup" role="group" aria-label="Formatação de texto"><button type="button" aria-label="Negrito" title="Negrito" aria-pressed={editor.isActive('bold')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleBold().run()}><Bold /></button><button type="button" aria-label="Itálico" title="Itálico" aria-pressed={editor.isActive('italic')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic /></button><button type="button" aria-label="Sublinhado" title="Sublinhado" aria-pressed={editor.isActive('underline')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleUnderline().run()}><UnderlineIcon /></button><button type="button" aria-label="Tachado" title="Tachado" aria-pressed={editor.isActive('strike')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleStrike().run()}><Strikethrough /></button><button type="button" aria-label="Código inline" title="Código inline" aria-pressed={editor.isActive('code')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleCode().run()}><Code2 /></button><button type="button" aria-label="Inserir link" title="Inserir ou editar link" onMouseDown={(event) => event.preventDefault()} onClick={(event) => setLinkPopover({ anchor: event.currentTarget, from: editor.state.selection.from, to: editor.state.selection.to, text: editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to), href: String(editor.getAttributes('link').href ?? '') })}><LinkIcon /></button></div>
       <span className="notes-tiptap-divider" aria-hidden="true" />
       <div className="notes-tiptap-toolgroup notes-tiptap-insert" role="group" aria-label="Inserção de blocos"><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().setParagraph().run()} aria-label="Inserir texto"><Pilcrow /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} aria-label="Inserir título 1"><Heading1 /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleBulletList().run()} aria-label="Lista com marcadores"><List /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleOrderedList().run()} aria-label="Lista numerada"><ListOrdered /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleTaskList().run()} aria-label="Inserir checklist"><CheckSquare /></button></div>
       <span className="notes-tiptap-divider" aria-hidden="true" />
-      {selectedIsCodeBlock && <label className="notes-tiptap-language-label">Linguagem <select aria-label="Linguagem do código" value={selectedCodeLanguage} onChange={(event) => editor.chain().focus().updateAttributes('codeBlock', { language: event.target.value }).run()}>{!codeLanguageOptions.some(({ value }) => value === selectedCodeLanguage) && <option value={selectedCodeLanguage}>{selectedCodeLanguage}</option>}{codeLanguageOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>}
-      <div className="notes-tiptap-toolgroup" role="group" aria-label="Ações do bloco"><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => operateBlock('up')} aria-label="Mover bloco para cima"><ArrowUp /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => operateBlock('down')} aria-label="Mover bloco para baixo"><ArrowDown /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => operateBlock('delete')} aria-label="Excluir bloco"><Trash2 /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { editor.commands.focus(); if (window.matchMedia('(max-width: 767px)').matches) setMobileMenuOpen(true); else setSlash({ from: editor.state.selection.from, query: '', source: 'toolbar' }) }} aria-label="Inserir bloco"><Plus /></button><button type="button" disabled={!selectedIsCodeBlock} onMouseDown={(event) => event.preventDefault()} onClick={() => { if (!selectedIsCodeBlock) return; void navigator.clipboard.writeText(selectedParent.textContent).then(() => setFeedback('Código copiado.')).catch(() => setFeedback('A área de transferência não está disponível neste navegador.')) }} aria-label="Copiar código do bloco selecionado" title="Copiar código do bloco selecionado"><Copy /></button></div>
+      <div className="notes-tiptap-toolgroup" role="group" aria-label="Ações do bloco"><button type="button" disabled={editor.state.selection.$from.index(0) === 0} onMouseDown={(event) => event.preventDefault()} onClick={() => operateBlock('up')} aria-label="Mover bloco para cima" title="Mover bloco para cima"><ArrowUp /></button><button type="button" disabled={editor.state.selection.$from.index(0) >= editor.state.doc.childCount - 1} onMouseDown={(event) => event.preventDefault()} onClick={() => operateBlock('down')} aria-label="Mover bloco para baixo" title="Mover bloco para baixo"><ArrowDown /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => operateBlock('delete')} aria-label="Excluir bloco" title="Excluir bloco"><Trash2 /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={(event) => { editor.commands.focus(); if (window.matchMedia('(max-width: 767px)').matches) setMobileMenuOpen(true); else setSlash({ from: editor.state.selection.from, query: '', source: 'toolbar', anchor: event.currentTarget }) }} aria-label="Inserir bloco" title="Inserir bloco"><Plus /></button></div>
+      </div>
+      <div className="notes-tiptap-mobile-tools" role="group" aria-label="Ferramentas rápidas"><button type="button" aria-label="Desfazer" title="Desfazer" disabled={!editor.can().undo()} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().undo().run()}><Undo2 /></button><button type="button" aria-label="Refazer" title="Refazer" disabled={!editor.can().redo()} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().redo().run()}><Redo2 /></button><button type="button" aria-label="Negrito" title="Negrito" aria-pressed={editor.isActive('bold')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleBold().run()}><Bold /></button><button type="button" aria-label="Itálico" title="Itálico" aria-pressed={editor.isActive('italic')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic /></button><button type="button" aria-label="Inserir bloco" title="Inserir bloco" onMouseDown={(event) => event.preventDefault()} onClick={() => setMobileMenuOpen(true)}><Plus /></button><button type="button" aria-label="Mais ferramentas" title="Mais ferramentas" onClick={() => setMobileToolsOpen(true)}><Ellipsis /></button></div>
     </div>
     <p className="notes-tiptap-status" role="status" aria-live="polite">{feedback}</p>
     <div className="notes-tiptap-content" onKeyDownCapture={(event) => {
@@ -175,9 +287,30 @@ export function NotesTiptapEditor({ document, onChange }: { document: NoteDocume
       if (event.key === '/' && !event.shiftKey) { const { $from } = editor.state.selection; if ($from.parent.content.size === 0 || /\s$/.test($from.parent.textContent)) setTimeout(() => setSlash((current) => current ?? { from: editor.state.selection.from - 1, query: '', source: 'typed' }), 0) }
       if (event.key === 'Backspace' && slash && !slash.query) setSlash(null)
     }}>
-      {slash && <div className="notes-tiptap-popover">{menu}</div>}
+      {slash && createPortal(menu, globalThis.document.body)}
       <EditorContent editor={editor} />
     </div>
+    {linkPopover && createPortal(<form ref={linkPopoverRef} className="notes-tiptap-link-popover" onSubmit={(event) => { event.preventDefault(); const value = linkPopover.href.trim(); try { if (value.startsWith('//') || !['http:', 'https:', 'mailto:'].includes(new URL(value, window.location.origin).protocol)) throw new Error('protocolo'); editor.chain().focus().setTextSelection({ from: linkPopover.from, to: linkPopover.to }).setLink({ href: value }).run(); setLinkPopover(null) } catch { setFeedback('Esse endereço não é permitido pelo contrato de Anotações.') } }}>
+      <label><span>Texto do link</span><input value={linkPopover.text} onChange={(event) => setLinkPopover({ ...linkPopover, text: event.target.value })} autoFocus /></label>
+      <label><span>Endereço</span><input type="url" inputMode="url" placeholder="https://" value={linkPopover.href} onChange={(event) => setLinkPopover({ ...linkPopover, href: event.target.value })} required /></label>
+      <div><button type="submit">Aplicar link</button>{editor.isActive('link') && <button type="button" onClick={() => { editor.chain().focus().setTextSelection({ from: linkPopover.from, to: linkPopover.to }).unsetLink().run(); setLinkPopover(null) }}>Remover link</button>}<button type="button" onClick={() => setLinkPopover(null)}>Cancelar</button></div>
+    </form>, globalThis.document.body)}
     <BottomSheet open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} labelledBy="tiptap-mobile-menu-title" panelClassName="md:max-w-xl"><div className="max-h-[min(70dvh,36rem)] overflow-y-auto p-4"><h2 id="tiptap-mobile-menu-title" className="mb-3 font-heading text-lg font-bold">Inserir bloco</h2>{commands.map((command) => { const Icon = command.icon; return <button key={command.name} type="button" onClick={() => insertCommand(command)} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Icon size={17} /><span><span className="block text-sm font-semibold">{command.name}</span><span className="text-xs text-muted">{command.description}</span></span></button> })}<button type="button" onClick={() => setMobileMenuOpen(false)} aria-label="Fechar inserção de blocos" className="sr-only"><X /></button></div></BottomSheet>
+    <BottomSheet open={mobileToolsOpen} onClose={() => setMobileToolsOpen(false)} labelledBy="tiptap-mobile-tools-title" panelClassName="md:max-w-xl"><div className="max-h-[min(70dvh,36rem)] overflow-y-auto p-4"><h2 id="tiptap-mobile-tools-title" className="mb-3 font-heading text-lg font-bold">Mais ferramentas</h2>{[
+      { label: 'Sublinhado', icon: UnderlineIcon, action: () => editor.chain().focus().toggleUnderline().run() },
+      { label: 'Tachado', icon: Strikethrough, action: () => editor.chain().focus().toggleStrike().run() },
+      { label: 'Código inline', icon: Code2, action: () => editor.chain().focus().toggleCode().run() },
+      { label: 'Inserir link', icon: LinkIcon, action: () => { const current = editor.state.selection; setLinkPopover({ anchor: editor.view.dom, from: current.from, to: current.to, text: editor.state.doc.textBetween(current.from, current.to), href: '' }) } },
+      { label: 'Parágrafo', icon: Pilcrow, action: () => editor.chain().focus().setParagraph().run() },
+      { label: 'Título 1', icon: Heading1, action: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
+      { label: 'Título 2', icon: Heading2, action: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
+      { label: 'Título 3', icon: Heading3, action: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
+      { label: 'Lista com marcadores', icon: List, action: () => editor.chain().focus().toggleBulletList().run() },
+      { label: 'Lista numerada', icon: ListOrdered, action: () => editor.chain().focus().toggleOrderedList().run() },
+      { label: 'Checklist', icon: CheckSquare, action: () => editor.chain().focus().toggleTaskList().run() },
+      { label: 'Mover bloco para cima', icon: ArrowUp, action: () => operateBlock('up') },
+      { label: 'Mover bloco para baixo', icon: ArrowDown, action: () => operateBlock('down') },
+      { label: 'Excluir bloco', icon: Trash2, action: () => operateBlock('delete') },
+    ].map(({ label, icon: Icon, action }) => <button key={label} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { action(); setMobileToolsOpen(false) }} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Icon size={17} aria-hidden="true" />{label}</button>)}</div></BottomSheet>
   </div>
 }

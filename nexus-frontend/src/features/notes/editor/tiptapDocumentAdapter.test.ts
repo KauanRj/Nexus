@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { noteDocumentSchema } from './noteDocumentSchema'
 import { fromTiptapDocument, toTiptapDocument } from './tiptapDocumentAdapter'
-import { fromBlockNoteDocument, toBlockNoteDocument } from './noteDocumentAdapter'
 
 const document = noteDocumentSchema.parse({ blocks: [
   { id: 'title', type: 'heading', content: 'Título', properties: { level: 1 } },
@@ -20,7 +19,7 @@ describe('adaptador Tiptap do documento NEXUS', () => {
     expect(fromTiptapDocument(toTiptapDocument(document))).toEqual(document)
   })
 
-  it.each([20, 100, 500])('preserva ordem e IDs em documento sintético de %i blocos nos dois adaptadores', (size) => {
+  it.each([20, 100, 500])('preserva ordem e IDs em documento sintético de %i blocos', (size) => {
     const blockTypes = [
       { type: 'paragraph', content: (index: number) => `Texto do bloco ${index}` },
       { type: 'heading', content: (index: number) => `Título ${index}`, properties: { level: 2 } },
@@ -38,7 +37,6 @@ describe('adaptador Tiptap do documento NEXUS', () => {
     }) })
 
     expect(fromTiptapDocument(toTiptapDocument(sizedDocument))).toEqual(sizedDocument)
-    expect(fromBlockNoteDocument(toBlockNoteDocument(sizedDocument))).toEqual(sizedDocument)
   })
 
   it('preserva documento vazio, indentação, quebras de linha e linguagem', () => {
@@ -46,23 +44,12 @@ describe('adaptador Tiptap do documento NEXUS', () => {
     expect(fromTiptapDocument(toTiptapDocument({ blocks: [{ id: 'code', type: 'code', content: '\tfoo\n  bar', properties: { language: 'typescript' } }] }))).toEqual({ blocks: [{ id: 'code', type: 'code', content: '\tfoo\n  bar', properties: { language: 'typescript' } }] })
   })
 
-  it('preserva o documento em uma travessia BlockNote → NEXUS → Tiptap → NEXUS', () => {
-    const blocknote = toBlockNoteDocument(document)
-    expect(fromTiptapDocument(toTiptapDocument(fromBlockNoteDocument(blocknote)))).toEqual(document)
-  })
-
-  it('preserva também a travessia Tiptap → NEXUS → BlockNote → NEXUS', () => {
-    const tiptap = toTiptapDocument(document)
-    expect(fromBlockNoteDocument(toBlockNoteDocument(fromTiptapDocument(tiptap)))).toEqual(document)
-  })
-
-  it('preserva blocos de código vazios e preenchidos entre os dois formatos', () => {
+  it('preserva blocos de código vazios e preenchidos', () => {
     const codeDocuments = noteDocumentSchema.parse({ blocks: [
       { id: 'empty-code', type: 'code', content: '', properties: { language: 'java' } },
       { id: 'filled-code', type: 'code', content: 'class App {\n\tvoid run() {}\n}', properties: { language: 'java' } },
     ] })
-    expect(fromTiptapDocument(toTiptapDocument(fromBlockNoteDocument(toBlockNoteDocument(codeDocuments))))).toEqual(codeDocuments)
-    expect(fromBlockNoteDocument(toBlockNoteDocument(fromTiptapDocument(toTiptapDocument(codeDocuments))))).toEqual(codeDocuments)
+    expect(fromTiptapDocument(toTiptapDocument(codeDocuments))).toEqual(codeDocuments)
   })
 
   it('não serializa os atributos visuais do placeholder do editor', () => {

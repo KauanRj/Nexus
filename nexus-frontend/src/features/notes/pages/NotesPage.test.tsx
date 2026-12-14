@@ -26,17 +26,17 @@ describe('NotesPage', () => {
     renderNotes()
     expect(screen.getByRole('heading', { name: 'Sua biblioteca está vazia' })).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Nova anotação' }).every((button) => (button as HTMLButtonElement).disabled)).toBe(true)
-    expect(screen.getByRole('button', { name: /Experimentar BlockNote/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Experimentar Tiptap/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Experimentar editor/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Experimentar editor/ })).toHaveLength(1)
     expect(screen.queryByText('Salvo')).not.toBeInTheDocument()
   })
 
-  it('opens the Tiptap comparison route with an in-memory demo and no persistence confirmation', async () => {
+  it('opens the Tiptap demo route with an in-memory document and no persistence confirmation', async () => {
     renderNotes()
-    fireEvent.click(screen.getByRole('button', { name: /Experimentar Tiptap/ }))
-    expect(await screen.findByRole('heading', { name: 'Demonstração Tiptap' })).toBeInTheDocument()
-    expect(screen.getByText('Mesmo conteúdo sintético; nenhuma nota real é alterada.')).toBeInTheDocument()
-    expect(await screen.findByRole('toolbar', { name: 'Ferramentas do Tiptap' }, { timeout: 10_000 })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Experimentar editor/ }))
+    expect(await screen.findByRole('heading', { name: 'Demonstração do editor' })).toBeInTheDocument()
+    expect(screen.getByText('Conteúdo sintético temporário; nada será salvo nas notas.')).toBeInTheDocument()
+    expect(await screen.findByRole('toolbar', { name: 'Ferramentas do editor' }, { timeout: 10_000 })).toBeInTheDocument()
     expect(useNoteStore.getState().notes).toEqual([])
   })
 
