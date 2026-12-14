@@ -114,3 +114,55 @@ Uma incompatibilidade crítica de segurança, integridade ou licença não poder
 Recomendação provisória: **preferir Tiptap na próxima decisão de produto**, pelo menor custo isolado e abertura mais rápida medidos, mantendo BlockNote funcional como referência/alternativa. Isso não é uma afirmação de latência em produção. O proprietário precisa avaliar a experiência e aceitar a manutenção própria de toolbar, menu e extensões. Nenhum editor deve ser adotado definitivamente nem conectado à persistência até aprovação.
 
 Pendências: aprovação tecnológica do proprietário; avaliação em dispositivo físico, leitor de tela e teclado virtual; fixtures mais amplas para documentos históricos; inventário final de licenças para a distribuição planejada; decisão da biblioteca antes da AN.8. As duas demonstrações são temporárias e não configuram seleção persistente pelo usuário.
+
+## Atualização AN.7.3 — equivalência e nova comparação
+
+**Data da execução:** 13 de dezembro de 2026. Os dois protótipos e seus adaptadores foram preservados. A prova continua sem integração remota ou persistência demonstrativa. Os pacotes de destaque de sintaxe não foram instalados: o metadado do pacote não estava em cache local e a consulta ao registro npm não respondeu no ambiente. Portanto, não há custo medido de syntax highlighting, e o recurso permanece fora dos dois protótipos para não comparar funcionalidades desiguais.
+
+### Problemas observados e correções
+
+| Problema | Causa comprovada | Correção | Evidência / regressão | Estado |
+| --- | --- | --- | --- | --- |
+| Tiptap sem marcadores e numeração | O DOM gerado era `<ul>` e `<ol>` sem `data-type`; as regras CSS selecionavam atributos inexistentes, e o reset do Tailwind retirava os marcadores. | Regras aplicadas aos elementos semânticos realmente gerados; os itens são `list-item`, com recuo e níveis aninhados. | Teste Playwright verifica `<ul>`, `<ol>`, contagem de itens, `list-style-type` calculado e continuidade/undo da lista. | Corrigido e direcionado aprovado. |
+| Checklist desalinhado / estilo sem estado | A estrutura do plugin renderiza label + input ao lado de um contêiner de texto separado; as regras antigas não selecionavam esse HTML. | Grid de duas colunas, alvo de 44 px, checkbox alinhado ao topo, `accent-color` Emerald e conteúdo marcado tachado; label acessível localizada para pt-BR. | Playwright compara a posição do checkbox e texto, cor computada, marcação e undo/redo. | Corrigido e direcionado aprovado. |
+| Seletor de linguagem e cópia não apareciam ao selecionar código | A toolbar lia o cursor durante renderização, mas não assinava atualizações de seleção do Tiptap. | `useEditorState` acompanha a seleção; idioma é alterável sem mudar texto, e a cópia fica habilitada somente em bloco de código. Ambos os editores recebem o seletor com fallback que preserva nomes de linguagem existentes. | E2E Tiptap seleciona código, troca TypeScript→Java e confirma o conteúdo; teste BlockNote cobre operação de cópia. | Corrigido; cobertura de todas as linguagens/propriedades aguarda avaliação continuada. |
+| Blocos de código aparentemente vazios nas capturas anteriores | A documentação anterior não distinguia captura vazia de alteração experimental. O documento sintético atual contém código real; adaptadores também permitem conteúdo vazio. Não foi encontrada perda no round-trip exercitado. | Testes cruzados cobrem texto Java com tabulações/quebras de linha e bloco vazio com idioma explícito, nos dois sentidos BlockNote↔Tiptap. | `tiptapDocumentAdapter.test.ts`, incluindo os dois sentidos NEXUS→editor→NEXUS e conversões entre editores. | Sem perda nos casos testados; documentos manuais antigos não permitem concluir se foram editados durante a demonstração. |
+| Callout do Tiptap destoava e não tinha indicador | O elemento personalizado não apresentava affordance visual correspondente ao BlockNote. | Fundo neutro, borda lateral por tom, espaçamento consistente e ícone informativo. | E2E verifica conteúdo e pseudo-elemento; screenshot desktop. | Corrigido. |
+| Foco parecia borda permanente do editor | Regra `.ProseMirror:focus-visible` desenhava destaque no contorno do editor inteiro quando focado. | Contorno passou a existir somente em foco visível; usa cor misturada com o token primário e raio discreto. | Screenshot gerado na rota Tiptap e teste axe desktop. | Foco permanece visível; escala do contorno ainda merece avaliação do proprietário. |
+| Listas sintéticas exercitavam apenas um item | Documento-base tinha apenas um item por lista, insuficiente para validar sequência e continuação. | Fixture agora contém dois itens em cada lista. | E2E verifica dois itens, marcador decimal, continuação por Enter, undo e redo. | Corrigido. |
+
+### Build isolado e medições atualizadas
+
+Os builds foram gerados da mesma revisão e lockfile, usando `VITE_NOTES_POC_EDITOR=blocknote` ou `tiptap`, em diretórios temporários novos fora do workspace. Não houve alterações de dependências. Os tamanhos gzip abaixo foram calculados por arquivo emitido, não representam transferência HTTP.
+
+| Build isolado | JS emitido bruto / gzip estimado | Chunk exclusivo do editor bruto / gzip | CSS emitido bruto / gzip |
+| --- | ---: | ---: | ---: |
+| BlockNote | 4.983.476 / 1.592.925 bytes | 1.027.391 / 314.081 bytes | 135.231 / 23.773 bytes |
+| Tiptap | 1.212.289 / 377.671 bytes | 429.513 / 134.359 bytes | 69.748 / 13.173 bytes |
+
+Em relação à AN.7.2, o custo emitido cresceu 1.116 B JS e 688 B CSS no build isolado BlockNote; Tiptap cresceu 1.452 B JS e 1.882 B CSS. O chunk do editor subiu 965 B e 1.301 B, respectivamente. Isso é compatível com toolbar e controles de idioma compartilhados, mas a composição específica deve ser interpretada pelos arquivos emitidos; não atribuí crescimento ao syntax highlighting, que não foi adicionado.
+
+No build combinado usado para a validação do produto, Vite emitiu um chunk comum de 348,38 kB (107,49 kB gzip estimados), além de 697,36 kB para BlockNote e 94,94 kB para Tiptap. A denominação do chunk comum segue o módulo de entrada usado pelo bundler e não representa somente a tabela `codeLanguageOptions`. As métricas comparativas de custo intrínseco acima vêm dos builds isolados; o benchmark de rota também mede o que o navegador requisita naquele artefato isolado.
+
+O benchmark utilizou os dois builds isolados, Chromium local, documento sintético comum, viewport 1366×768, APIs de autenticação simuladas e cinco contextos independentes por editor/cenário. Interatividade significa editor visível após abrir a demonstração e 100 ms de estabilização. O cenário limitado desabilitou cache de rede e aplicou CPU 4×, RTT 100 ms e download 1,6 Mbps. A reabertura ocorreu no mesmo contexto, com módulo já carregado. Os valores são amostras locais e não métricas de produção.
+
+| Editor / cenário | Abertura fria, mediana (mín–máx) | JS transferido mediano | CSS transferido mediano | Requisições | Reabertura, mediana (mín–máx) | Requisições novas na reabertura |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BlockNote, sem limitação | 692,7 ms (659,8–834,5) | 314.381 B | 12.989 B | 2 (2–2) | 230,5 ms (211,6–253,6) | 0 |
+| Tiptap, sem limitação | 610,6 ms (582,2–1.034,9) | 134.659 B (máx. 144.570) | 2.389 B | 2 (2–3) | 156,9 ms (149,1–170) | 0 |
+| BlockNote, CPU 4× / RTT 100 ms / 1,6 Mbps | 2.725,3 ms (2.609,8–3.286,9) | 324.280 B | 12.989 B | 3 (3–3) | 389,3 ms (361,3–522,1) | 0 |
+| Tiptap, CPU 4× / RTT 100 ms / 1,6 Mbps | 1.449,5 ms (1.396,4–1.577,4) | 144.570 B | 2.389 B | 3 (3–3) | 229 ms (189,2–503) | 0 |
+
+O custo observado permanece menor no Tiptap: 3.771.187 B menos JS bruto total emitido no build isolado (o chunk específico do editor é 597.878 B menor). No cenário limitado, transferiu 179.710 B menos JavaScript e 10.600 B menos CSS; a mediana de abertura foi 1.275,8 ms menor. É uma comparação deste protótipo e deste servidor, não uma promessa de LCP, INP ou fluidez. O script não mede long tasks nem heap de forma comparável. Sem destaque de sintaxe, o custo adicional não foi estimado.
+
+### Estado funcional, acessibilidade e validação
+
+Os adaptadores mantêm os IDs e a ordem nos quatro sentidos cross-editor exercitados; verificam texto/código vazio e preenchido, idioma explícito, formatação inline, listas e documento. Os testes não tornam equivalentes todos os comandos de teclado, conteúdo colado com formatação, edição em 500 blocos no navegador, leitores de tela reais ou teclado virtual. O conjunto atual continua dependendo de UI personalizada em Tiptap; o BlockNote oferece mais affordances nativas, mas tem bundle significativamente maior.
+
+O teste axe direcionado Tiptap em desktop passou após as correções e verificou lista, checklist e callout. Na execução integral serial abaixo, todos os oito cenários axe passaram, incluindo Bottom Sheets e indicador global de foco. Testes automatizados e captura de viewport não declaram conformidade integral WCAG nem validam dispositivo físico.
+
+**Playwright serial AN.7.3:** 43/44 passaram em 9 min 36 s, sem retries; os oito testes axe passaram. O único cenário reprovado foi `serializa comandos concorrentes e transfere o runtime ao fechar a aba coordenadora`, no qual o histórico ficou em uma sessão em vez das duas esperadas após a segunda expiração, excedendo a espera já definida de 10 s. O cenário FocusRuntime passou em outra execução serial anterior deste refinamento; falhou em duas execuções integrais e não foi corrigido nesta etapa. O teste altera `localStorage` diretamente e espera a próxima sincronização periódica/transferência do Web Lock; a gravação feita pela própria aba não emite evento `storage` nessa mesma aba. A implementação tem tick de 1 s e nova tentativa de liderança a cada 5 s, mas as evidências não determinam se a causa é condição de corrida no runtime ou sincronização/precondição do teste. A limitação permanece aberta; não aumentamos timeout, não adicionamos retries e não alteramos o FocusRuntime. A execução direcionada Tiptap desktop passou em 24,4 s. Falhas anteriores de asserções dos novos testes de lista foram corrigidas com base no comportamento observado (undo agrupa a linha e a digitação); a suíte completa posterior incluiu as correções.
+
+### Decisão provisória
+
+Tiptap segue como candidato preferencial para aprovação do proprietário por menor chunk isolado e menor transferência/tempo mediano de abertura nas duas condições. O resultado não é suficiente para adoção definitiva: a suíte completa deve ser considerada integralmente aprovada somente se todos os testes passarem; syntax highlighting não foi comparado; teclado virtual/dispositivo físico e interação em 500 blocos no browser não foram comprovados; e a avaliação visual final ainda pertence ao proprietário. BlockNote permanece intacto como alternativa. AN.8 não foi iniciada.

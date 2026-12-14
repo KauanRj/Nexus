@@ -486,3 +486,15 @@ reutilizáveis existentes e pontos não compartilhados estiverem claros; e uma
 revisão de acessibilidade dos protótipos confirmar teclado, foco, reflow e
 alternativas a drag. Este documento, sozinho, não valida renderização visual ou
 conformidade WCAG.
+
+## Atualização de equivalência visual AN.7.3
+
+Os dois protótipos usam o mesmo documento e a mesma largura de leitura. No
+Tiptap, listas mantêm marcadores/números visíveis, checklists usam alinhamento
+de duas colunas e estado Emerald, callouts têm ícone informativo e o idioma de
+código é exposto ao selecionar o bloco. O foco do editor só recebe contorno em
+foco visível. A comparação de capturas, testes e limitações está em
+[EDITOR_COMPARISON.md](EDITOR_COMPARISON.md). Destaque de sintaxe não está
+habilitado; a barra de linguagem configura metadado do bloco e não colore o
+código. As capturas em Chromium não substituem avaliação do proprietário em
+dispositivo ou tecnologia assistiva real.

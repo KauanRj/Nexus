@@ -292,3 +292,22 @@ matriz estão em [EDITOR_COMPARISON.md](modules/notes/EDITOR_COMPARISON.md). A
 decisão tecnológica permanece com o proprietário; AN.8 não foi iniciada. O
 relatório comparativo descreve os benchmarks completos e as falhas E2E, sem
 classificar a suíte como integralmente aprovada.
+
+## Equivalência dos editores — AN.7.3
+
+O refinamento corrigiu o CSS de listas do Tiptap (o DOM real não tinha os
+atributos antes selecionados), alinhou checklists, localizou o label acessível,
+padronizou callouts e fez os controles de linguagem/cópia acompanhar a seleção
+do bloco de código. Vitest de cobertura: 192/192, cobertura 88,58% linhas,
+86,10% statements, 80,48% branches e 84,77% funções. Typechecks e ESLint
+passaram. Builds isolados atuais: BlockNote 4.983.476 B JS/135.231 B CSS e
+Tiptap 1.212.289 B JS/69.748 B CSS. No benchmark de cinco amostras, primeira
+abertura sob CPU 4×/RTT 100 ms/1,6 Mbps: 2.725 ms BlockNote e 1.450 ms Tiptap;
+API foi simulada. Ver detalhes, falhas da execução serial, evidências e limites
+em [EDITOR_COMPARISON.md](modules/notes/EDITOR_COMPARISON.md). Playwright serial:
+43/44 em 9 min 36 s; oito axe passaram. A única falha foi a transferência
+concorrente do FocusRuntime, com uma conclusão quando o teste esperava duas após
+expirar o segundo timer. O teste passou em uma rodada e falhou em duas; hipótese
+de sincronização/race permanece sem confirmação, sem ajuste de timeout/retry ou
+alteração do runtime. Nenhum editor foi adotado definitivamente; AN.8 não
+começou. A avaliação final do proprietário continua necessária.

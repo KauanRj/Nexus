@@ -19,6 +19,18 @@ preferencial recomendado para a próxima decisão, principalmente pelo menor
 chunk e abertura medida nesta configuração. Adoção definitiva aguarda avaliação
 visual e aprovação do proprietário; nenhuma integração remota foi iniciada.
 
+**Atualização AN.7.3 — 13/12/2026:** as listas, checklists, controles de código,
+callouts e estilos do Tiptap foram corrigidos e revalidados contra o BlockNote.
+Builds isolados da mesma revisão mediram 4.983.476 B JS/135.231 B CSS para
+BlockNote e 1.212.289 B JS/69.748 B CSS para Tiptap; a abertura fria limitada
+teve medianas de 2.725 ms e 1.450 ms. O Tiptap continua candidato preferencial
+pela evidência de carregamento e permanece com mais UI própria para manutenção.
+Veja os dados completos, limites e estado da suíte na
+[comparação AN.7.3](EDITOR_COMPARISON.md). O highlight de sintaxe não foi
+instalado nem comparado devido à indisponibilidade do registro npm e permanece
+como lacuna de equivalência. A decisão definitiva aguarda aprovação do
+proprietário; nenhum protótipo foi removido e AN.8 não começou.
+
 ## Resumo executivo
 
 Recomendação original da AN.3 para protótipo: **BlockNote**, condicionado à revisão das licenças

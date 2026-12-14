@@ -343,6 +343,21 @@ decisão estão em [EDITOR_COMPARISON.md](modules/notes/EDITOR_COMPARISON.md).
 Essa recomendação não é adoção definitiva. A decisão do proprietário precede a
 AN.8. Backend e persistência local seguem intocados, e a integração remota ainda
 não começou.
+
+## Equivalência AN.7.3
+
+O refinamento funcional e visual dos protótipos está registrado em
+[EDITOR_COMPARISON.md](modules/notes/EDITOR_COMPARISON.md). As listas e checklists
+do Tiptap foram corrigidas; os adapters exercitam conversões cruzadas de
+conteúdo vazio/preenchido e metadados. Tiptap segue como recomendação comparativa
+pela menor emissão e tempo de abertura medido, sem decisão de adoção. O destaque
+de sintaxe não foi comparado por indisponibilidade de consulta/instalação dos
+pacotes e continua como lacuna. A suíte Playwright serial fechou em 43/44: os
+oito axe passaram, mas o teste de transferência concorrente do FocusRuntime
+voltou a observar somente uma conclusão; a causa exata segue não determinada e
+não houve aumento de timeout/retry. A etapa fica parcial enquanto esse teste
+intermitente não for explicado e o proprietário não aprovar a avaliação
+visual/tecnológica. AN.8 permanece bloqueada até decisão explícita sobre editor.
 # Anotações — estado da AN.7
 
 A AN.7 possui um protótipo interativo do editor BlockNote 0.57.1 em
