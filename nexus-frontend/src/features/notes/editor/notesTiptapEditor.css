@@ -42,13 +42,13 @@
 .notes-tiptap-language-label select { min-height: 2.25rem; max-width: 9rem; border: 1px solid var(--tiptap-border); border-radius: .5rem; background: var(--color-surface); padding: .25rem .5rem; color: var(--color-foreground); }
 .notes-tiptap-language-label select:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .notes-tiptap-status { margin: 0; padding: .25rem clamp(1rem, 3vw, 2.5rem); color: var(--color-muted); font-size: .7rem; }
-.notes-tiptap-content { position: relative; min-width: 0; padding: 0 clamp(.5rem, 2vw, 1rem) 3rem; }
+.notes-tiptap-content { position: relative; min-width: 0; padding: 0; }
 .notes-tiptap-content .ProseMirror {
   width: 100%;
   max-width: 860px;
   min-height: 40vh;
   margin: 0 auto;
-  padding: 1rem clamp(.75rem, 3vw, 2rem) 3rem;
+  padding: 1rem clamp(1rem, 3vw, 2.5rem) 2rem;
   border: 0;
   outline: none;
   background: transparent;
@@ -58,11 +58,11 @@
   overflow-wrap: anywhere;
   word-break: normal;
 }
-.notes-tiptap-content .ProseMirror:focus-visible { outline: 1px solid color-mix(in srgb, var(--color-primary) 38%, transparent); outline-offset: -1px; border-radius: .35rem; }
-.notes-tiptap-content .ProseMirror p { margin-block: .55rem; font-size: 1rem; line-height: 1.7; }
-.notes-tiptap-content .ProseMirror h1 { margin-block: 1.2rem .65rem; font-size: clamp(1.625rem, 2.35vw, 2rem); line-height: 1.2; overflow-wrap: anywhere; }
-.notes-tiptap-content .ProseMirror h2 { margin-block: 1rem .55rem; font-size: clamp(1.375rem, 1.9vw, 1.625rem); line-height: 1.25; overflow-wrap: anywhere; }
-.notes-tiptap-content .ProseMirror h3 { margin-block: .85rem .45rem; font-size: clamp(1.125rem, 1.55vw, 1.3125rem); line-height: 1.3; overflow-wrap: anywhere; }
+.notes-tiptap-content .ProseMirror:focus-visible { outline: none; box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--color-primary) 55%, transparent); }
+.notes-tiptap-content .ProseMirror p { margin-block: .2rem; font-family: var(--font-sans, "DM Sans", sans-serif); font-size: 1rem; line-height: 1.65; }
+.notes-tiptap-content .ProseMirror h1 { margin-block: .8rem .2rem; font-family: var(--font-heading, "Manrope", sans-serif); font-size: clamp(1.625rem, 2.35vw, 2rem); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.notes-tiptap-content .ProseMirror h2 { margin-block: .65rem .2rem; font-family: var(--font-heading, "Manrope", sans-serif); font-size: clamp(1.375rem, 1.9vw, 1.625rem); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.notes-tiptap-content .ProseMirror h3 { margin-block: .5rem .2rem; font-family: var(--font-heading, "Manrope", sans-serif); font-size: clamp(1.125rem, 1.55vw, 1.3125rem); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .notes-tiptap-content .ProseMirror ul:not([data-type="taskList"]) { list-style: disc; }
 .notes-tiptap-content .ProseMirror ol { list-style: decimal; }
 .notes-tiptap-content .ProseMirror ul[data-type="taskList"] { list-style: none; padding-inline-start: 0; }
@@ -76,22 +76,22 @@
 .notes-tiptap-content .ProseMirror li[data-type="taskItem"] > label > input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--color-primary); }
 .notes-tiptap-content .ProseMirror li[data-type="taskItem"] > div { grid-column: 2; grid-row: 1; min-width: 0; padding-block: .42rem; }
 .notes-tiptap-content .ProseMirror li[data-type="taskItem"][data-checked="true"] > div { color: var(--color-muted); text-decoration: line-through; }
-.notes-tiptap-content .ProseMirror li p { margin-block: .25rem; }
+.notes-tiptap-content .ProseMirror li p { margin-block: .2rem; }
 .notes-tiptap-content .ProseMirror li[data-type="taskItem"] { list-style: none; }
 .notes-tiptap-content input[type="checkbox"] { width: 24px !important; height: 24px !important; min-width: 24px; min-height: 24px; accent-color: var(--color-primary); }
 .notes-tiptap-content label:has(> input[type="checkbox"]) { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; cursor: pointer; }
-.notes-tiptap-content .ProseMirror blockquote { margin: .8rem 0; padding: .3rem 1rem; border-left: 3px solid var(--color-primary); color: var(--color-muted); }
-.notes-tiptap-content .ProseMirror [data-nexus-callout] { display: flex; width: 100%; min-width: 0; align-items: flex-start; gap: .75rem; margin-block: .8rem; padding: .75rem 1rem; border: 1px solid var(--color-border); border-left: 3px solid var(--color-primary); border-radius: .625rem; background: color-mix(in srgb, var(--color-surface) 72%, transparent); overflow-wrap: anywhere; }
+.notes-tiptap-content .ProseMirror blockquote { margin: .2rem 0; padding: .1rem 1rem; border-left: 2px solid var(--color-primary); color: var(--color-muted); line-height: 1.65; }
+.notes-tiptap-content .ProseMirror [data-nexus-callout] { display: flex; width: 100%; min-width: 0; align-items: flex-start; gap: .65rem; margin-block: 0; padding: .55rem .8rem; border: 1px solid var(--color-border); border-left: 2px solid var(--color-primary); border-radius: .625rem; background: color-mix(in srgb, var(--color-surface) 72%, transparent); line-height: 1.65; overflow-wrap: anywhere; }
 .notes-tiptap-content .ProseMirror [data-nexus-callout]::before { flex: none; color: var(--color-accent); content: "ⓘ"; }
 .notes-tiptap-content .ProseMirror [data-nexus-callout][data-tone="warning"] { border-left-color: #fbbf24; }
 .notes-tiptap-content .ProseMirror [data-nexus-callout][data-tone="success"] { border-left-color: #34d399; }
 .notes-tiptap-content .ProseMirror [data-nexus-callout][data-tone="danger"] { border-left-color: #fb7185; }
-.notes-tiptap-content .ProseMirror hr { margin-block: 1.4rem; border: 0; border-top: 1px solid var(--tiptap-border); }
-.notes-tiptap-content .ProseMirror pre { max-width: 100%; overflow-x: auto; padding: 1rem; border: 1px solid var(--tiptap-border); border-radius: .65rem; background: var(--tiptap-surface); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; tab-size: 2; }
+.notes-tiptap-content .ProseMirror hr { margin-block: .6rem; border: 0; border-top: 1px solid var(--tiptap-border); }
+.notes-tiptap-content .ProseMirror pre { max-width: 100%; overflow-x: auto; padding: .65rem .8rem; border: 1px solid var(--tiptap-border); border-radius: .65rem; background: var(--tiptap-surface); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; tab-size: 2; }
 .notes-tiptap-content .ProseMirror code { padding: .08rem .25rem; border-radius: .25rem; background: color-mix(in srgb, var(--tiptap-surface) 75%, transparent); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .notes-tiptap-content .ProseMirror pre code { padding: 0; background: transparent; }
 .notes-tiptap-content .ProseMirror a { color: var(--color-accent); text-decoration: underline; text-underline-offset: .15em; }
-.notes-tiptap-content .ProseMirror p.is-editor-empty:first-child::before { float: left; height: 0; color: var(--color-muted); content: attr(data-placeholder); pointer-events: none; }
+.notes-tiptap-content .ProseMirror .is-empty::before { float: left; height: 0; color: var(--color-muted); content: attr(data-placeholder); font-style: italic; font-weight: 400; pointer-events: none; }
 .notes-tiptap-popover { position: absolute; top: .4rem; left: 50%; z-index: 10; width: min(100%, 24rem); max-height: min(55dvh, 24rem); transform: translateX(-50%); overflow: auto; margin: 0; border: 1px solid var(--tiptap-border); border-radius: .8rem; background: var(--color-surface); box-shadow: 0 12px 32px rgb(0 0 0 / 30%); }
 .notes-tiptap-command-menu { max-height: inherit; overflow: auto; padding: .35rem; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-muted) 48%, transparent) transparent; }
 .notes-tiptap-command-menu button { display: flex; width: 100%; min-height: 3rem; align-items: center; gap: .7rem; border-radius: .55rem; padding: .45rem .65rem; text-align: left; }
@@ -109,8 +109,7 @@
   .notes-tiptap-toolgroup { gap: 0; }
   .notes-tiptap-toolgroup button { min-width: 2.75rem; min-height: 2.75rem; }
   .notes-tiptap-divider { margin-inline: 0; }
-  .notes-tiptap-content { padding-inline: 0; }
-  .notes-tiptap-content .ProseMirror { min-height: 55vh; padding: .85rem .9rem 4rem; }
+  .notes-tiptap-content .ProseMirror { min-height: 55vh; padding: .75rem 1rem 2rem; }
   .notes-tiptap-content .ProseMirror h1 { font-size: 1.625rem; }
   .notes-tiptap-content .ProseMirror h2 { font-size: 1.375rem; }
   .notes-tiptap-content .ProseMirror h3 { font-size: 1.125rem; }

@@ -493,3 +493,103 @@ test('demonstra o Tiptap em mobile, com comandos acessíveis e dados locais inta
   expect(await page.evaluate(() => localStorage.getItem('nexus_notes'))).toBe(original)
   await page.screenshot({ path: 'test-results/an72-tiptap-mobile-last-block.png', fullPage: false })
 })
+
+test('Tiptap mostra placeholder somente no bloco vazio selecionado e permite digitar código vazio', async ({ page }) => {
+  await signInToNotesTest(page)
+  await page.goto('/notes')
+  await page.getByRole('button', { name: /Experimentar Tiptap/ }).click()
+  const content = page.locator('.notes-tiptap-content .ProseMirror')
+  await expect(content).toBeVisible()
+
+  const lastParagraph = content.locator('p').last()
+  await lastParagraph.click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.press('Enter')
+  const emptyCurrentBlock = content.locator('.is-empty[data-placeholder]')
+  await expect(emptyCurrentBlock).toHaveCount(1)
+  const placeholderStyle = await emptyCurrentBlock.evaluate((node) => ({
+    content: getComputedStyle(node, '::before').content,
+    color: getComputedStyle(node, '::before').color,
+    style: getComputedStyle(node, '::before').fontStyle,
+  }))
+  expect(placeholderStyle.content).toContain('Digite um texto ou pressione / para inserir um bloco...')
+  expect(placeholderStyle.color).not.toBe('rgba(0, 0, 0, 0)')
+  expect(placeholderStyle.style).toBe('italic')
+  await page.keyboard.type('rascunho')
+  await expect(emptyCurrentBlock).toHaveCount(0)
+  for (let index = 0; index < 'rascunho'.length; index += 1) await page.keyboard.press('Backspace')
+  await expect(content.locator('.is-empty[data-placeholder]')).toHaveCount(1)
+
+  await page.keyboard.type('/')
+  await expect(page.getByRole('listbox', { name: 'Comandos de bloco' })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('button', { name: 'Inserir bloco' }).click()
+  await page.getByRole('option', { name: /^Código/ }).click()
+  const code = content.locator('pre').last()
+  await expect(code).toBeVisible()
+  const selector = page.getByRole('combobox', { name: 'Linguagem do código' })
+  await expect(selector).toHaveValue('text')
+  await expect(page.getByRole('button', { name: 'Copiar código do bloco selecionado' })).toBeEnabled()
+  await code.click()
+  await page.keyboard.type('  const answer = 42;\n\treturn answer;')
+  await expect(code).toContainText('const answer = 42;')
+  await expect(code).toContainText('return answer;')
+  expect(await code.evaluate((node) => getComputedStyle(node).whiteSpace)).toBe('pre')
+  expect(await page.locator('.notes-tiptap-content .ProseMirror').evaluate((node) => node.textContent)).not.toContain('Digite um texto ou pressione / para inserir um bloco...')
+})
+
+test('registra capturas equivalentes dos dois editores em desktop e mobile', async ({ page }) => {
+  await signInToNotesTest(page)
+
+  async function capture(editor: 'blocknote' | 'tiptap', viewport: { width: number; height: number }, screenshot: string) {
+    await page.setViewportSize(viewport)
+    await page.goto('/notes')
+    await page.getByRole('button', { name: editor === 'blocknote' ? /Experimentar BlockNote/ : /Experimentar Tiptap/ }).click()
+    const scroller = page.locator('.notes-scroll-area').last()
+    if (editor === 'blocknote') {
+      const body = page.locator('.bn-editor[contenteditable="true"]').first()
+      await expect(body).toBeVisible()
+      await scroller.evaluate((node) => { node.scrollTop = 0 })
+      await body.focus()
+      const heading = page.locator('.bn-block-content[data-content-type="heading"] > .bn-inline-content').first()
+      const headingSizes = await page.locator('.bn-block-content[data-content-type="heading"] > .bn-inline-content').evaluateAll((nodes) => nodes.slice(0, 3).map((node) => Number.parseFloat(getComputedStyle(node).fontSize)))
+      const paragraph = page.locator('.bn-block-content[data-content-type="paragraph"] > .bn-inline-content').first()
+      return { headingSize: await heading.evaluate((node) => getComputedStyle(node).fontSize), headingSizes, headingWeight: await heading.evaluate((node) => getComputedStyle(node).fontWeight), paragraphSize: await paragraph.evaluate((node) => getComputedStyle(node).fontSize), paragraphLineHeight: await paragraph.evaluate((node) => getComputedStyle(node).lineHeight), capture: () => page.screenshot({ path: screenshot, fullPage: false }) }
+    }
+    const body = page.locator('.notes-tiptap-content .ProseMirror')
+    await expect(body).toBeVisible()
+    await scroller.evaluate((node) => { node.scrollTop = 0 })
+    await body.focus()
+    const heading = body.locator('h1').first()
+    const headingSizes = await body.locator('h1, h2, h3').evaluateAll((nodes) => nodes.slice(0, 3).map((node) => Number.parseFloat(getComputedStyle(node).fontSize)))
+    const paragraph = body.locator('p').first()
+    return { headingSize: await heading.evaluate((node) => getComputedStyle(node).fontSize), headingSizes, headingWeight: await heading.evaluate((node) => getComputedStyle(node).fontWeight), paragraphSize: await paragraph.evaluate((node) => getComputedStyle(node).fontSize), paragraphLineHeight: await paragraph.evaluate((node) => getComputedStyle(node).lineHeight), capture: () => page.screenshot({ path: screenshot, fullPage: false }) }
+  }
+
+  const desktopBlockNote = await capture('blocknote', { width: 1366, height: 900 }, 'test-results/an73-blocknote-desktop.png')
+  await desktopBlockNote.capture()
+  const desktopTiptap = await capture('tiptap', { width: 1366, height: 900 }, 'test-results/an73-tiptap-desktop.png')
+  await desktopTiptap.capture()
+  expect(desktopBlockNote.headingSize).toBe('32px')
+  expect(desktopTiptap.headingSizes).toEqual(desktopBlockNote.headingSizes)
+  desktopBlockNote.headingSizes.forEach((size, index) => expect(size).toBeCloseTo([32, 26, 21][index]!, 0))
+  expect(desktopTiptap.headingSize).toBe(desktopBlockNote.headingSize)
+  expect(desktopTiptap.headingWeight).toBe(desktopBlockNote.headingWeight)
+  expect(desktopBlockNote.paragraphSize).toBe('16px')
+  expect(desktopTiptap.paragraphSize).toBe(desktopBlockNote.paragraphSize)
+  expect(desktopTiptap.paragraphLineHeight).toBe(desktopBlockNote.paragraphLineHeight)
+
+  const mobileBlockNote = await capture('blocknote', { width: 390, height: 844 }, 'test-results/an73-blocknote-mobile.png')
+  await mobileBlockNote.capture()
+  const mobileTiptap = await capture('tiptap', { width: 390, height: 844 }, 'test-results/an73-tiptap-mobile.png')
+  await mobileTiptap.capture()
+  expect(mobileBlockNote.headingSize).toBe('26px')
+  expect(mobileTiptap.headingSizes).toEqual(mobileBlockNote.headingSizes)
+  mobileBlockNote.headingSizes.forEach((size, index) => expect(size).toBeCloseTo([26, 22, 18][index]!, 0))
+  expect(mobileTiptap.headingSize).toBe(mobileBlockNote.headingSize)
+  expect(mobileTiptap.headingWeight).toBe(mobileBlockNote.headingWeight)
+  expect(mobileBlockNote.paragraphSize).toBe('16px')
+  expect(mobileTiptap.paragraphSize).toBe(mobileBlockNote.paragraphSize)
+  expect(mobileTiptap.paragraphLineHeight).toBe(mobileBlockNote.paragraphLineHeight)
+})

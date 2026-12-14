@@ -65,6 +65,16 @@ describe('adaptador Tiptap do documento NEXUS', () => {
     expect(fromBlockNoteDocument(toBlockNoteDocument(fromTiptapDocument(toTiptapDocument(codeDocuments))))).toEqual(codeDocuments)
   })
 
+  it('não serializa os atributos visuais do placeholder do editor', () => {
+    const emptyParagraph = fromTiptapDocument({ type: 'doc', content: [{
+      type: 'paragraph',
+      attrs: { nexusId: 'empty-block', placeholder: 'Digite um texto ou pressione / para inserir um bloco...' },
+      content: [],
+    }] })
+    expect(emptyParagraph).toEqual({ blocks: [{ id: 'empty-block', type: 'paragraph', content: null }] })
+    expect(JSON.stringify(emptyParagraph)).not.toContain('Digite um texto')
+  })
+
   it('rejeita tipos desconhecidos, IDs ausentes, links ou marks incompatíveis', () => {
     expect(() => fromTiptapDocument({ type: 'doc', content: [{ type: 'image', attrs: { nexusId: 'img' } }] })).toThrow(/sem suporte/)
     expect(() => fromTiptapDocument({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x', marks: [{ type: 'highlight' }] }] }] })).toThrow(/Identificador/)

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { ListKit } from '@tiptap/extension-list'
+import { Placeholder } from '@tiptap/extensions'
 import { Extension, Node } from '@tiptap/core'
 import { Fragment } from '@tiptap/pm/model'
 import { Plugin } from '@tiptap/pm/state'
@@ -55,6 +56,12 @@ const extensions = [
     taskItem: { nested: true, HTMLAttributes: { 'data-type': 'taskItem' }, a11y: { checkboxLabel: (node) => `Marcar tarefa: ${node.textContent || 'item vazio'}` } },
     taskList: { HTMLAttributes: { 'aria-label': 'Lista de verificação', 'data-type': 'taskList' } },
   }),
+  Placeholder.configure({
+    placeholder: 'Digite um texto ou pressione / para inserir um bloco...',
+    showOnlyCurrent: true,
+    includeChildren: true,
+    emptyNodeClass: 'is-empty',
+  }),
   NoteAttributes,
   NexusCallout,
 ]
@@ -81,7 +88,7 @@ export function NotesTiptapEditor({ document, onChange }: { document: NoteDocume
   const [selectedCommand, setSelectedCommand] = useState(0)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [feedback, setFeedback] = useState('Rascunho Tiptap — não salvo na conta nem nas notas locais.')
-  const editor = useEditor({ extensions, content: initial, immediatelyRender: false, editorProps: { attributes: { 'aria-label': 'Conteúdo demonstrativo Tiptap', 'data-placeholder': 'Digite um texto ou pressione / para inserir um bloco…' } }, onUpdate: ({ editor: current }) => {
+  const editor = useEditor({ extensions, content: initial, immediatelyRender: false, editorProps: { attributes: { 'aria-label': 'Conteúdo demonstrativo Tiptap' } }, onUpdate: ({ editor: current }) => {
     try { onChange(noteDocumentSchema.parse(fromTiptapDocument(current.getJSON()))); setFeedback('Rascunho Tiptap — não salvo na conta nem nas notas locais.') }
     catch (error) { setFeedback(error instanceof Error ? `Conteúdo não representável pelo contrato atual: ${error.message}` : 'Conteúdo não representável pelo contrato atual.') }
     const { $from } = current.state.selection

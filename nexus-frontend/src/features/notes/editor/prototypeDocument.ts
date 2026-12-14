@@ -31,6 +31,7 @@ export function getPrototypeDocument(): NoteDocument {
     content: 'Título demonstrativo extenso para validar a quebra de linha e o reflow em telas pequenas sem cortar o conteúdo',
     properties: { level: 2 },
   })
+  document.blocks.push({ id: 'demo-section-heading', type: 'heading', content: 'Título de seção', properties: { level: 3 } })
   for (let index = 1; index <= 32; index += 1) {
     document.blocks.push({
       id: `demo-long-paragraph-${index}`,

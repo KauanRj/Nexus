@@ -42,7 +42,7 @@ function PortugueseCommandsMenu({ items, selectedIndex, onItemClick }: Suggestio
 
 export function NotesBlockEditor({ document, onChange }: { document: NoteDocument; onChange: (document: NoteDocument) => void }) {
   const initialContent = useMemo(() => toBlockNoteDocument(document), [document])
-  const editor = useCreateBlockNote({ schema: noteEditorSchema, initialContent: initialContent as never, dictionary: { ...portugueseDictionary, placeholders: { ...portugueseDictionary.placeholders, default: "Digite um texto ou pressione / para inserir um bloco…" } }, domAttributes: { editor: { 'aria-label': 'Conteúdo da anotação demonstrativa' } } })
+  const editor = useCreateBlockNote({ schema: noteEditorSchema, initialContent: initialContent as never, dictionary: { ...portugueseDictionary, placeholders: { ...portugueseDictionary.placeholders, default: 'Digite um texto ou pressione / para inserir um bloco...' } }, domAttributes: { editor: { 'aria-label': 'Conteúdo da anotação demonstrativa' } } })
   const editorRoot = useRef<HTMLDivElement>(null)
   const [selectedBlockType, setSelectedBlockType] = useState<string>(() => editor.getTextCursorPosition().block.type)
   useEffect(() => {
