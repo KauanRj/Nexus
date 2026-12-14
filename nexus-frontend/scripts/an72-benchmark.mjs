@@ -7,8 +7,8 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const viteCli = path.resolve(path.dirname(require.resolve('vite')), '../../bin/vite.js')
 const builds = [
-  { editor: 'blocknote', outDir: path.join(process.env.TEMP, 'nexus-an72-blocknote'), port: 4184, button: /Experimentar BlockNote/, locator: '.bn-editor' },
-  { editor: 'tiptap', outDir: path.join(process.env.TEMP, 'nexus-an72-tiptap'), port: 4185, button: /Experimentar Tiptap/, locator: '.notes-tiptap-content [contenteditable="true"]' },
+  { editor: 'blocknote', outDir: process.env.NEXUS_AN73_BLOCKNOTE_DIR ?? path.join(process.env.TEMP, 'nexus-an72-blocknote'), port: 4184, button: /Experimentar BlockNote/, locator: '.bn-editor' },
+  { editor: 'tiptap', outDir: process.env.NEXUS_AN73_TIPTAP_DIR ?? path.join(process.env.TEMP, 'nexus-an72-tiptap'), port: 4185, button: /Experimentar Tiptap/, locator: '.notes-tiptap-content [contenteditable="true"]' },
 ]
 
 async function waitForServer(url, process) {

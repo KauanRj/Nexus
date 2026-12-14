@@ -51,6 +51,20 @@ describe('adaptador Tiptap do documento NEXUS', () => {
     expect(fromTiptapDocument(toTiptapDocument(fromBlockNoteDocument(blocknote)))).toEqual(document)
   })
 
+  it('preserva também a travessia Tiptap → NEXUS → BlockNote → NEXUS', () => {
+    const tiptap = toTiptapDocument(document)
+    expect(fromBlockNoteDocument(toBlockNoteDocument(fromTiptapDocument(tiptap)))).toEqual(document)
+  })
+
+  it('preserva blocos de código vazios e preenchidos entre os dois formatos', () => {
+    const codeDocuments = noteDocumentSchema.parse({ blocks: [
+      { id: 'empty-code', type: 'code', content: '', properties: { language: 'java' } },
+      { id: 'filled-code', type: 'code', content: 'class App {\n\tvoid run() {}\n}', properties: { language: 'java' } },
+    ] })
+    expect(fromTiptapDocument(toTiptapDocument(fromBlockNoteDocument(toBlockNoteDocument(codeDocuments))))).toEqual(codeDocuments)
+    expect(fromBlockNoteDocument(toBlockNoteDocument(fromTiptapDocument(toTiptapDocument(codeDocuments))))).toEqual(codeDocuments)
+  })
+
   it('rejeita tipos desconhecidos, IDs ausentes, links ou marks incompatíveis', () => {
     expect(() => fromTiptapDocument({ type: 'doc', content: [{ type: 'image', attrs: { nexusId: 'img' } }] })).toThrow(/sem suporte/)
     expect(() => fromTiptapDocument({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x', marks: [{ type: 'highlight' }] }] }] })).toThrow(/Identificador/)

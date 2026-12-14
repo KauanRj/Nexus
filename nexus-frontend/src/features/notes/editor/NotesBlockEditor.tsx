@@ -4,10 +4,11 @@ import { BlockNoteView } from '@blocknote/ariakit'
 import { insertOrUpdateBlockForSlashMenu } from '@blocknote/core'
 import { pt as portugueseDictionary } from '@blocknote/core/locales'
 import { SuggestionMenu as SuggestionMenuExtension } from '@blocknote/core/extensions'
-import { ArrowDown, ArrowUp, Code2, Heading1, Heading2, Heading3, Info, List, ListOrdered, ListTodo, Minus, Pilcrow, Plus, Quote, Redo2, Trash2, Undo2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Code2, Copy, Heading1, Heading2, Heading3, Info, List, ListOrdered, ListTodo, Minus, Pilcrow, Plus, Quote, Redo2, Trash2, Undo2 } from 'lucide-react'
 import BottomSheet from '../../../shared/components/BottomSheet'
 import { noteEditorSchema } from './noteEditorSchema'
 import { fromBlockNoteDocument, toBlockNoteDocument, type EditorBlock } from './noteDocumentAdapter'
+import { codeLanguageOptions } from './codeLanguageOptions'
 import type { NoteDocument } from './noteDocumentSchema'
 import '@blocknote/ariakit/style.css'
 import './notesBlockEditor.css'
@@ -92,10 +93,13 @@ export function NotesBlockEditor({ document, onChange }: { document: NoteDocumen
   }, [closeMobileCommands, editor])
   const updateSelectedBlock = useCallback(() => setSelectedBlockType(editor.getTextCursorPosition().block.type), [editor])
   const currentBlock = editor.getTextCursorPosition().block as unknown as EditorBlock
+  const selectedIsCodeBlock = currentBlock.type === 'codeBlock'
+  const selectedCodeLanguage = typeof currentBlock.props?.language === 'string' ? currentBlock.props.language : 'text'
 
   return <div ref={editorRoot} className="notes-block-editor" aria-label="Editor de documento demonstrativo">
     <div className="notes-editor-tools" role="toolbar" aria-label="Ferramentas do editor">
       <span className="notes-editor-tools-label">{selectedBlockType === 'codeBlock' ? 'Bloco de código' : 'Bloco selecionado'}</span>
+      {selectedIsCodeBlock && <label className="notes-editor-language-label">Linguagem <select aria-label="Linguagem do código" value={selectedCodeLanguage} onChange={(event) => editor.updateBlock(currentBlock.id, { props: { language: event.target.value } } as never)}>{!codeLanguageOptions.some(({ value }) => value === selectedCodeLanguage) && <option value={selectedCodeLanguage}>{selectedCodeLanguage}</option>}{codeLanguageOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>}
       <div className="notes-editor-tool-group" role="group" aria-label="Ações do bloco selecionado">
         <button type="button" aria-label="Desfazer" title="Desfazer" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.undo()}><Undo2 size={17} aria-hidden="true" /></button>
         <button type="button" aria-label="Refazer" title="Refazer" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.redo()}><Redo2 size={17} aria-hidden="true" /></button>
@@ -104,10 +108,10 @@ export function NotesBlockEditor({ document, onChange }: { document: NoteDocumen
         <button type="button" aria-label="Mover bloco para baixo" title="Mover bloco para baixo" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.moveBlocksDown(editor.getTextCursorPosition().block.id)}><ArrowDown size={17} aria-hidden="true" /></button>
         <button type="button" aria-label="Excluir bloco selecionado" title="Excluir bloco selecionado" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.removeBlocks([editor.getTextCursorPosition().block.id])}><Trash2 size={17} aria-hidden="true" /></button>
         <button type="button" aria-label="Inserir bloco" title="Inserir bloco" onMouseDown={(event) => event.preventDefault()} onClick={openBlockMenu}><Plus size={17} aria-hidden="true" /><span className="notes-editor-insert-label">Inserir bloco</span></button>
-        <button type="button" aria-label="Copiar código do bloco selecionado" title="Copiar código do bloco selecionado" onMouseDown={(event) => event.preventDefault()} onClick={() => {
+        <button type="button" disabled={!selectedIsCodeBlock} aria-label="Copiar código do bloco selecionado" title="Copiar código do bloco selecionado" onMouseDown={(event) => event.preventDefault()} onClick={() => {
           if (currentBlock.type !== 'codeBlock' || typeof currentBlock.content !== 'string') { setFeedback('Posicione o cursor em um bloco de código para copiar.'); return }
           void navigator.clipboard.writeText(currentBlock.content).then(() => setFeedback('Código copiado.')).catch(() => setFeedback('A área de transferência não está disponível neste navegador.'))
-        }}><Code2 size={17} aria-hidden="true" /><span className="notes-editor-copy-label">Copiar código</span></button>
+        }}><Copy size={17} aria-hidden="true" /><span className="notes-editor-copy-label">Copiar código</span></button>
       </div>
       <span role="status" aria-live="polite" className="notes-editor-feedback">{feedback}</span>
     </div>

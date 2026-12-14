@@ -1,14 +1,15 @@
 import { useCallback, useMemo, useState } from 'react'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { ListKit } from '@tiptap/extension-list'
 import { Extension, Node } from '@tiptap/core'
 import { Fragment } from '@tiptap/pm/model'
 import { Plugin } from '@tiptap/pm/state'
-import { ArrowDown, ArrowUp, Bold, CheckSquare, Code2, Heading1, Heading2, Heading3, Info, Italic, Link as LinkIcon, List, ListOrdered, Minus, Pilcrow, Plus, Quote, Redo2, Strikethrough, Trash2, Underline as UnderlineIcon, Undo2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bold, CheckSquare, Code2, Copy, Heading1, Heading2, Heading3, Info, Italic, Link as LinkIcon, List, ListOrdered, Minus, Pilcrow, Plus, Quote, Redo2, Strikethrough, Trash2, Underline as UnderlineIcon, Undo2, X } from 'lucide-react'
 import BottomSheet from '../../../shared/components/BottomSheet'
 import { noteDocumentSchema, type NoteDocument } from './noteDocumentSchema'
 import { fromTiptapDocument, toTiptapDocument } from './tiptapDocumentAdapter'
+import { codeLanguageOptions } from './codeLanguageOptions'
 import './notesTiptapEditor.css'
 
 const NoteAttributes = Extension.create({
@@ -50,7 +51,10 @@ const extensions = [
     if (url.startsWith('//')) return false
     try { return ['http:', 'https:', 'mailto:'].includes(new URL(url, window.location.origin).protocol) } catch { return false }
   } } }),
-  ListKit.configure({ taskItem: { nested: true }, taskList: { HTMLAttributes: { 'aria-label': 'Lista de verificação' } } }),
+  ListKit.configure({
+    taskItem: { nested: true, HTMLAttributes: { 'data-type': 'taskItem' }, a11y: { checkboxLabel: (node) => `Marcar tarefa: ${node.textContent || 'item vazio'}` } },
+    taskList: { HTMLAttributes: { 'aria-label': 'Lista de verificação', 'data-type': 'taskList' } },
+  }),
   NoteAttributes,
   NexusCallout,
 ]
@@ -85,6 +89,11 @@ export function NotesTiptapEditor({ document, onChange }: { document: NoteDocume
     const match = text.match(/(?:^|\s)\/([^\s/]*)$/)
     setSlash(match ? { from: current.state.selection.from - match[1]!.length - 1, query: match[1]!, source: 'typed' } : null)
   } }, [])
+  const selectedCode = useEditorState({ editor, selector: ({ editor: current }) => {
+    if (!current) return { isCodeBlock: false, language: 'text' }
+    const parent = current.state.selection.$from.parent
+    return { isCodeBlock: parent.type.name === 'codeBlock', language: String(parent.attrs.language ?? 'text') }
+  } })
 
   const visibleCommands = useMemo(() => commands.filter((command) => !slash?.query || normalize(`${command.name} ${command.aliases}`).includes(normalize(slash.query))), [slash])
   const activeCommand = Math.min(selectedCommand, Math.max(0, visibleCommands.length - 1))
@@ -114,6 +123,9 @@ export function NotesTiptapEditor({ document, onChange }: { document: NoteDocume
 
   if (!editor) return <div className="notes-tiptap-editor" role="status">Carregando demonstração Tiptap…</div>
   const activeEditor = editor
+  const selectedParent = editor.state.selection.$from.parent
+  const selectedIsCodeBlock = selectedCode?.isCodeBlock ?? false
+  const selectedCodeLanguage = selectedCode?.language ?? 'text'
 
   function operateBlock(action: 'up' | 'down' | 'delete') {
     const { state, view } = activeEditor
@@ -144,7 +156,8 @@ export function NotesTiptapEditor({ document, onChange }: { document: NoteDocume
       <span className="notes-tiptap-divider" aria-hidden="true" />
       <div className="notes-tiptap-toolgroup notes-tiptap-insert" role="group" aria-label="Inserção de blocos"><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().setParagraph().run()} aria-label="Inserir texto"><Pilcrow /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} aria-label="Inserir título 1"><Heading1 /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleBulletList().run()} aria-label="Lista com marcadores"><List /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleOrderedList().run()} aria-label="Lista numerada"><ListOrdered /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().toggleTaskList().run()} aria-label="Inserir checklist"><CheckSquare /></button></div>
       <span className="notes-tiptap-divider" aria-hidden="true" />
-      <div className="notes-tiptap-toolgroup" role="group" aria-label="Ações do bloco"><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => operateBlock('up')} aria-label="Mover bloco para cima"><ArrowUp /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => operateBlock('down')} aria-label="Mover bloco para baixo"><ArrowDown /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => operateBlock('delete')} aria-label="Excluir bloco"><Trash2 /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { editor.commands.focus(); if (window.matchMedia('(max-width: 767px)').matches) setMobileMenuOpen(true); else setSlash({ from: editor.state.selection.from, query: '', source: 'toolbar' }) }} aria-label="Inserir bloco"><Plus /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { const node = editor.state.selection.$from.parent; if (node.type.name !== 'codeBlock') { setFeedback('Posicione o cursor em um bloco de código para copiar.'); return } void navigator.clipboard.writeText(node.textContent).then(() => setFeedback('Código copiado.')).catch(() => setFeedback('A área de transferência não está disponível neste navegador.')) }} aria-label="Copiar código"><Code2 /></button></div>
+      {selectedIsCodeBlock && <label className="notes-tiptap-language-label">Linguagem <select aria-label="Linguagem do código" value={selectedCodeLanguage} onChange={(event) => editor.chain().focus().updateAttributes('codeBlock', { language: event.target.value }).run()}>{!codeLanguageOptions.some(({ value }) => value === selectedCodeLanguage) && <option value={selectedCodeLanguage}>{selectedCodeLanguage}</option>}{codeLanguageOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>}
+      <div className="notes-tiptap-toolgroup" role="group" aria-label="Ações do bloco"><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => operateBlock('up')} aria-label="Mover bloco para cima"><ArrowUp /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => operateBlock('down')} aria-label="Mover bloco para baixo"><ArrowDown /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => operateBlock('delete')} aria-label="Excluir bloco"><Trash2 /></button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { editor.commands.focus(); if (window.matchMedia('(max-width: 767px)').matches) setMobileMenuOpen(true); else setSlash({ from: editor.state.selection.from, query: '', source: 'toolbar' }) }} aria-label="Inserir bloco"><Plus /></button><button type="button" disabled={!selectedIsCodeBlock} onMouseDown={(event) => event.preventDefault()} onClick={() => { if (!selectedIsCodeBlock) return; void navigator.clipboard.writeText(selectedParent.textContent).then(() => setFeedback('Código copiado.')).catch(() => setFeedback('A área de transferência não está disponível neste navegador.')) }} aria-label="Copiar código do bloco selecionado" title="Copiar código do bloco selecionado"><Copy /></button></div>
     </div>
     <p className="notes-tiptap-status" role="status" aria-live="polite">{feedback}</p>
     <div className="notes-tiptap-content" onKeyDownCapture={(event) => {
