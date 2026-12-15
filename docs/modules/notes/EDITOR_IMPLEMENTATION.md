@@ -176,8 +176,9 @@ O teste mantém prova de que o texto do placeholder não é serializado.
 88,58% linhas, 86,10% statements, 80,48% branches e 84,77% funções. Playwright
 serial Chromium: 47/47 em 5,6 min, sem retries; os oito cenários axe passaram.
 Build: 1.373.217 B JS e 74.366 B CSS; chunk máximo do editor 550.231 B (gzip
-indicado pelo build: 167,61 kB). Contra a baseline da etapa, o chunk do editor
-cresceu 644 B e o CSS total 125 B; permanece o aviso Vite acima de 500 kB.
+indicado pelo build: 167,61 kB). Contra a baseline da etapa, JavaScript total
+cresceu 933 B, chunk do editor 644 B e CSS total 125 B; permanece o aviso Vite
+acima de 500 kB.
 Nenhuma dependência foi adicionada. Avisos desta rodada: preload do Vite,
 `NO_COLOR` junto de `FORCE_COLOR` e Motion com Reduced Motion; nenhum teste da
 execução final falhou. A inspeção ampliada das rotas foi feita por navegação
