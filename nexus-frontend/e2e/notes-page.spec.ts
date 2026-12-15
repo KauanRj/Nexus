@@ -431,9 +431,12 @@ test('demonstra o Tiptap em mobile, com comandos acessíveis e dados locais inta
   expect(sheetBox).not.toBeNull()
   expect(sheetBox!.x).toBeGreaterThanOrEqual(0)
   expect(sheetBox!.x + sheetBox!.width).toBeLessThanOrEqual(390)
-  // Playwright reports fractional CSS pixels; tolerate less than one physical
-  // subpixel of rounding while still catching any visibly clipped sheet.
-  expect(sheetBox!.y + sheetBox!.height).toBeLessThanOrEqual(845)
+  // Wait for the existing entry animation to reach its final geometry, then
+  // assert the actual sheet remains inside the mobile viewport.
+  await expect.poll(async () => {
+    const box = await sheet.boundingBox()
+    return box ? box.y + box.height : Number.POSITIVE_INFINITY
+  }).toBeLessThanOrEqual(845)
   await page.screenshot({ path: 'test-results/an72-tiptap-mobile-menu.png', fullPage: false })
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
   expect(axe.violations).toEqual([])
@@ -460,6 +463,16 @@ test('Tiptap mostra placeholder somente no bloco vazio selecionado e permite dig
   await page.keyboard.press('Enter')
   const emptyCurrentBlock = content.locator('.is-empty[data-placeholder]')
   await expect(emptyCurrentBlock).toHaveCount(1)
+  const emptyGeometry = await emptyCurrentBlock.evaluate((node) => {
+    const element = node as HTMLElement
+    const rect = element.getBoundingClientRect()
+    const caretLine = element.querySelector('br.ProseMirror-trailingBreak')?.getBoundingClientRect()
+    return { top: rect.top, lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight), height: rect.height, caretTop: caretLine?.top ?? null, nextTop: element.nextElementSibling?.getBoundingClientRect().top ?? null }
+  })
+  expect(emptyGeometry.caretTop).not.toBeNull()
+  expect(emptyGeometry.caretTop!).toBeGreaterThanOrEqual(emptyGeometry.top - 1)
+  expect(emptyGeometry.caretTop!).toBeLessThanOrEqual(emptyGeometry.top + emptyGeometry.lineHeight * 0.6)
+  if (emptyGeometry.nextTop !== null) expect(emptyGeometry.top + emptyGeometry.height).toBeLessThanOrEqual(emptyGeometry.nextTop + 1)
   const placeholderStyle = await emptyCurrentBlock.evaluate((node) => ({
     content: getComputedStyle(node, '::before').content,
     color: getComputedStyle(node, '::before').color,
@@ -496,6 +509,157 @@ test('Tiptap mostra placeholder somente no bloco vazio selecionado e permite dig
   await expect(codeBlock.getByRole('status')).toContainText('Código copiado.')
   expect(await code.evaluate((node) => getComputedStyle(node).whiteSpace)).toBe('pre')
   expect(await page.locator('.notes-tiptap-content .ProseMirror').evaluate((node) => node.textContent)).not.toContain('Digite um texto ou pressione / para inserir um bloco...')
+})
+
+test('placeholders vazios usam texto contextual e mantêm cursor na primeira linha', async ({ page }) => {
+  await signInToNotesTest(page)
+  await page.goto('/notes')
+  await page.getByRole('button', { name: /Experimentar editor/ }).click()
+  const content = page.locator('.notes-tiptap-content .ProseMirror')
+  await expect(content).toBeVisible()
+  await page.setViewportSize({ width: 320, height: 568 })
+  await content.locator('p').last().scrollIntoViewIfNeeded()
+
+  await content.locator('p').last().click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.press('Enter')
+  const empty = content.locator('.is-empty[data-placeholder]').last()
+  await expect(empty).toHaveAttribute('data-placeholder', 'Digite um texto ou pressione / para inserir um bloco...')
+  const paragraphMetrics = await empty.evaluate((node) => {
+    const element = node as HTMLElement
+    const rect = element.getBoundingClientRect()
+    const caretLine = element.querySelector('br.ProseMirror-trailingBreak')?.getBoundingClientRect()
+    const style = getComputedStyle(element)
+    return { top: rect.top, bottom: rect.bottom, caretTop: caretLine?.top ?? null, nextTop: element.nextElementSibling?.getBoundingClientRect().top ?? null, lineHeight: Number.parseFloat(style.lineHeight) }
+  })
+  expect(paragraphMetrics.caretTop).not.toBeNull()
+  expect(paragraphMetrics.caretTop!).toBeGreaterThanOrEqual(paragraphMetrics.top - 1)
+  expect(paragraphMetrics.caretTop!).toBeLessThanOrEqual(paragraphMetrics.top + paragraphMetrics.lineHeight * 0.6)
+  expect(paragraphMetrics.bottom - paragraphMetrics.top).toBeGreaterThanOrEqual(paragraphMetrics.lineHeight * 2 - 1)
+  if (paragraphMetrics.nextTop !== null) expect(paragraphMetrics.bottom).toBeLessThanOrEqual(paragraphMetrics.nextTop + 1)
+  await empty.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: 'test-results/an73b-empty-paragraph-placeholder-mobile.png' })
+  await page.keyboard.type('Início')
+  await expect(empty).toHaveCount(0)
+  expect(await content.evaluate((node) => node.textContent)).not.toContain('Digite um texto ou pressione / para inserir um bloco...')
+  for (let index = 0; index < 'Início'.length; index += 1) await page.keyboard.press('Backspace')
+  await expect(content.locator('.is-empty[data-placeholder]').last()).toHaveAttribute('data-placeholder', 'Digite um texto ou pressione / para inserir um bloco...')
+
+  const insert = async (commandName: RegExp, targetSelector: string, expectedPlaceholder: string, screenshotName: string) => {
+    await page.getByRole('button', { name: 'Inserir bloco' }).click()
+    await page.getByRole('button', { name: commandName }).click()
+    const current = content.locator(targetSelector).last()
+    await current.click({ position: { x: 2, y: 2 } })
+    await expect(current).toHaveAttribute('data-placeholder', expectedPlaceholder)
+    const measurement = await current.evaluate((node) => {
+      const element = node as HTMLElement
+      const rect = element.getBoundingClientRect()
+      const caretLine = element.querySelector('br.ProseMirror-trailingBreak')?.getBoundingClientRect()
+      return { top: rect.top, lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight), caretTop: caretLine?.top ?? null }
+    })
+    expect(measurement.caretTop).not.toBeNull()
+    expect(measurement.caretTop!).toBeGreaterThanOrEqual(measurement.top - 1)
+    expect(measurement.caretTop!).toBeLessThanOrEqual(measurement.top + measurement.lineHeight * 0.6)
+    await current.scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `test-results/an73b-empty-${screenshotName}.png`, fullPage: false })
+    if (screenshotName !== 'callout') await page.keyboard.press('Control+z')
+  }
+
+  await insert(/^Título 1/, 'h1', 'Título 1', 'heading')
+  await insert(/^Lista com marcadores/, 'ul:not([data-type="taskList"]) li p', 'Digite um item...', 'bullets')
+  await insert(/^Lista numerada/, 'ol li p', 'Digite um item...', 'numbered')
+  await insert(/^Checklist/, 'ul[data-type="taskList"] li p', 'Digite uma tarefa...', 'checklist')
+  await insert(/^Citação/, 'blockquote p', 'Digite uma citação...', 'quote')
+  await insert(/^Código/, '.notes-code-block code', 'Digite seu código...', 'code')
+  await insert(/^Aviso/, 'aside[data-nexus-callout]', 'Digite uma informação...', 'callout')
+})
+
+test('seções de Anotações ocupam full bleed e comunicam ações indisponíveis', async ({ page }) => {
+  await signInToNotesTest(page)
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/notes')
+  const navigateNotesRoute = async (route: string) => {
+    await page.evaluate((nextRoute) => {
+      window.history.pushState({}, '', nextRoute)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    }, route)
+  }
+
+  const primarySections = ['', 'recent', 'favorites', 'pinned']
+  for (const section of primarySections) {
+    const route = section ? `/notes/${section}` : '/notes'
+    if (section) await navigateNotesRoute(route)
+    const notesLayout = page.locator('section[aria-labelledby="notes-page-title"]')
+    await expect(notesLayout).toBeVisible()
+    const bounds = await page.evaluate(() => {
+      const main = document.querySelector('#dashboard-main')!.getBoundingClientRect()
+      const notes = document.querySelector('section[aria-labelledby="notes-page-title"]')!.getBoundingClientRect()
+      return { main: { x: main.x, y: main.y, width: main.width, height: main.height }, notes: { x: notes.x, y: notes.y, width: notes.width, height: notes.height } }
+    })
+    expect(bounds.notes.x).toBe(bounds.main.x)
+    expect(bounds.notes.y).toBe(bounds.main.y)
+    expect(bounds.notes.width).toBe(bounds.main.width)
+    expect(Math.abs(bounds.notes.height - bounds.main.height)).toBeLessThanOrEqual(1)
+    if (section === '') await page.screenshot({ path: 'test-results/an73b-all-desktop.png' })
+  }
+
+  const collections = ['folders', 'tags', 'archive', 'trash']
+  for (const collection of collections) {
+    await navigateNotesRoute(`/notes/${collection}`)
+    const layout = page.getByTestId('notes-desktop-collection-layout')
+    await expect(layout).toBeVisible()
+    const geometry = await page.evaluate(() => {
+      const main = document.querySelector('#dashboard-main')!.getBoundingClientRect()
+      const collection = document.querySelector('[data-testid="notes-desktop-collection-layout"]')!.getBoundingClientRect()
+      return { main: { x: main.x, y: main.y, width: main.width, height: main.height }, collection: { x: collection.x, y: collection.y, width: collection.width, height: collection.height }, radius: getComputedStyle(document.querySelector('[data-testid="notes-desktop-collection-layout"]')!).borderRadius }
+    })
+    expect(geometry.collection.x).toBe(geometry.main.x)
+    expect(geometry.collection.y).toBe(geometry.main.y)
+    expect(geometry.collection.width).toBe(geometry.main.width)
+    expect(Math.abs(geometry.collection.height - geometry.main.height)).toBeLessThanOrEqual(1)
+    expect(geometry.radius).toBe('0px')
+    if (collection === 'folders' || collection === 'tags') {
+      const createButton = page.getByRole('button', { name: collection === 'folders' ? 'Criar pasta' : 'Criar tag' })
+      await expect(createButton).toBeDisabled()
+      await expect(createButton).toHaveAttribute('aria-describedby', 'notes-collection-action-help')
+      expect(await createButton.evaluate((button) => getComputedStyle(button).backgroundColor)).not.toBe('rgb(16, 185, 129)')
+    }
+    if (collection === 'folders' || collection === 'tags') await page.screenshot({ path: `test-results/an73b-${collection}-desktop.png` })
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const collection of collections) {
+    await navigateNotesRoute(`/notes/${collection}`)
+    const mobileCollection = page.getByTestId('notes-mobile-collection-layout')
+    await expect(mobileCollection).toBeVisible()
+    const mobileGeometry = await page.evaluate(() => {
+      const main = document.querySelector('#dashboard-main')!.getBoundingClientRect()
+      const collection = document.querySelector('[data-testid="notes-mobile-collection-layout"]')!.getBoundingClientRect()
+      return { main: { x: main.x, y: main.y, width: main.width, height: main.height }, collection: { x: collection.x, y: collection.y, width: collection.width, height: collection.height } }
+    })
+    expect(mobileGeometry.collection.x).toBe(mobileGeometry.main.x)
+    expect(mobileGeometry.collection.y).toBe(mobileGeometry.main.y)
+    expect(mobileGeometry.collection.width).toBe(mobileGeometry.main.width)
+    expect(Math.abs(mobileGeometry.collection.height - mobileGeometry.main.height)).toBeLessThanOrEqual(1)
+    if (collection === 'folders' || collection === 'tags') await page.screenshot({ path: `test-results/an73b-${collection}-mobile.png` })
+  }
+
+  for (const section of primarySections) {
+    const route = section ? `/notes/${section}` : '/notes'
+    await navigateNotesRoute(route)
+    const notesLayout = page.locator('section[aria-labelledby="notes-page-title"]')
+    await expect(notesLayout).toBeVisible()
+    const bounds = await page.evaluate(() => {
+      const main = document.querySelector('#dashboard-main')!.getBoundingClientRect()
+      const notes = document.querySelector('section[aria-labelledby="notes-page-title"]')!.getBoundingClientRect()
+      return { main: { x: main.x, y: main.y, width: main.width, height: main.height }, notes: { x: notes.x, y: notes.y, width: notes.width, height: notes.height } }
+    })
+    expect(bounds.notes.x).toBe(bounds.main.x)
+    expect(bounds.notes.y).toBe(bounds.main.y)
+    expect(bounds.notes.width).toBe(bounds.main.width)
+    expect(Math.abs(bounds.notes.height - bounds.main.height)).toBeLessThanOrEqual(1)
+    if (section === '') await page.screenshot({ path: 'test-results/an73b-all-mobile.png' })
+  }
 })
 
 test('confirma escala tipográfica e captura a demonstração Tiptap em desktop e mobile', async ({ page }) => {
