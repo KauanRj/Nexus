@@ -101,7 +101,7 @@ function CodeBlockNodeView({ node, updateAttributes, selected, editor, getPos }:
       <button type="button" title="Copiar código" aria-label="Copiar código" onMouseDown={(event) => event.preventDefault()} onClick={() => { void navigator.clipboard.writeText(code).then(() => setCopyStatus('Código copiado.')).catch(() => setCopyStatus('A área de transferência não está disponível neste navegador.')) }}><Copy size={15} /><span>Copiar</span></button>
       <span className="sr-only" role="status" aria-live="polite">{copyStatus}</span>
     </div>
-    <pre><NodeViewContent<'code'> as="code" /></pre>
+    <pre><NodeViewContent<'code'> as="code" className={code.length === 0 ? 'is-empty' : undefined} data-placeholder={code.length === 0 ? 'Digite seu código...' : undefined} /></pre>
   </NodeViewWrapper>
 }
 
@@ -125,7 +125,21 @@ const extensions = [
   }),
   NotesCodeBlock,
   Placeholder.configure({
-    placeholder: 'Digite um texto ou pressione / para inserir um bloco...',
+    placeholder: ({ editor, node, pos }) => {
+      if (node.type.name === 'heading') return `Título ${String(node.attrs.level ?? 1)}`
+      if (node.type.name === 'codeBlock') return 'Digite seu código...'
+      if (node.type.name === 'nexusCallout') return 'Digite uma informação...'
+
+      const document = editor.state.doc
+      const $position = document.resolve(Math.min(pos + 1, document.content.size))
+      for (let depth = $position.depth; depth >= 0; depth -= 1) {
+        const ancestor = $position.node(depth)
+        if (ancestor.type.name === 'taskItem') return 'Digite uma tarefa...'
+        if (ancestor.type.name === 'bulletList' || ancestor.type.name === 'orderedList') return 'Digite um item...'
+        if (ancestor.type.name === 'blockquote') return 'Digite uma citação...'
+      }
+      return 'Digite um texto ou pressione / para inserir um bloco...'
+    },
     showOnlyCurrent: true,
     includeChildren: true,
     emptyNodeClass: 'is-empty',

@@ -287,16 +287,17 @@ export default function NotesPage() {
   const Icon = view === 'folders' ? FolderOpen : view === 'tags' ? Tags : view === 'archive' ? Archive : X
 
   if (isMobileOnlyScreen) return <>
-    <section className="h-full min-h-0 overflow-y-auto px-1 pb-[calc(1rem+env(safe-area-inset-bottom))] md:hidden" aria-labelledby="notes-mobile-screen-title">
+    <section data-testid="notes-mobile-collection-layout" className="h-full min-h-0 overflow-y-auto pb-[calc(1rem+env(safe-area-inset-bottom))] md:hidden" aria-labelledby="notes-mobile-screen-title">
       <div className="flex min-h-14 items-center gap-3 border-b border-border py-2"><button type="button" onClick={() => navigate('/notes')} aria-label="Voltar às anotações" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><ArrowLeft size={18} /></button><Icon size={19} className="text-primary" /><h1 id="notes-mobile-screen-title" className="font-heading text-lg font-bold">{title}</h1></div>
       <div className="flex min-h-72 flex-col items-center justify-center px-5 text-center"><Icon size={26} className="text-muted" /><h2 className="mt-4 font-semibold">{view === 'folders' || view === 'tags' ? `Nenhuma ${view === 'folders' ? 'pasta' : 'tag'} disponível` : `Nenhuma anotação ${view === 'archive' ? 'arquivada' : 'na lixeira'} disponível`}</h2><p className="mt-2 max-w-sm text-sm leading-6 text-muted">O formato das anotações locais não contém {view === 'folders' ? 'pastas' : view === 'tags' ? 'tags' : 'estados de arquivo ou lixeira'}. Esses dados não são simulados nesta interface.</p></div>
     </section>
-    <div className="hidden min-h-[560px] overflow-hidden rounded-2xl border border-border md:grid md:grid-cols-[240px_minmax(0,1fr)]">
+    <div data-testid="notes-desktop-collection-layout" className="hidden h-full min-h-0 min-w-0 overflow-hidden border-y border-border md:grid md:grid-cols-[240px_minmax(0,1fr)]">
       {orgPanel('notes-folder-sidebar-help')}
       <section aria-labelledby="notes-desktop-collection-title" className="flex flex-col items-center justify-center px-8 text-center">
         <Icon size={28} className="text-muted" /><h1 id="notes-desktop-collection-title" className="mt-4 font-heading text-xl font-bold">{title}</h1>
         <p className="mt-2 max-w-md text-sm leading-6 text-muted">{view === 'folders' || view === 'tags' ? 'Pastas e tags estarão disponíveis quando a interface for conectada à API. As notas locais não possuem essa organização.' : 'As notas locais ainda não têm estados de arquivamento ou lixeira; por isso, esta tela não presume registros.'}</p>
-        {(view === 'folders' || view === 'tags') && <button type="button" disabled title={unavailableMessage} className="mt-5 flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-background opacity-50 disabled:cursor-not-allowed"><Plus size={17} />{view === 'folders' ? 'Criar pasta' : 'Criar tag'}</button>}
+        {(view === 'folders' || view === 'tags') && <button type="button" disabled aria-describedby="notes-collection-action-help" title={unavailableMessage} className="mt-5 flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-medium text-muted opacity-65 disabled:cursor-not-allowed"><Plus size={17} />{view === 'folders' ? 'Criar pasta' : 'Criar tag'}</button>}
+        {(view === 'folders' || view === 'tags') && <p id="notes-collection-action-help" className="mt-2 max-w-md text-xs text-muted">{unavailableMessage}</p>}
       </section>
     </div>
   </>
