@@ -153,3 +153,39 @@ Fontes oficiais consultadas: [Tiptap CodeBlockLowlight](https://tiptap.dev/docs/
 **Capturas reais:** imagens Chromium sintéticas ignoradas pelo Git estão em `nexus-frontend/test-results/`: `an73b-tiptap-desktop.png`, `an73b-tiptap-contextual-toolbar.png`, `an73b-tiptap-link-popover.png`, `an73b-tiptap-command-menu.png`, `an73b-tiptap-command-menu-viewport-edge.png`, `an73b-tiptap-code.png`, `an73b-tiptap-focus-mode.png`, `an73b-tiptap-mobile.png`, `an73b-tiptap-mobile-insert-sheet.png`, `an73b-tiptap-mobile-placeholder.png` e `an73b-tiptap-mobile-code.png`.
 
 **Limites:** a decisão tecnológica aprovada não significa aprovação visual final do proprietário nem prontidão do módulo para persistência. A demonstração não chama a API, não faz autosave/importação e não escreve notas reais. Emulação Chromium não substitui teclado virtual/dispositivos físicos, leitores de tela reais ou validação jurídica. O chunk do editor excede 500 kB e permanece como custo a acompanhar. A AN.8 não foi iniciada.
+
+## Auditoria visual complementar — 15/12/2026
+
+| Problema | Causa comprovada | Correção | Evidência visual / regressão | Estado |
+|---|---|---|---|---|
+| Cursor começava na linha abaixo do placeholder | Regras concorrentes faziam o pseudo-elemento deixar o fluxo em altura zero e depois convertiam-no em bloco de altura própria; o `<br>` de linha vazia do ProseMirror ficava depois desse bloco. | Mantido o padrão de pseudo-elemento flutuante de altura zero; reservadas duas linhas para o texto longo do parágrafo em viewport estreita. | `test-results/an73b-empty-paragraph-placeholder-mobile.png`; E2E mede o retângulo do trailing break contra a primeira linha, altura reservada e ausência de sobreposição. | Corrigido e verificado no Chromium. |
+| Placeholder não era contextual em listas e código | O callback inferia os pais por ID/renderização e o NodeView próprio do código não recebia a decoração da extensão genérica. | A hierarquia é lida pela posição do nó no documento; o NodeView de código recebe atributos visuais apenas na view quando vazio. Títulos, listas, checklist, citação, callout e código recebem textos próprios. | `an73b-empty-{heading,bullets,numbered,checklist,quote,code,callout}.png`; E2E verifica o contexto e a geometria dos tipos, e digitação/apagar no parágrafo. | Corrigido; o placeholder não integra o adaptador nem a serialização NEXUS. |
+| Pastas/Tags não ocupavam a área útil no desktop e tinham margem mobile | A tela desktop herdava `min-height: 560px`, `rounded-2xl` e borda completa; no mobile havia padding horizontal próprio. | Wrapper desktop usa a altura do shell (`h-full min-h-0`), sem raio externo e com divisões internas; mobile ocupa a largura útil. | `an73b-folders-{desktop,mobile}.png`, `an73b-tags-{desktop,mobile}.png` e `an73b-all-{desktop,mobile}.png`; teste compara geometrias com `#dashboard-main` para Todas, Recentes, Favoritas, Fixadas, Pastas, Tags, Arquivadas e Lixeira em ambos os breakpoints. | Corrigido em Pastas e Tags; as outras seções usam o shell compartilhado já dimensionado. O Dashboard não foi alterado. |
+| Ações de criação indisponíveis pareciam primárias | Botões desabilitados de pasta/tag mantinham o fundo verde de ação primária. | Aparência neutra, estado `disabled` e explicação acessível por `aria-describedby`. | Capturas desktop de Pastas/Tags; E2E valida desabilitação, descrição e cor computada não primária. | Corrigido. |
+| Geometria do BottomSheet mobile falhava na medição | O teste lia o bounding box durante a animação de entrada e capturava o deslocamento transitório de cerca de 21 px. | O teste aguarda a condição geométrica final do diálogo e ainda exige que permaneça dentro da viewport; sem mudança de animação, timeout global ou retry. | E2E “demonstra o Tiptap em mobile…” e `an72-tiptap-mobile-menu.png`. | Corrigido no sincronismo do teste; o componente compartilhado não precisou de mudança. |
+
+As capturas foram produzidas no Chromium com conteúdo sintético e estão em
+`nexus-frontend/test-results/` (ignoradas pelo Git). A inspeção confirmou o
+full bleed de Pastas/Tags e os textos contextuais dos blocos vazios; o
+placeholder mobile quebra em duas linhas sem sobrepor o bloco seguinte. O
+cursor é medido pelo trailing break do ProseMirror, como proxy geométrico da
+linha do caret; isso não substitui a validação manual em dispositivos físicos.
+O teste mantém prova de que o texto do placeholder não é serializado.
+
+**Verificação desta rodada:** ESLint e typechecks passaram; Vitest 187/187,
+88,58% linhas, 86,10% statements, 80,48% branches e 84,77% funções. Playwright
+serial Chromium: 47/47 em 5,6 min, sem retries; os oito cenários axe passaram.
+Build: 1.373.217 B JS e 74.366 B CSS; chunk máximo do editor 550.231 B (gzip
+indicado pelo build: 167,61 kB). Contra a baseline da etapa, o chunk do editor
+cresceu 644 B e o CSS total 125 B; permanece o aviso Vite acima de 500 kB.
+Nenhuma dependência foi adicionada. Avisos desta rodada: preload do Vite,
+`NO_COLOR` junto de `FORCE_COLOR` e Motion com Reduced Motion; nenhum teste da
+execução final falhou. A inspeção ampliada das rotas foi feita por navegação
+SPA para preservar a sessão em memória; recarregamentos integrais repetidos no
+ensaio inicial deixavam a autenticação em “Preparando seu espaço” e expiravam
+o teste, sem indicar falha do layout. A instabilidade histórica do FocusRuntime segue
+registrada, apesar do teste de transferência passar nesta execução.
+
+A aprovação visual continua pendente do proprietário. A suíte usa APIs
+simuladas e não valida teclados virtuais reais, dispositivos físicos, zoom do
+sistema ou leitores de tela físicos. AN.8 não foi iniciada.

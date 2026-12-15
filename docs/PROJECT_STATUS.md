@@ -323,3 +323,32 @@ Validação final desta etapa: ESLint e typechecks aplicação/Node-Vite/E2E apr
 Preview de produção, cinco sessões frias Chromium por condição, APIs simuladas: TTI mediano 854 ms sem limitação e 1.644 ms sob CPU 4×/RTT 100 ms/download 1,6 Mbps; JS/CSS transferidos 170.005/3.052 B em ambos. Segunda abertura no contexto SPA aquecido: 47 ms e 92 ms, sem transferência adicional. Esses valores não são métricas de produção. Gramáticas de sintaxe são carregadas sob demanda. A instabilidade histórica do FocusRuntime sob paralelismo continua pendente apesar do passe serial atual. Avisos de `NO_COLOR`/`FORCE_COLOR`, preload, Motion e `EBUSY` de watcher foram observados; sem falha final.
 
 Capturas sintéticas reais de Chromium (ignoradas pelo Git) estão em `nexus-frontend/test-results/an73b-tiptap-*.png`; relação completa em [EDITOR_IMPLEMENTATION.md](modules/notes/EDITOR_IMPLEMENTATION.md). Emulação não substitui dispositivos físicos, teclados virtuais ou leitores de tela reais; proprietário ainda deve revisar visualmente. Não houve mudança backend, acesso a bancos ou notas locais, integração remota ou início da AN.8.
+
+## Auditoria visual complementar do editor — 15/12/2026
+
+Corrigida a causa do placeholder/cursor desalinhado: uma regra CSS duplicada
+transformava o pseudo-elemento em bloco com altura real antes da linha vazia do
+ProseMirror. Placeholders contextuais agora cobrem títulos, listas, checklist,
+citação, código e callout; o texto é apenas visual e não entra no documento
+serializado. O NodeView do código precisava receber o placeholder diretamente,
+pois a decoração genérica não alcançava seu conteúdo editável.
+
+Pastas e Tags foram alinhadas ao full bleed do shell, e seus botões de criação
+indisponíveis usam estado visual neutro com explicação acessível. A medição do
+BottomSheet mobile agora espera a geometria após a animação; a captura anterior
+ocorreu durante o deslocamento transitório da entrada. A matriz, detalhes das
+causas e evidências estão em [EDITOR_IMPLEMENTATION.md](modules/notes/EDITOR_IMPLEMENTATION.md).
+
+Validação nesta rodada: ESLint e typechecks aprovados; Vitest 187/187 (linhas
+88,58%, statements 86,10%, branches 80,48%, funções 84,77%); Playwright serial
+47/47 em 5,6 min, sem retries, oito axe aprovados. Build: 1.373.217 B JS,
+74.366 B CSS e chunk do editor de 550.231 B; o aviso de chunk >500 kB permanece.
+Capturas reais do Chromium em `nexus-frontend/test-results/an73b-*` são locais e
+ignoradas pelo Git. O teste de transferência concorrente do FocusRuntime passou
+agora, mas a instabilidade histórica permanece pendente. Aprovação visual final
+do proprietário continua necessária; AN.8 não foi iniciada.
+
+A comparação geométrica do shell cobriu `/notes`, recentes, favoritas, fixadas,
+pastas, tags, arquivadas e lixeira em desktop e mobile. O fluxo SPA foi usado
+para reter a autenticação em memória; reloads repetidos levavam temporariamente
+ao estado de preparação e não demonstravam um defeito visual.
