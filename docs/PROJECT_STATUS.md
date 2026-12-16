@@ -7,6 +7,17 @@
 complementar AN.6.1 em 13/12/2026 e estado versionado. Os resultados e limites estão em
 [FINAL_VALIDATION.md](FINAL_VALIDATION.md).
 
+**Atualização AN.7.3.C — 15/12/2026:** falha intermitente do teste de
+transferência do FocusRuntime reproduzida antes da correção (9/10 em execução
+concorrente; 5/5 isolada). Evidência aponta para precondições não sincronizadas
+no E2E: transferência do Web Lock e conclusão do início do timer não eram
+aguardadas antes da alteração direta do `localStorage`. O teste foi corrigido
+para aguardar esses estados observáveis e solicitar sincronização pelo evento
+`focus`; runtime não foi alterado. Pós-correção: cenário direcionado 10/10,
+Playwright completo 47/47 serial e 47/47 com dois workers, sem retries; Vitest
+187/187, ESLint e typechecks aprovados. Limites de lease e `localStorage`
+permanecem; ver [runtime do Pomodoro](../nexus-frontend/docs/architecture/focus-runtime.md).
+
 ## Estado da revisão técnica
 
 - Etapas 1–9 concluídas nos escopos registrados. A etapa 10, incluindo 10.1–

@@ -28,3 +28,41 @@ Logout desmonta o shell autenticado e libera o runtime, sem apagar nem reiniciar
 ## Testes
 
 Vitest cobre os três modos e suas durações, atraso do relógio, expiração durante ausência, recuperação ativa/pausada, histórico legado, deduplicação, conclusão com horário do prazo, falha de gravação do timer/histórico, retry da outbox, JSON corrompido e versão futura. Também cobre comando de reset/troca no instante do prazo, conclusão com card oculto, runtime em StrictMode, limpeza de intervalos/listeners e fallback por lease com Web Locks ausente ou rejeitado. Playwright cobre pausa/retomada após recarga, logout/login com sessão ativa, comandos concorrentes, conclusão única e transferência do coordenador ao fechar a primeira aba, em duas páginas do mesmo contexto Chromium. Os testes E2E simulam a API de autenticação e não acessam backend nem banco.
+
+## Investigação AN.7.3.C — 15/12/2026
+
+A falha foi reproduzida antes das alterações em execução concorrente: o cenário
+passou 9/10 vezes com `--workers=2 --retries=0 --repeat-each=10`; a repetição
+restante esperou duas conclusões, mas observou uma. Em execução isolada com um
+worker, passou 5/5. O screenshot/contexto da falha mostrou o segundo timer ainda
+em `00:01`/“Sessão em andamento”, sem a segunda conclusão.
+
+A causa comprovada está na preparação do teste, e não há evidência de defeito
+no runtime: depois de fechar a aba coordenadora, o teste não observava a
+transferência do Web Lock antes de continuar. Em seguida disparava “Iniciar” e
+alterava diretamente o `localStorage` sem aguardar o término da ação assíncrona
+nem confirmar o novo prazo ativo. A escrita direta na própria aba não emite um
+evento `storage` nela; sem sincronizar por um evento que o runtime escuta, o
+teste dependia da liderança/polling incidental. A falha capturada deixou o
+temporizador no segundo estado de execução, demonstrando que a expiração
+preparada não havia sido processada dentro da janela observada.
+
+A correção foi restrita ao E2E: aguardar explicitamente que a segunda aba
+detenha `nexus-focus-runtime-v1`, confirmar “Sessão em andamento” antes de
+preparar a expiração sintética, e disparar `focus` após a escrita para usar o
+caminho de sincronização já suportado. As assertions mantêm uma conclusão na
+primeira expiração concorrente e exigem duas conclusões com IDs e horários
+distintos após a transferência. Nenhum código de runtime ou persistência foi
+alterado.
+
+Depois da correção, o cenário foi repetido 10/10 vezes com dois workers, sem
+retries. A suíte completa passou 47/47 serial (`--workers=1 --retries=0`) e
+47/47 concorrente (`--workers=2 --retries=0`). Vitest: 187/187; ESLint,
+typechecks da aplicação/Node e E2E passaram. Esses resultados confirmam a
+estabilidade do cenário sob as configurações exercitadas, não são prova de
+atomicidade distribuída do `localStorage`. O fallback por lease continua sujeito
+a disputa de aquisição e comandos inter-abas last-write-wins; a conclusão
+transacional entre timer e histórico permanece limitada ao navegador e às
+operações persistidas existentes. A pendência específica de investigação da
+falha histórica é encerrada como problema de sincronização/precondição do teste;
+os limites arquiteturais do fallback permanecem documentados.

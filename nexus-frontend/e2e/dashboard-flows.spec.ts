@@ -220,9 +220,15 @@ test('serializa comandos concorrentes e transfere o runtime ao fechar a aba coor
   })).toBe(1)
   const firstHistory = await secondPage.evaluate(() => JSON.parse(localStorage.getItem('nexus_focus_sessions') ?? '[]') as Array<{ completedAt: string }>)
   expect(firstHistory[0]?.completedAt).toBe(new Date(firstDeadline).toISOString())
+  expect(firstHistory).toHaveLength(1)
 
   await page.close()
+  await expect.poll(() => secondPage.evaluate(async () => {
+    if (!('locks' in navigator)) return false
+    return (await navigator.locks.query()).held?.some(({ name }) => name === 'nexus-focus-runtime-v1') ?? false
+  })).toBe(true)
   await secondPage.getByRole('button', { name: 'Iniciar', exact: true }).click()
+  await expect(secondPage.getByText('Sessão em andamento')).toBeVisible()
   await secondPage.evaluate(() => {
     const storageKey = 'nexus_focus_timer_v1'
     const stored = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as { state: { timers: Array<Record<string, unknown>> }; version: number }
@@ -232,9 +238,17 @@ test('serializa comandos concorrentes e transfere o runtime ao fechar a aba coor
     current.remainingSeconds = 1
     current.deadlineAt = Date.now() - 1000
     localStorage.setItem(storageKey, JSON.stringify(stored))
+    // localStorage writes in this tab do not emit a storage event here. Use
+    // the runtime's real focus synchronization signal instead of waiting for
+    // its next periodic tick.
+    window.dispatchEvent(new Event('focus'))
   })
   await expect.poll(() => secondPage.evaluate(() => {
     const history: unknown = JSON.parse(localStorage.getItem('nexus_focus_sessions') ?? '[]')
     return Array.isArray(history) ? history.length : -1
   }), { timeout: 10_000 }).toBe(2)
+  const finalHistory = await secondPage.evaluate(() => JSON.parse(localStorage.getItem('nexus_focus_sessions') ?? '[]') as Array<{ id: string; completedAt: string }>)
+  expect(new Set(finalHistory.map(({ id }) => id)).size).toBe(2)
+  expect(new Set(finalHistory.map(({ completedAt }) => completedAt)).size).toBe(2)
+  expect(finalHistory[1]?.completedAt).not.toBe(finalHistory[0]?.completedAt)
 })
